@@ -16,10 +16,7 @@ const NON_INTERACTIVE: [&str; 2] = ["--accept-source-agreements", "--disable-int
 
 /// `winget install` for one package, silent and exact.
 pub fn install_args(id: &str, scope: Option<&str>) -> Vec<String> {
-    let mut a: Vec<String> = ["install", "--id", id, "--exact", "--source", "winget", "--silent", "--accept-package-agreements"]
-        .into_iter()
-        .map(String::from)
-        .collect();
+    let mut a: Vec<String> = ["install", "--id", id, "--exact", "--source", "winget", "--silent", "--accept-package-agreements"].into_iter().map(String::from).collect();
     if let Some(s) = scope {
         a.push("--scope".into());
         a.push(s.into());
@@ -37,10 +34,7 @@ pub fn export_args(out_file: &str) -> Vec<String> {
 
 /// Package ids are `Publisher.Name[.More]`: letters, digits and `.-_+`, no spaces.
 pub fn valid_package_id(id: &str) -> bool {
-    id.contains('.')
-        && !id.starts_with('.')
-        && !id.ends_with('.')
-        && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '+'))
+    id.contains('.') && !id.starts_with('.') && !id.ends_with('.') && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '+'))
 }
 
 // ── Exit codes ───────────────────────────────────────────────────────────
@@ -122,9 +116,7 @@ pub fn classify_exit(code: i32) -> ExitClass {
         // SHELLEXEC_INSTALL_FAILED, MSI_INSTALL_FAILED, MSSTORE_INSTALL_FAILED,
         // PORTABLE_INSTALL_FAILED, INSTALL_CONTACT_SUPPORT, INSTALL_CUSTOM_ERROR,
         // INSTALL_INVALID_PARAMETER, INSTALL_INSUFFICIENT_MEMORY
-        0x8A15_0006 | 0x8A15_0049 | 0x8A15_001E | 0x8A15_0052 | 0x8A15_0108 | 0x8A15_0115 | 0x8A15_0112 | 0x8A15_0106 => {
-            Failed(InstallerFailed)
-        }
+        0x8A15_0006 | 0x8A15_0049 | 0x8A15_001E | 0x8A15_0052 | 0x8A15_0108 | 0x8A15_0115 | 0x8A15_0112 | 0x8A15_0106 => Failed(InstallerFailed),
         _ => Failed(Unknown),
     }
 }
@@ -137,7 +129,8 @@ pub fn hex(code: i32) -> String {
 /// winget says "Installer failed with exit code: 1603" in every language, with the number
 /// at the end of the line: that number is what the installer itself returned.
 pub fn installer_exit_code(output: &str) -> Option<i64> {
-    static RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)(?:exit code|código de salida|code de sortie|Exitcode|codice di uscita|código de saída)[^\d-]*(-?\d+)\s*$").unwrap());
+    static RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?m)(?:exit code|código de salida|code de sortie|Exitcode|codice di uscita|código de saída)[^\d-]*(-?\d+)\s*$").unwrap());
     RE.captures_iter(output).last().and_then(|c| c[1].parse().ok())
 }
 
@@ -165,12 +158,9 @@ impl Progress {
 /// Reads the last progress figure in a chunk of output (winget redraws its bar with `\r`,
 /// so a chunk can hold several frames; the last one is current).
 pub fn parse_progress(chunk: &str) -> Option<Progress> {
-    static BYTES: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(\d+(?:[.,]\d+)?)\s*(B|KB|MB|GB)\s*/\s*(\d+(?:[.,]\d+)?)\s*(B|KB|MB|GB)").unwrap());
+    static BYTES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(\d+(?:[.,]\d+)?)\s*(B|KB|MB|GB)\s*/\s*(\d+(?:[.,]\d+)?)\s*(B|KB|MB|GB)").unwrap());
     static PCT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:^|[\s\]▒█])(\d{1,3})\s?%").unwrap());
-    let b = BYTES.captures_iter(chunk).last().map(|c| {
-        (c.get(0).unwrap().end(), Progress::Bytes { done: to_bytes(&c[1], &c[2]), total: to_bytes(&c[3], &c[4]) })
-    });
+    let b = BYTES.captures_iter(chunk).last().map(|c| (c.get(0).unwrap().end(), Progress::Bytes { done: to_bytes(&c[1], &c[2]), total: to_bytes(&c[3], &c[4]) }));
     let p = PCT.captures_iter(chunk).last().and_then(|c| {
         let v: f32 = c[1].parse().ok()?;
         (v <= 100.0).then(|| (c.get(0).unwrap().end(), Progress::Percent(v)))

@@ -1,6 +1,6 @@
 [workspace]
-members = ["crates/jgrcore"]
-default-members = ["crates/jgrcore"]
+members = ["crates/jgrcore", "crates/jgrapp"]
+default-members = ["crates/jgrcore", "crates/jgrapp"]
 resolver = "2"
 
 [workspace.package]

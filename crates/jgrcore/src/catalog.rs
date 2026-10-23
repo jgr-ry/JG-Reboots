@@ -210,9 +210,7 @@ impl Catalog {
             for a in &p.apps {
                 match self.apps.iter().find(|x| &x.id == a) {
                     None => errs.push(format!("pack {}: unknown app {a}", p.id)),
-                    Some(x) if !x.source.installable() => {
-                        errs.push(format!("pack {}: {a} cannot be installed in a batch", p.id))
-                    }
+                    Some(x) if !x.source.installable() => errs.push(format!("pack {}: {a} cannot be installed in a batch", p.id)),
                     _ => {}
                 }
             }
@@ -267,16 +265,8 @@ mod tests {
              "source":{"type":"winget","id":"A.A","scope":"all"},"color":"#112233"}
           ]}"##;
         let e = Catalog::parse(json).unwrap_err().to_string();
-        for needle in [
-            "id must be lowercase",
-            "unknown category y",
-            "homepage must be https",
-            "color must be",
-            "missing \"en\"",
-            "used twice",
-            "scope must be",
-            "unknown app nope",
-        ] {
+        for needle in ["id must be lowercase", "unknown category y", "homepage must be https", "color must be", "missing \"en\"", "used twice", "scope must be", "unknown app nope"]
+        {
             assert!(e.contains(needle), "missing '{needle}' in: {e}");
         }
     }

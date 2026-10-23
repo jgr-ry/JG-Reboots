@@ -75,10 +75,7 @@ impl ProfileStore {
                 }
                 Err(e) => {
                     let moved = fsutil::quarantine(path);
-                    warning = Some(format!(
-                        "profiles.json could not be read ({e}); it was kept as {}",
-                        moved.map(|p| p.display().to_string()).unwrap_or_else(|| "?".into())
-                    ));
+                    warning = Some(format!("profiles.json could not be read ({e}); it was kept as {}", moved.map(|p| p.display().to_string()).unwrap_or_else(|| "?".into())));
                     Vec::new()
                 }
             },

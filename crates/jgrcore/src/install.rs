@@ -87,9 +87,7 @@ impl Installer for SystemInstaller {
     fn install(&self, app: &App, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
         match &app.source {
             Source::Winget { id, scope } => install_winget(&self.winget, id, scope.as_deref(), events, cancel),
-            Source::TauriUpdater { manifest, pubkey, args, .. } => {
-                install_tauri(&self.download_dir, &app.id, manifest, pubkey, args, events, cancel)
-            }
+            Source::TauriUpdater { manifest, pubkey, args, .. } => install_tauri(&self.download_dir, &app.id, manifest, pubkey, args, events, cancel),
             Source::Link { url } => InstallOutcome::failed(ErrorKind::NoApplicableInstaller, format!("open {url}"), String::new()),
         }
     }
@@ -97,13 +95,7 @@ impl Installer for SystemInstaller {
 
 // ── winget ───────────────────────────────────────────────────────────────
 
-fn install_winget(
-    winget: &Path,
-    id: &str,
-    scope: Option<&str>,
-    events: &mut dyn FnMut(InstallEvent),
-    cancel: &CancelToken,
-) -> InstallOutcome {
+fn install_winget(winget: &Path, id: &str, scope: Option<&str>, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
     let args = winget::install_args(id, scope);
     let command = format!("winget {}", args.join(" "));
     events(InstallEvent::Phase(Phase::Preparing));
@@ -159,27 +151,14 @@ enum RunError {
 
 /// Runs a command, passing its output (stdout and stderr) to `on_chunk` as it arrives.
 /// Returns the exit code (`None` if it was cancelled and killed) and the whole output.
-fn run_streaming(
-    mut cmd: Command,
-    cancel: &CancelToken,
-    on_chunk: &mut dyn FnMut(&str),
-) -> Result<(Option<i32>, String), RunError> {
+fn run_streaming(mut cmd: Command, cancel: &CancelToken, on_chunk: &mut dyn FnMut(&str)) -> Result<(Option<i32>, String), RunError> {
     cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     hide_window(&mut cmd);
-    let mut child: Child = cmd.spawn().map_err(|e| {
-        if e.kind() == std::io::ErrorKind::NotFound {
-            RunError::NotFound
-        } else {
-            RunError::Io(e.to_string())
-        }
-    })?;
+    let mut child: Child = cmd.spawn().map_err(|e| if e.kind() == std::io::ErrorKind::NotFound { RunError::NotFound } else { RunError::Io(e.to_string()) })?;
 
     let (tx, rx) = mpsc::channel::<Vec<u8>>();
     let mut readers = Vec::new();
-    for pipe in [child.stdout.take().map(|p| Box::new(p) as Box<dyn Read + Send>), child.stderr.take().map(|p| Box::new(p) as _)]
-        .into_iter()
-        .flatten()
-    {
+    for pipe in [child.stdout.take().map(|p| Box::new(p) as Box<dyn Read + Send>), child.stderr.take().map(|p| Box::new(p) as _)].into_iter().flatten() {
         let tx = tx.clone();
         readers.push(thread::spawn(move || {
             let mut pipe = pipe;
@@ -232,8 +211,7 @@ fn hide_window(_: &mut Command) {}
 
 /// A minisign public key as Tauri stores it: base64 of the key file's text.
 pub fn decode_pubkey(b64: &str) -> Result<minisign_verify::PublicKey, String> {
-    let text = String::from_utf8(base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())?;
+    let text = String::from_utf8(base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let line = text.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with("untrusted comment:")).ok_or("empty key")?;
     minisign_verify::PublicKey::from_base64(line).map_err(|e| e.to_string())
 }
@@ -241,10 +219,7 @@ pub fn decode_pubkey(b64: &str) -> Result<minisign_verify::PublicKey, String> {
 /// Checks a Tauri updater signature (base64 of the `.sig` file) over `data`.
 pub fn verify_signature(pubkey_b64: &str, signature_b64: &str, data: &[u8]) -> Result<(), String> {
     let pk = decode_pubkey(pubkey_b64)?;
-    let sig_text = String::from_utf8(
-        base64::engine::general_purpose::STANDARD.decode(signature_b64.trim()).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())?;
+    let sig_text = String::from_utf8(base64::engine::general_purpose::STANDARD.decode(signature_b64.trim()).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let sig = minisign_verify::Signature::decode(&sig_text).map_err(|e| e.to_string())?;
     pk.verify(data, &sig, false).map_err(|e| e.to_string())
 }
@@ -270,10 +245,7 @@ pub struct Release {
 
 pub fn parse_updater_manifest(json: &str) -> Result<Release, String> {
     let m: UpdaterManifest = serde_json::from_str(json).map_err(|e| e.to_string())?;
-    let p = ["windows-x86_64-nsis", "windows-x86_64"]
-        .iter()
-        .find_map(|k| m.platforms.get(*k))
-        .ok_or("no Windows x64 installer in the manifest")?;
+    let p = ["windows-x86_64-nsis", "windows-x86_64"].iter().find_map(|k| m.platforms.get(*k)).ok_or("no Windows x64 installer in the manifest")?;
     if !p.url.starts_with("https://") {
         return Err("the installer URL is not https".into());
     }
@@ -290,15 +262,7 @@ fn agent() -> ureq::Agent {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn install_tauri(
-    dir: &Path,
-    app_id: &str,
-    manifest_url: &str,
-    pubkey: &str,
-    args: &[String],
-    events: &mut dyn FnMut(InstallEvent),
-    cancel: &CancelToken,
-) -> InstallOutcome {
+fn install_tauri(dir: &Path, app_id: &str, manifest_url: &str, pubkey: &str, args: &[String], events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
     let mut log = String::new();
     let fail = |k: ErrorKind, command: &str, log: String| InstallOutcome::failed(k, command.to_string(), log);
     events(InstallEvent::Phase(Phase::Preparing));
@@ -337,9 +301,7 @@ fn install_tauri(
     })();
     match download {
         Ok(()) => log.push_str(&format!("Downloaded {} bytes\n", data.len())),
-        Err(_) if cancel.is_cancelled() => {
-            return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command: release.url, output: log }
-        }
+        Err(_) if cancel.is_cancelled() => return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command: release.url, output: log },
         Err(e) => return fail(ErrorKind::Network, &release.url, format!("{log}Download failed: {e}\n")),
     }
 
@@ -387,7 +349,8 @@ fn sanitize(s: &str) -> String {
 mod tests {
     use super::*;
 
-    const ASTRA_ZIP_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVGOTg4RUY2MTk3OURDNDUKUldSRjNIa1o5bzZZWDk0NTJiS2FEa1RlTmpiVzliRDVCNHJlTXkwdFZ4SmdMYk9vYUJ2M0JEa3MK";
+    const ASTRA_ZIP_KEY: &str =
+        "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVGOTg4RUY2MTk3OURDNDUKUldSRjNIa1o5bzZZWDk0NTJiS2FEa1RlTmpiVzliRDVCNHJlTXkwdFZ4SmdMYk9vYUJ2M0JEa3MK";
 
     #[test]
     fn decodes_tauri_pubkeys() {
@@ -420,13 +383,7 @@ mod tests {
     #[ignore]
     fn real_astra_zip_signature() {
         let agent = agent();
-        let m = agent
-            .get("https://raw.githubusercontent.com/jgr-ry/Astra-Zip-Updates/main/latest.json")
-            .call()
-            .unwrap()
-            .body_mut()
-            .read_to_string()
-            .unwrap();
+        let m = agent.get("https://raw.githubusercontent.com/jgr-ry/Astra-Zip-Updates/main/latest.json").call().unwrap().body_mut().read_to_string().unwrap();
         let r = parse_updater_manifest(&m).unwrap();
         let data = agent.get(&r.url).call().unwrap().body_mut().with_config().limit(1 << 30).read_to_vec().unwrap();
         verify_signature(ASTRA_ZIP_KEY, &r.signature, &data).unwrap();

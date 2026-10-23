@@ -25,10 +25,8 @@ pub fn timestamp(fmt: &[time::format_description::FormatItem<'_>]) -> String {
     now.format(fmt).unwrap_or_default()
 }
 
-const FILE_TS: &[time::format_description::FormatItem<'_>] =
-    time::macros::format_description!("[year]-[month]-[day]_[hour][minute][second]");
-const LINE_TS: &[time::format_description::FormatItem<'_>] =
-    time::macros::format_description!("[year]-[month]-[day] [hour]:[minute]:[second]");
+const FILE_TS: &[time::format_description::FormatItem<'_>] = time::macros::format_description!("[year]-[month]-[day]_[hour][minute][second]");
+const LINE_TS: &[time::format_description::FormatItem<'_>] = time::macros::format_description!("[year]-[month]-[day] [hour]:[minute]:[second]");
 
 impl BatchLog {
     /// Creates `<dir>/<date>_<id>.log`.
@@ -56,13 +54,7 @@ impl BatchLog {
     }
 
     pub fn start(&mut self, apps: &[App]) {
-        let mut s = format!(
-            "JG Reboots {} · {}\n{} · {} apps\n\n",
-            env!("CARGO_PKG_VERSION"),
-            timestamp(LINE_TS),
-            os_line(),
-            apps.len()
-        );
+        let mut s = format!("JG Reboots {} · {}\n{} · {} apps\n\n", env!("CARGO_PKG_VERSION"), timestamp(LINE_TS), os_line(), apps.len());
         for (i, a) in apps.iter().enumerate() {
             s.push_str(&format!("  {:>2}. {} ({})\n", i + 1, a.name, source_line(&a.source)));
         }
@@ -105,12 +97,7 @@ impl BatchLog {
         let cancelled = count(|s| s == ItemStatus::Cancelled);
         let mut s = format!("== Summary · {} ==\n{ok} ok · {failed} failed · {cancelled} cancelled\n", timestamp(LINE_TS));
         for i in b.items.iter().filter(|i| !i.status.is_success()) {
-            s.push_str(&format!(
-                "  ✗ {}: {:?}{}\n",
-                i.name,
-                i.error,
-                i.code.as_ref().map(|c| format!(" ({c})")).unwrap_or_default()
-            ));
+            s.push_str(&format!("  ✗ {}: {:?}{}\n", i.name, i.error, i.code.as_ref().map(|c| format!(" ({c})")).unwrap_or_default()));
         }
         self.write(&s);
     }
@@ -133,9 +120,7 @@ fn os_line() -> String {
 
 /// Log files in `dir`, newest first.
 pub fn list(dir: &Path) -> Vec<PathBuf> {
-    let mut v: Vec<PathBuf> = fs::read_dir(dir)
-        .map(|r| r.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "log")).collect())
-        .unwrap_or_default();
+    let mut v: Vec<PathBuf> = fs::read_dir(dir).map(|r| r.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "log")).collect()).unwrap_or_default();
     v.sort();
     v.reverse();
     v

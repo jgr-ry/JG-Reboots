@@ -144,15 +144,7 @@ pub fn new_batch(id: u64, apps: &[App]) -> Batch {
 
 /// Runs a batch to the end. `on_update` gets the batch after every status change and, at
 /// most every `throttle`, on progress. Returns the finished batch.
-pub fn run(
-    mut batch: Batch,
-    apps: &[App],
-    installer: &dyn Installer,
-    cancel: &CancelToken,
-    log: &mut BatchLog,
-    throttle: Duration,
-    on_update: &mut dyn FnMut(&Batch),
-) -> Batch {
+pub fn run(mut batch: Batch, apps: &[App], installer: &dyn Installer, cancel: &CancelToken, log: &mut BatchLog, throttle: Duration, on_update: &mut dyn FnMut(&Batch)) -> Batch {
     batch.log_path = log.path().map(|p| p.display().to_string());
     log.start(apps);
     on_update(&batch);

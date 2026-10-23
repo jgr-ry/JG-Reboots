@@ -76,12 +76,7 @@ pub fn detect(catalog: &Catalog, winget: &Path, scratch_dir: &Path) -> Detection
 
 /// Catalog apps whose winget id is in `ids` (winget ids are case-insensitive).
 pub fn map_winget_ids(catalog: &Catalog, ids: &[String]) -> Vec<String> {
-    catalog
-        .apps
-        .iter()
-        .filter(|a| matches!(&a.source, Source::Winget { id, .. } if ids.iter().any(|x| x.eq_ignore_ascii_case(id))))
-        .map(|a| a.id.clone())
-        .collect()
+    catalog.apps.iter().filter(|a| matches!(&a.source, Source::Winget { id, .. } if ids.iter().any(|x| x.eq_ignore_ascii_case(id)))).map(|a| a.id.clone()).collect()
 }
 
 /// Names in "Apps & features" (both machine and per-user uninstall keys).
