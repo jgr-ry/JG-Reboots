@@ -1,0 +1,305 @@
+//! Windows tweaks: documented registry settings that can always be undone.
+//!
+//! Before a tweak changes a value, the value that was there (or "absent") is saved in
+//! `tweaks-state.json`, so undoing restores what this PC had, not an assumed default.
+//! Per-user values are written by JG Reboots itself; machine-wide values (HKLM) go through
+//! one elevated job, with a restore point first.
+
+use std::{collections::BTreeMap, path::PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    catalog::Localized,
+    elevated::Op,
+    registry::{Hive, RegValue, Registry},
+    Error, Result,
+};
+
+pub const BUNDLED: &str = include_str!("../../../catalog/tweaks.json");
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TweakCatalog {
+    pub format: String,
+    pub version: u32,
+    pub groups: Vec<TweakGroup>,
+    pub tweaks: Vec<Tweak>,
+    /// Preinstalled Store apps that can be removed.
+    pub appx: Vec<AppxApp>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TweakGroup {
+    pub id: String,
+    pub icon: String,
+    pub name: Localized,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Restart {
+    None,
+    Explorer,
+    SignOut,
+    Reboot,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Tweak {
+    pub id: String,
+    pub group: String,
+    pub name: Localized,
+    pub description: Localized,
+    pub restart: Restart,
+    /// Lowest Windows build where it works (22000 = Windows 11).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_build: Option<u32>,
+    pub values: Vec<TweakValue>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TweakValue {
+    pub hive: Hive,
+    pub key: String,
+    /// Value name; "" is the key's default value.
+    pub name: String,
+    pub on: RegValue,
+    /// Windows' own value when the tweak is off; None means the value is absent.
+    #[serde(default)]
+    pub default: Option<RegValue>,
+    /// Undo deletes this whole key instead of a value (e.g. the classic menu CLSID).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delete_key_on_undo: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppxApp {
+    /// Package name for Get-AppxPackage.
+    pub name: String,
+    pub label: Localized,
+    /// Microsoft Store product id, to put it back.
+    #[serde(default)]
+    pub store_id: Option<String>,
+    /// Not suggested by default (Xbox apps: some people use them).
+    #[serde(default)]
+    pub opt_in: bool,
+}
+
+/// Values that only an administrator can write: HKLM, and policies even under HKCU
+/// (`HKCU\Software\Policies` is read-only for standard users).
+pub fn needs_admin(hive: Hive, key: &str) -> bool {
+    hive == Hive::LocalMachine || key.to_ascii_lowercase().starts_with("software\\policies")
+}
+
+impl Tweak {
+    pub fn admin(&self) -> bool {
+        self.values.iter().any(|v| needs_admin(v.hive, &v.key))
+    }
+}
+
+impl TweakCatalog {
+    pub fn bundled() -> Result<Self> {
+        let c: TweakCatalog = serde_json::from_str(BUNDLED).map_err(|e| Error::Catalog(format!("tweaks: {e}")))?;
+        c.validate()?;
+        Ok(c)
+    }
+
+    pub fn tweak(&self, id: &str) -> Option<&Tweak> {
+        self.tweaks.iter().find(|t| t.id == id)
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        let mut errs = Vec::new();
+        let groups: Vec<&str> = self.groups.iter().map(|g| g.id.as_str()).collect();
+        let mut ids = std::collections::HashSet::new();
+        for t in &self.tweaks {
+            if !ids.insert(t.id.as_str()) {
+                errs.push(format!("duplicate tweak {}", t.id));
+            }
+            if !groups.contains(&t.group.as_str()) {
+                errs.push(format!("tweak {}: unknown group {}", t.id, t.group));
+            }
+            if t.values.is_empty() {
+                errs.push(format!("tweak {} changes nothing", t.id));
+            }
+            for l in [&t.name, &t.description] {
+                if l.get("es").is_none() || l.get("en").is_none() {
+                    errs.push(format!("tweak {}: es/en text missing", t.id));
+                }
+            }
+            for v in &t.values {
+                if v.key.starts_with('\\') || v.key.contains("HKEY") || v.key.contains('/') {
+                    errs.push(format!("tweak {}: key must be relative to its hive: {}", t.id, v.key));
+                }
+                if Some(&v.on) == v.default.as_ref() {
+                    errs.push(format!("tweak {}: {} on equals default", t.id, v.name));
+                }
+            }
+        }
+        if errs.is_empty() {
+            Ok(())
+        } else {
+            Err(Error::Catalog(errs.join("; ")))
+        }
+    }
+}
+
+/// Values saved before the first change, so undo restores them. Key: "HKCU\key\name".
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct TweakState {
+    #[serde(default)]
+    pub saved: BTreeMap<String, Option<RegValue>>,
+}
+
+fn slot(v: &TweakValue) -> String {
+    format!("{}\\{}\\{}", if v.hive == Hive::CurrentUser { "HKCU" } else { "HKLM" }, v.key.to_ascii_lowercase(), v.name.to_ascii_lowercase())
+}
+
+pub struct TweakStore {
+    path: PathBuf,
+    pub state: TweakState,
+}
+
+impl TweakStore {
+    pub fn open(path: PathBuf) -> Self {
+        let state = std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        TweakStore { path, state }
+    }
+    pub fn save(&self) -> Result<()> {
+        let json = serde_json::to_vec_pretty(&self.state).map_err(|e| Error::Other(e.to_string()))?;
+        crate::fsutil::write_atomic(&self.path, &json)?;
+        Ok(())
+    }
+}
+
+/// Whether a tweak is fully on in this registry.
+pub fn is_on(t: &Tweak, reg: &dyn Registry) -> bool {
+    t.values.iter().all(|v| reg.get(v.hive, &v.key, &v.name).as_ref() == Some(&v.on))
+}
+
+/// The registry operations that turn `t` on or off. Turning on records the current values
+/// in `state` (only the first time, so repeated applies keep the original).
+pub fn plan(t: &Tweak, enable: bool, reg: &dyn Registry, state: &mut TweakState) -> Vec<Op> {
+    let mut ops = Vec::new();
+    for v in &t.values {
+        let k = slot(v);
+        if enable {
+            state.saved.entry(k).or_insert_with(|| reg.get(v.hive, &v.key, &v.name));
+            ops.push(Op::RegSet { hive: v.hive, key: v.key.clone(), name: v.name.clone(), value: v.on.clone() });
+        } else {
+            let before = state.saved.remove(&k).unwrap_or_else(|| v.default.clone());
+            match (before, &v.delete_key_on_undo) {
+                (_, Some(key)) => ops.push(Op::RegDelete { hive: v.hive, key: key.clone(), name: None }),
+                (Some(val), None) => ops.push(Op::RegSet { hive: v.hive, key: v.key.clone(), name: v.name.clone(), value: val }),
+                (None, None) => ops.push(Op::RegDelete { hive: v.hive, key: v.key.clone(), name: Some(v.name.clone()) }),
+            }
+        }
+    }
+    ops
+}
+
+/// Splits ops into the ones this process can do and the ones that need administrator rights.
+pub fn split_by_hive(ops: Vec<Op>) -> (Vec<Op>, Vec<Op>) {
+    ops.into_iter().partition(|op| match op {
+        Op::RegSet { hive, key, .. } | Op::RegDelete { hive, key, .. } => !needs_admin(*hive, key),
+        _ => false,
+    })
+}
+
+/// PowerShell that lists which of `names` are installed for this user, as a JSON array.
+pub fn appx_list_script(names: &[String]) -> String {
+    let list = names.iter().map(|n| format!("'{}'", n.replace('\'', ""))).collect::<Vec<_>>().join(",");
+    format!("@(@({list}) | Where-Object {{ Get-AppxPackage -Name $_ }}) | ConvertTo-Json -Compress")
+}
+
+/// PowerShell that removes one Store app for this user.
+pub fn appx_remove_script(name: &str) -> String {
+    format!("Get-AppxPackage -Name '{}' | Remove-AppxPackage", name.replace('\'', ""))
+}
+
+/// Restarts Explorer so taskbar and Explorer tweaks show up.
+pub fn restart_explorer() -> std::result::Result<(), String> {
+    let r = crate::elevated::execute(
+        &crate::elevated::Job { ops: vec![Op::PowerShell { script: "Stop-Process -Name explorer -Force; Start-Sleep -Milliseconds 800; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }".into() }] },
+        &mut crate::registry::WinRegistry,
+    );
+    match r.first() {
+        Some(x) if x.ok => Ok(()),
+        Some(x) => Err(x.message.clone()),
+        None => Err("nothing ran".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{elevated, registry::MemRegistry};
+
+    fn t(json: &str) -> Tweak {
+        serde_json::from_str(json).unwrap()
+    }
+
+    const EXT: &str = r#"{"id":"ext","group":"explorer","name":{"es":"a","en":"a"},"description":{"es":"a","en":"a"},"restart":"explorer",
+        "values":[{"hive":"HKCU","key":"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced","name":"HideFileExt","on":0,"default":1}]}"#;
+
+    #[test]
+    fn bundled_tweaks_are_valid() {
+        let c = TweakCatalog::bundled().unwrap_or_else(|e| panic!("{e}"));
+        assert!(c.tweaks.len() >= 15);
+        assert!(!c.appx.is_empty());
+    }
+
+    #[test]
+    fn undo_restores_what_was_there() {
+        let tw = t(EXT);
+        let mut reg = MemRegistry::default();
+        let mut st = TweakState::default();
+        // This PC had extensions hidden explicitly (1).
+        reg.set(Hive::CurrentUser, &tw.values[0].key, "HideFileExt", &RegValue::Dword(1)).unwrap();
+        assert!(!is_on(&tw, &reg));
+        elevated::execute(&elevated::Job { ops: plan(&tw, true, &reg, &mut st) }, &mut reg);
+        assert!(is_on(&tw, &reg));
+        // applying twice keeps the original saved value
+        let again = plan(&tw, true, &reg, &mut st);
+        elevated::execute(&elevated::Job { ops: again }, &mut reg);
+        elevated::execute(&elevated::Job { ops: plan(&tw, false, &reg, &mut st) }, &mut reg);
+        assert_eq!(reg.get(Hive::CurrentUser, &tw.values[0].key, "HideFileExt"), Some(RegValue::Dword(1)));
+        assert!(st.saved.is_empty());
+    }
+
+    #[test]
+    fn undo_deletes_values_that_were_absent() {
+        let tw = t(EXT);
+        let mut reg = MemRegistry::default();
+        let mut st = TweakState::default();
+        elevated::execute(&elevated::Job { ops: plan(&tw, true, &reg, &mut st) }, &mut reg);
+        elevated::execute(&elevated::Job { ops: plan(&tw, false, &reg, &mut st) }, &mut reg);
+        assert_eq!(reg.get(Hive::CurrentUser, &tw.values[0].key, "HideFileExt"), None);
+    }
+
+    #[test]
+    fn machine_values_need_admin() {
+        let tw = t(r#"{"id":"lp","group":"system","name":{"es":"a","en":"a"},"description":{"es":"a","en":"a"},"restart":"none",
+            "values":[{"hive":"HKLM","key":"SYSTEM\\CurrentControlSet\\Control\\FileSystem","name":"LongPathsEnabled","on":1,"default":0},
+                      {"hive":"HKCU","key":"Software\\X","name":"Y","on":1}]}"#);
+        assert!(tw.admin());
+        let reg = MemRegistry::default();
+        let (user, admin) = split_by_hive(plan(&tw, true, &reg, &mut TweakState::default()));
+        assert_eq!(user.len(), 1);
+        assert_eq!(admin.len(), 1);
+        // Policies need admin even under HKCU.
+        assert!(needs_admin(Hive::CurrentUser, r"Software\Policies\Microsoft\Windows\Explorer"));
+        assert!(!needs_admin(Hive::CurrentUser, r"Software\Microsoft\Windows"));
+    }
+
+    #[test]
+    fn appx_scripts_strip_quotes() {
+        assert_eq!(appx_remove_script("Microsoft.BingNews'; rm -r C:\\"), "Get-AppxPackage -Name 'Microsoft.BingNews; rm -r C:\\' | Remove-AppxPackage");
+        assert!(appx_list_script(&["A".into(), "B".into()]).contains("@('A','B')"));
+    }
+}

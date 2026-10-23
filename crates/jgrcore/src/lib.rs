@@ -8,14 +8,30 @@
 //! - [`queue`]: installing a batch, one app at a time, with progress and a result per app.
 //! - [`log`]: the error log written for every batch.
 //! - [`detect`]: which catalog apps are already installed.
+//! - [`icons`]: app icons, fetched from each vendor's site and cached.
 
+pub mod backup;
+pub mod cache;
 pub mod catalog;
 pub mod detect;
+pub mod diag;
+pub mod elevated;
 pub mod fsutil;
+pub mod history;
+pub mod icons;
 pub mod install;
+pub mod inventory;
 pub mod log;
+pub mod pending;
+pub mod proc;
 pub mod profile;
 pub mod queue;
+pub mod recipes;
+pub mod registry;
+pub mod report;
+pub mod scripts;
+pub mod steps;
+pub mod tweaks;
 pub mod winget;
 
 pub use catalog::{App, Catalog, Category, Pack, Source};

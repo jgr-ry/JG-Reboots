@@ -9,9 +9,9 @@ use std::{
 };
 
 use crate::{
-    catalog::{App, Source},
     install::{InstallOutcome, Outcome},
     queue::{Batch, BatchItem, ItemStatus},
+    steps::Task,
 };
 
 pub struct BatchLog {
@@ -53,16 +53,21 @@ impl BatchLog {
         }
     }
 
-    pub fn start(&mut self, apps: &[App]) {
-        let mut s = format!("JG Reboots {} · {}\n{} · {} apps\n\n", env!("CARGO_PKG_VERSION"), timestamp(LINE_TS), os_line(), apps.len());
+    /// Free text (a section the queue wants in the log).
+    pub fn note(&mut self, s: &str) {
+        self.write(s);
+    }
+
+    pub fn start(&mut self, apps: &[Task]) {
+        let mut s = format!("JG Reboots {} · {}\n{} · {} steps\n\n", env!("CARGO_PKG_VERSION"), timestamp(LINE_TS), os_line(), apps.len());
         for (i, a) in apps.iter().enumerate() {
-            s.push_str(&format!("  {:>2}. {} ({})\n", i + 1, a.name, source_line(&a.source)));
+            s.push_str(&format!("  {:>2}. {} ({})\n", i + 1, a.name, a.detail));
         }
         s.push('\n');
         self.write(&s);
     }
 
-    pub fn item(&mut self, app: &App, item: &BatchItem, r: &InstallOutcome, took: Duration) {
+    pub fn item(&mut self, app: &Task, item: &BatchItem, r: &InstallOutcome, took: Duration) {
         let verdict = match &r.outcome {
             Outcome::Installed => "INSTALLED".to_string(),
             Outcome::InstalledRebootPending => "INSTALLED (restart needed)".to_string(),
@@ -103,17 +108,6 @@ impl BatchLog {
     }
 }
 
-fn source_line(s: &Source) -> String {
-    match s {
-        Source::Winget { id, scope } => match scope {
-            Some(sc) => format!("winget {id}, {sc}"),
-            None => format!("winget {id}"),
-        },
-        Source::TauriUpdater { manifest, .. } => format!("signed download, {manifest}"),
-        Source::Link { url } => format!("link {url}"),
-    }
-}
-
 fn os_line() -> String {
     format!("{} {}", std::env::consts::OS, std::env::consts::ARCH)
 }
@@ -128,7 +122,15 @@ pub fn list(dir: &Path) -> Vec<PathBuf> {
 
 /// Keeps the newest `keep` logs and deletes the rest.
 pub fn prune(dir: &Path, keep: usize) {
-    for p in list(dir).into_iter().skip(keep) {
+    prune_ext(dir, "log", keep)
+}
+
+/// Keeps the newest `keep` files with extension `ext` (names start with the date).
+pub fn prune_ext(dir: &Path, ext: &str, keep: usize) {
+    let mut v: Vec<PathBuf> = fs::read_dir(dir).map(|r| r.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == ext)).collect()).unwrap_or_default();
+    v.sort();
+    v.reverse();
+    for p in v.into_iter().skip(keep) {
         let _ = fs::remove_file(p);
     }
 }

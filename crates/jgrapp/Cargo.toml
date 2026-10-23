@@ -27,6 +27,13 @@ tauri-plugin-single-instance = "2"
 parking_lot = "0.12"
 dirs = "6"
 sys-locale = "0.3"
+# Updates: signed packages from the public updates repository, through the system's TLS.
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }
+tokio = { version = "1", features = ["sync", "time"] }
+time = { version = "0.3", features = ["formatting", "local-offset", "macros"] }
 
 [target.'cfg(windows)'.dependencies]
 window-vibrancy = "0.6"
+
+[dev-dependencies]
+tempfile = "3"

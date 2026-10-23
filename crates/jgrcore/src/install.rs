@@ -4,9 +4,7 @@
 use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
-    sync::mpsc,
-    thread,
+    process::Command,
     time::Duration,
 };
 
@@ -15,11 +13,12 @@ use serde::Serialize;
 
 use crate::{
     catalog::{App, Source},
+    proc::{run_streaming, RunError},
     queue::CancelToken,
     winget::{self, ErrorKind, ExitClass},
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Phase {
     Preparing,
@@ -58,7 +57,7 @@ pub struct InstallOutcome {
 }
 
 impl InstallOutcome {
-    fn failed(kind: ErrorKind, command: String, output: String) -> Self {
+    pub fn failed(kind: ErrorKind, command: String, output: String) -> Self {
         InstallOutcome { outcome: Outcome::Failed(kind), code: None, installer_code: None, command, output }
     }
 }
@@ -144,69 +143,6 @@ fn install_winget(winget: &Path, id: &str, scope: Option<&str>, events: &mut dyn
     InstallOutcome { outcome, code: Some(code), installer_code, command, output }
 }
 
-enum RunError {
-    NotFound,
-    Io(String),
-}
-
-/// Runs a command, passing its output (stdout and stderr) to `on_chunk` as it arrives.
-/// Returns the exit code (`None` if it was cancelled and killed) and the whole output.
-fn run_streaming(mut cmd: Command, cancel: &CancelToken, on_chunk: &mut dyn FnMut(&str)) -> Result<(Option<i32>, String), RunError> {
-    cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    hide_window(&mut cmd);
-    let mut child: Child = cmd.spawn().map_err(|e| if e.kind() == std::io::ErrorKind::NotFound { RunError::NotFound } else { RunError::Io(e.to_string()) })?;
-
-    let (tx, rx) = mpsc::channel::<Vec<u8>>();
-    let mut readers = Vec::new();
-    for pipe in [child.stdout.take().map(|p| Box::new(p) as Box<dyn Read + Send>), child.stderr.take().map(|p| Box::new(p) as _)].into_iter().flatten() {
-        let tx = tx.clone();
-        readers.push(thread::spawn(move || {
-            let mut pipe = pipe;
-            let mut buf = [0u8; 4096];
-            while let Ok(n) = pipe.read(&mut buf) {
-                if n == 0 || tx.send(buf[..n].to_vec()).is_err() {
-                    break;
-                }
-            }
-        }));
-    }
-    drop(tx);
-
-    let mut all = Vec::new();
-    let mut cancelled = false;
-    loop {
-        match rx.recv_timeout(Duration::from_millis(150)) {
-            Ok(bytes) => {
-                on_chunk(&String::from_utf8_lossy(&bytes));
-                all.extend_from_slice(&bytes);
-            }
-            Err(mpsc::RecvTimeoutError::Timeout) => {}
-            // Both pipes closed: the process is finishing.
-            Err(mpsc::RecvTimeoutError::Disconnected) => break,
-        }
-        if cancel.is_cancelled() && !cancelled {
-            cancelled = true;
-            let _ = child.kill();
-        }
-    }
-    for r in readers {
-        let _ = r.join();
-    }
-    let status = child.wait().map_err(|e| RunError::Io(e.to_string()))?;
-    let text = String::from_utf8_lossy(&all).into_owned();
-    Ok((if cancelled { None } else { Some(status.code().unwrap_or(-1)) }, text))
-}
-
-#[cfg(windows)]
-fn hide_window(cmd: &mut Command) {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    cmd.creation_flags(CREATE_NO_WINDOW);
-}
-
-#[cfg(not(windows))]
-fn hide_window(_: &mut Command) {}
-
 // ── Signed downloads (Tauri updater) ─────────────────────────────────────
 
 /// A minisign public key as Tauri stores it: base64 of the key file's text.
@@ -252,7 +188,7 @@ pub fn parse_updater_manifest(json: &str) -> Result<Release, String> {
     Ok(Release { version: m.version, url: p.url.clone(), signature: p.signature.clone() })
 }
 
-fn agent() -> ureq::Agent {
+pub fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(20)))
         .timeout_recv_body(Some(Duration::from_secs(120)))
@@ -261,25 +197,25 @@ fn agent() -> ureq::Agent {
         .into()
 }
 
-#[allow(clippy::too_many_arguments)]
-fn install_tauri(dir: &Path, app_id: &str, manifest_url: &str, pubkey: &str, args: &[String], events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
+/// Downloads a Tauri updater release and checks its signature. On error, the outcome to
+/// report (network, integrity, cancelled…).
+pub fn fetch_signed(manifest_url: &str, pubkey: &str, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> Result<(Vec<u8>, Release, String), Box<InstallOutcome>> {
     let mut log = String::new();
-    let fail = |k: ErrorKind, command: &str, log: String| InstallOutcome::failed(k, command.to_string(), log);
+    let fail = |k: ErrorKind, command: &str, log: String| Box::new(InstallOutcome::failed(k, command.to_string(), log));
     events(InstallEvent::Phase(Phase::Preparing));
     events(InstallEvent::Progress(None));
     let agent = agent();
 
     let manifest = match agent.get(manifest_url).call().and_then(|mut r| r.body_mut().read_to_string()) {
         Ok(s) => s,
-        Err(e) => return fail(ErrorKind::Network, manifest_url, format!("Reading {manifest_url}: {e}\n")),
+        Err(e) => return Err(fail(ErrorKind::Network, manifest_url, format!("Reading {manifest_url}: {e}\n"))),
     };
     let release = match parse_updater_manifest(&manifest) {
         Ok(r) => r,
-        Err(e) => return fail(ErrorKind::NotFound, manifest_url, format!("{manifest_url}: {e}\n")),
+        Err(e) => return Err(fail(ErrorKind::NotFound, manifest_url, format!("{manifest_url}: {e}\n"))),
     };
     log.push_str(&format!("Version {} from {}\n", release.version, release.url));
 
-    // Download, with progress.
     events(InstallEvent::Phase(Phase::Downloading));
     let mut data = Vec::new();
     let download = (|| -> Result<(), String> {
@@ -301,18 +237,53 @@ fn install_tauri(dir: &Path, app_id: &str, manifest_url: &str, pubkey: &str, arg
     })();
     match download {
         Ok(()) => log.push_str(&format!("Downloaded {} bytes\n", data.len())),
-        Err(_) if cancel.is_cancelled() => return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command: release.url, output: log },
-        Err(e) => return fail(ErrorKind::Network, &release.url, format!("{log}Download failed: {e}\n")),
+        Err(_) if cancel.is_cancelled() => {
+            return Err(Box::new(InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command: release.url, output: log }))
+        }
+        Err(e) => return Err(fail(ErrorKind::Network, &release.url, format!("{log}Download failed: {e}\n"))),
     }
 
     // Never run what the publisher didn't sign.
     events(InstallEvent::Phase(Phase::Verifying));
     events(InstallEvent::Progress(None));
     if let Err(e) = verify_signature(pubkey, &release.signature, &data) {
-        return fail(ErrorKind::IntegrityCheck, &release.url, format!("{log}Signature check failed: {e}\n"));
+        return Err(fail(ErrorKind::IntegrityCheck, &release.url, format!("{log}Signature check failed: {e}\n")));
     }
     log.push_str("Signature OK\n");
+    Ok((data, release, log))
+}
 
+/// Runs an installer that is already on disk and maps its exit code like winget does.
+pub fn run_installer(program: &str, args: &[String], cancel: &CancelToken, log: String) -> InstallOutcome {
+    let command = format!("\"{program}\" {}", args.join(" "));
+    let mut cmd = Command::new(program);
+    cmd.args(args);
+    match run_streaming(cmd, cancel, &mut |_| {}) {
+        Ok((None, out)) => InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command, output: log + &out },
+        Ok((Some(c), out)) => {
+            let outcome = match c {
+                0 => Outcome::Installed,
+                // ERROR_SUCCESS_REBOOT_REQUIRED, ERROR_SUCCESS_REBOOT_INITIATED
+                3010 | 1641 => Outcome::InstalledRebootPending,
+                // ERROR_CANCELLED (UAC declined), ERROR_INSTALL_USEREXIT
+                1223 | 1602 => Outcome::Cancelled,
+                // ERROR_INSTALL_ALREADY_RUNNING
+                1618 => Outcome::Failed(ErrorKind::InUse),
+                // ERROR_DISK_FULL, ERROR_HANDLE_DISK_FULL
+                112 | 39 => Outcome::Failed(ErrorKind::DiskFull),
+                _ => Outcome::Failed(ErrorKind::InstallerFailed),
+            };
+            InstallOutcome { outcome, code: None, installer_code: Some(c as i64), command, output: log + &out }
+        }
+        Err(_) => InstallOutcome::failed(ErrorKind::InstallerFailed, command, format!("{log}Could not start the installer\n")),
+    }
+}
+
+fn install_tauri(dir: &Path, app_id: &str, manifest_url: &str, pubkey: &str, args: &[String], events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
+    let (data, release, log) = match fetch_signed(manifest_url, pubkey, events, cancel) {
+        Ok(x) => x,
+        Err(o) => return *o,
+    };
     let path = dir.join(format!("{app_id}-{}-setup.exe", sanitize(&release.version)));
     let write = std::fs::create_dir_all(dir).and_then(|_| {
         let mut f = std::fs::File::create(&path)?;
@@ -320,28 +291,15 @@ fn install_tauri(dir: &Path, app_id: &str, manifest_url: &str, pubkey: &str, arg
         f.sync_all()
     });
     if let Err(e) = write {
-        return fail(ErrorKind::DiskFull, &release.url, format!("{log}Saving {}: {e}\n", path.display()));
+        return InstallOutcome::failed(ErrorKind::DiskFull, release.url, format!("{log}Saving {}: {e}\n", path.display()));
     }
-
     events(InstallEvent::Phase(Phase::Installing));
-    let command = format!("\"{}\" {}", path.display(), args.join(" "));
-    let mut cmd = Command::new(&path);
-    cmd.args(args);
-    let run = run_streaming(cmd, cancel, &mut |_| {});
+    let r = run_installer(&path.display().to_string(), args, cancel, log);
     let _ = std::fs::remove_file(&path);
-    match run {
-        Ok((None, out)) => InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command, output: log + &out },
-        Ok((Some(0), out)) => InstallOutcome { outcome: Outcome::Installed, code: None, installer_code: Some(0), command, output: log + &out },
-        Ok((Some(c), out)) => {
-            // 1223 = ERROR_CANCELLED (the UAC prompt was declined)
-            let outcome = if c == 1223 { Outcome::Cancelled } else { Outcome::Failed(ErrorKind::InstallerFailed) };
-            InstallOutcome { outcome, code: None, installer_code: Some(c as i64), command, output: log + &out }
-        }
-        Err(RunError::NotFound) | Err(RunError::Io(_)) => fail(ErrorKind::InstallerFailed, &command, format!("{log}Could not start the installer\n")),
-    }
+    r
 }
 
-fn sanitize(s: &str) -> String {
+pub fn sanitize(s: &str) -> String {
     s.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '_' }).collect()
 }
 

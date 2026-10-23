@@ -6,3 +6,4 @@ node_modules/
 .DS_Store
 *.part
 .jgr-dev/
+ui/src/lib/api/mock-icons.json

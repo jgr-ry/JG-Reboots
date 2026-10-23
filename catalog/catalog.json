@@ -309,7 +309,8 @@
       "tags": [
         "popular",
         "jgr"
-      ]
+      ],
+      "icon": "builtin:astra-zip"
     },
     {
       "id": "7zip",
@@ -383,7 +384,8 @@
         "id": "M2Team.NanaZip"
       },
       "color": "#0f7bd8",
-      "tags": []
+      "tags": [],
+      "icon": "https://raw.githubusercontent.com/M2Team/NanaZip/main/Assets/PackageAssets/Square150x150Logo.scale-200.png"
     },
     {
       "id": "discord",
@@ -600,7 +602,8 @@
         "id": "Microsoft.WindowsTerminal"
       },
       "color": "#4d4d4d",
-      "tags": []
+      "tags": [],
+      "icon": "https://raw.githubusercontent.com/microsoft/terminal/main/res/terminal/images/Square150x150Logo.scale-200.png"
     },
     {
       "id": "powershell",
@@ -617,7 +620,8 @@
         "id": "Microsoft.PowerShell"
       },
       "color": "#2671be",
-      "tags": []
+      "tags": [],
+      "icon": "https://raw.githubusercontent.com/PowerShell/PowerShell/master/assets/Square150x150Logo.png"
     },
     {
       "id": "github-desktop",
@@ -634,7 +638,8 @@
         "id": "GitHub.GitHubDesktop"
       },
       "color": "#6e40c9",
-      "tags": []
+      "tags": [],
+      "icon": "https://raw.githubusercontent.com/desktop/desktop/development/app/static/common/logo-64x64@2x.png"
     },
     {
       "id": "docker",
@@ -931,7 +936,8 @@
       "note": {
         "es": "Está en beta.",
         "en": "It's in beta."
-      }
+      },
+      "icon": "builtin:astra"
     },
     {
       "id": "powertoys",
@@ -950,7 +956,8 @@
       "color": "#0078d4",
       "tags": [
         "popular"
-      ]
+      ],
+      "icon": "https://raw.githubusercontent.com/microsoft/PowerToys/main/doc/images/icons/PowerToys%20icon/PNG/PowerToysAppList.targetsize-256.png"
     },
     {
       "id": "everything",

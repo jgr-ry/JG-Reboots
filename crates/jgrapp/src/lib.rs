@@ -1,240 +1,86 @@
 //! JG Reboots desktop shell: Tauri commands over the `jgrcore` engine.
 //! The contract with the UI is in docs/API.md.
 
+mod commands;
+mod runner;
 mod settings;
+mod updates;
 
 use std::{
     path::{Path, PathBuf},
-    sync::{
-        atomic::{AtomicU64, Ordering},
-        Arc,
-    },
-    time::Duration,
+    sync::{atomic::AtomicU64, Arc},
 };
 
 use jgrcore::{
-    detect::{self, Detection, WingetInfo},
-    install::SystemInstaller,
-    log::{self, BatchLog},
-    profile::{Imported, Profile, ProfileStore},
-    queue::{self, Batch, BatchState, CancelToken},
-    Catalog, Error, Source,
+    backup::ConfigCatalog,
+    cache::Cache,
+    history::HistoryStore,
+    inventory::Inventory,
+    profile::ProfileStore,
+    queue::{Batch, CancelToken},
+    recipes::RecipeStore,
+    scripts::ScriptStore,
+    tweaks::{TweakCatalog, TweakStore},
+    Catalog, Error,
 };
 use parking_lot::Mutex;
-use serde::Serialize;
 use settings::Settings;
-use tauri::{AppHandle, Emitter, Manager, State};
-use tauri_plugin_opener::OpenerExt;
+use tauri::{AppHandle, Manager};
 
-type CmdResult<T> = Result<T, Error>;
+pub(crate) type CmdResult<T> = Result<T, Error>;
 
-/// The largest `.jgr` we read (a real one is a few hundred bytes).
-const MAX_PROFILE_FILE: u64 = 1 << 20;
-
-struct Running {
-    batch: Batch,
-    cancel: CancelToken,
+pub struct Running {
+    pub batch: Batch,
+    pub cancel: CancelToken,
 }
 
 pub struct AppState {
-    catalog: Arc<Catalog>,
-    profiles: Mutex<ProfileStore>,
+    pub catalog: Arc<Catalog>,
+    pub tweaks: Arc<TweakCatalog>,
+    pub configs: Arc<ConfigCatalog>,
+    pub profiles: Mutex<ProfileStore>,
+    pub recipes: Mutex<RecipeStore>,
+    pub scripts: Mutex<ScriptStore>,
+    pub history: Mutex<HistoryStore>,
+    pub tweak_store: Arc<Mutex<TweakStore>>,
+    pub cache: Arc<Mutex<Cache>>,
     /// Problem found opening profiles.json, shown once by the UI.
-    profiles_warning: Mutex<Option<String>>,
-    settings: Mutex<Settings>,
-    running: Arc<Mutex<Option<Running>>>,
-    next_batch: AtomicU64,
-    mica: Mutex<bool>,
+    pub profiles_warning: Mutex<Option<String>>,
+    pub settings: Mutex<Settings>,
+    pub running: Arc<Mutex<Option<Running>>>,
+    pub next_batch: AtomicU64,
+    pub mica: Mutex<bool>,
+    pub inventory: Mutex<Option<Inventory>>,
+    /// Started with --resume (after a restart).
+    pub resume: bool,
+    /// Icon lookups in flight.
+    pub icons_busy: Mutex<std::collections::HashSet<String>>,
 }
 
-fn winget_path() -> PathBuf {
+pub(crate) fn winget_path() -> PathBuf {
     PathBuf::from("winget")
 }
 
-// ── Catalog and detection ────────────────────────────────────────────────
-
-#[tauri::command]
-fn get_catalog(state: State<'_, AppState>) -> Catalog {
-    (*state.catalog).clone()
-}
-
-#[tauri::command(rename_all = "camelCase")]
-async fn detect_installed(state: State<'_, AppState>) -> CmdResult<Detection> {
-    let catalog = state.catalog.clone();
-    tauri::async_runtime::spawn_blocking(move || detect::detect(&catalog, &winget_path(), &settings::scratch_dir())).await.map_err(|e| Error::Other(e.to_string()))
-}
-
-#[tauri::command(rename_all = "camelCase")]
-async fn winget_info() -> WingetInfo {
-    tauri::async_runtime::spawn_blocking(|| detect::winget_info(&winget_path())).await.unwrap_or(WingetInfo { available: false, version: None })
-}
-
-// ── Profiles ─────────────────────────────────────────────────────────────
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ProfilesInfo {
-    profiles: Vec<Profile>,
-    warning: Option<String>,
-}
-
-#[tauri::command(rename_all = "camelCase")]
-fn list_profiles(state: State<'_, AppState>) -> ProfilesInfo {
-    ProfilesInfo { profiles: state.profiles.lock().list().to_vec(), warning: state.profiles_warning.lock().take() }
-}
-
-#[tauri::command(rename_all = "camelCase")]
-fn save_profile(state: State<'_, AppState>, id: Option<String>, name: String, apps: Vec<String>) -> CmdResult<Profile> {
-    state.profiles.lock().upsert(id.as_deref(), &name, &apps, &state.catalog)
-}
-
-#[tauri::command(rename_all = "camelCase")]
-fn delete_profile(state: State<'_, AppState>, id: String) -> CmdResult<()> {
-    state.profiles.lock().delete(&id)
-}
-
-/// Writes the profile to `path` (chosen by the user in a save dialog).
-#[tauri::command(rename_all = "camelCase")]
-fn export_profile(state: State<'_, AppState>, id: String, path: String) -> CmdResult<()> {
-    let json = state.profiles.lock().export(&id)?;
-    jgrcore::fsutil::write_atomic(Path::new(&path), json.as_bytes())?;
-    Ok(())
-}
-
-/// Reads a `.jgr` file (chosen by the user in an open dialog).
-#[tauri::command(rename_all = "camelCase")]
-fn import_profile(state: State<'_, AppState>, path: String) -> CmdResult<Imported> {
-    let meta = std::fs::metadata(&path)?;
-    if meta.len() > MAX_PROFILE_FILE {
-        return Err(Error::Profile("the file is too big to be a profile".into()));
-    }
-    let json = std::fs::read_to_string(&path)?;
-    state.profiles.lock().import(&json, &state.catalog)
-}
-
-// ── Installing ───────────────────────────────────────────────────────────
-
-/// Starts installing `app_ids` (in the order given, interactive installers last). Progress
-/// arrives as `batch://update` events; the returned batch is the starting state.
-#[tauri::command(rename_all = "camelCase")]
-fn start_batch(app: AppHandle, state: State<'_, AppState>, app_ids: Vec<String>) -> CmdResult<Batch> {
-    let mut running = state.running.lock();
-    if running.as_ref().is_some_and(|r| r.batch.state == BatchState::Running) {
-        return Err(Error::Busy);
-    }
-    let mut apps = Vec::new();
-    for id in &app_ids {
-        let a = state.catalog.app(id).ok_or_else(|| Error::Other(format!("unknown app {id}")))?;
-        if a.source.installable() && !apps.iter().any(|x: &jgrcore::App| x.id == a.id) {
-            apps.push(a.clone());
+/// "es" or "en" from the language setting.
+pub(crate) fn lang(setting: &str) -> String {
+    match setting {
+        "es" | "en" => setting.to_string(),
+        _ => {
+            let l = sys_locale::get_locale().unwrap_or_default().to_ascii_lowercase();
+            if ["es", "ca", "gl", "eu"].iter().any(|p| l.starts_with(p)) { "es" } else { "en" }.to_string()
         }
     }
-    if apps.is_empty() {
-        return Err(Error::Other("nothing to install".into()));
-    }
-    let apps = queue::install_order(apps);
-    let id = state.next_batch.fetch_add(1, Ordering::Relaxed) + 1;
-    let batch = queue::new_batch(id, &apps);
-    let cancel = CancelToken::new();
-    *running = Some(Running { batch: batch.clone(), cancel: cancel.clone() });
-    drop(running);
-
-    let shared = state.running.clone();
-    let keep = state.settings.lock().keep_logs;
-    std::thread::Builder::new()
-        .name(format!("batch-{id}"))
-        .spawn(move || {
-            let logs = settings::logs_dir();
-            let mut blog = BatchLog::create(&logs, id).unwrap_or_else(|_| BatchLog::disabled());
-            let installer = SystemInstaller::new(settings::downloads_dir());
-            let mut publish = |b: &Batch| {
-                if let Some(r) = shared.lock().as_mut() {
-                    r.batch = b.clone();
-                }
-                let _ = app.emit("batch://update", b);
-            };
-            queue::run(batch, &apps, &installer, &cancel, &mut blog, Duration::from_millis(120), &mut publish);
-            log::prune(&logs, keep);
-        })
-        .map_err(|e| Error::Other(e.to_string()))?;
-
-    Ok(state.running.lock().as_ref().map(|r| r.batch.clone()).unwrap())
 }
 
-#[tauri::command(rename_all = "camelCase")]
-fn cancel_batch(state: State<'_, AppState>) {
-    if let Some(r) = state.running.lock().as_ref() {
-        r.cancel.cancel();
-    }
-}
-
-/// The batch running now, or the last one (so the UI can recover after a reload).
-#[tauri::command(rename_all = "camelCase")]
-fn current_batch(state: State<'_, AppState>) -> Option<Batch> {
-    state.running.lock().as_ref().map(|r| r.batch.clone())
-}
-
-// ── Logs ─────────────────────────────────────────────────────────────────
-
-/// A log's text. Only files inside the logs folder can be read.
-#[tauri::command(rename_all = "camelCase")]
-fn read_log(path: String) -> CmdResult<String> {
-    let dir = settings::logs_dir().canonicalize()?;
-    let p = Path::new(&path).canonicalize()?;
-    if !p.starts_with(&dir) || p.extension().is_none_or(|e| e != "log") {
-        return Err(Error::Other("not a JG Reboots log".into()));
-    }
-    Ok(std::fs::read_to_string(p)?)
-}
-
-#[tauri::command(rename_all = "camelCase")]
-fn open_logs_folder(app: AppHandle) -> CmdResult<()> {
-    let dir = settings::logs_dir();
-    std::fs::create_dir_all(&dir)?;
-    app.opener().open_path(dir.to_string_lossy(), None::<&str>).map_err(|e| Error::Other(e.to_string()))
-}
-
-/// Opens an app's web page or download link. Only URLs that are in the catalog.
-#[tauri::command(rename_all = "camelCase")]
-fn open_app_url(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {
-    let known = state.catalog.apps.iter().any(|a| a.homepage == url || matches!(&a.source, Source::Link { url: u } if *u == url));
-    if !known || !url.starts_with("https://") {
-        return Err(Error::Other("unknown link".into()));
-    }
-    app.opener().open_url(url, None::<&str>).map_err(|e| Error::Other(e.to_string()))
-}
-
-// ── Settings and system ──────────────────────────────────────────────────
-
-#[tauri::command(rename_all = "camelCase")]
-fn get_settings(state: State<'_, AppState>) -> Settings {
-    state.settings.lock().clone()
-}
-
-#[tauri::command(rename_all = "camelCase")]
-fn set_settings(state: State<'_, AppState>, settings: Settings) -> CmdResult<Settings> {
-    let s = settings.sanitized();
-    settings::save(&s)?;
-    *state.settings.lock() = s.clone();
-    Ok(s)
-}
-
-#[tauri::command(rename_all = "camelCase")]
-fn system_info(state: State<'_, AppState>) -> serde_json::Value {
-    let os = if cfg!(windows) {
-        "windows"
-    } else if cfg!(target_os = "macos") {
-        "macos"
+/// Only files inside our own data folder may be opened or read by path from the UI.
+pub(crate) fn inside(dir: &Path, path: &str) -> CmdResult<PathBuf> {
+    let d = dir.canonicalize()?;
+    let p = Path::new(path).canonicalize()?;
+    if p.starts_with(&d) {
+        Ok(p)
     } else {
-        "linux"
-    };
-    serde_json::json!({
-        "os": os,
-        "version": env!("CARGO_PKG_VERSION"),
-        "mica": *state.mica.lock(),
-        "locale": sys_locale::get_locale(),
-        "logsDir": settings::logs_dir(),
-    })
+        Err(Error::Other("not a JG Reboots file".into()))
+    }
 }
 
 fn focus(app: &AppHandle) {
@@ -246,21 +92,45 @@ fn focus(app: &AppHandle) {
 }
 
 pub fn run() {
+    let args: Vec<String> = std::env::args().collect();
+    // Admin work runs in a second, elevated copy of the program (see jgrcore::elevated).
+    if let Some(i) = args.iter().position(|a| a == "--elevated") {
+        let code = match (args.get(i + 1), args.get(i + 2)) {
+            (Some(job), Some(result)) => jgrcore::elevated::main_elevated(Path::new(job), Path::new(result)),
+            _ => 2,
+        };
+        std::process::exit(code);
+    }
+    let resume = args.iter().any(|a| a == "--resume");
+
     let catalog = Arc::new(Catalog::bundled().expect("the bundled catalog is validated by the tests"));
-    let (profiles, warning) = ProfileStore::open(&settings::profiles_path());
+    let tweaks = Arc::new(TweakCatalog::bundled().expect("the bundled tweaks are validated by the tests"));
+    let configs = Arc::new(ConfigCatalog::bundled().expect("the bundled configs are validated by the tests"));
+    let (profiles, warning) = ProfileStore::open(&settings::sub("profiles.json"));
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| focus(app)))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState {
             catalog,
+            tweaks,
+            configs,
             profiles: Mutex::new(profiles),
+            recipes: Mutex::new(RecipeStore::open(settings::sub("recipes.json"))),
+            scripts: Mutex::new(ScriptStore::open(settings::sub("scripts.json"))),
+            history: Mutex::new(HistoryStore::open(settings::sub("history.json"))),
+            tweak_store: Arc::new(Mutex::new(TweakStore::open(settings::sub("tweaks-state.json")))),
+            cache: Arc::new(Mutex::new(Cache::open(settings::cache_dir()))),
             profiles_warning: Mutex::new(warning),
             settings: Mutex::new(settings::load()),
             running: Arc::new(Mutex::new(None)),
             next_batch: AtomicU64::new(0),
             mica: Mutex::new(false),
+            inventory: Mutex::new(None),
+            resume,
+            icons_busy: Mutex::new(Default::default()),
         })
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
@@ -272,26 +142,65 @@ pub fn run() {
                 }
                 let _ = window.show();
             }
+            updates::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            get_catalog,
-            detect_installed,
-            winget_info,
-            list_profiles,
-            save_profile,
-            delete_profile,
-            export_profile,
-            import_profile,
-            start_batch,
-            cancel_batch,
-            current_batch,
-            read_log,
-            open_logs_folder,
-            open_app_url,
-            get_settings,
-            set_settings,
-            system_info,
+            commands::get_catalog,
+            commands::detect_installed,
+            commands::winget_info,
+            commands::system_info,
+            commands::app_icons,
+            commands::list_profiles,
+            commands::save_profile,
+            commands::delete_profile,
+            commands::export_profile,
+            commands::import_file,
+            commands::start_batch,
+            commands::start_steps,
+            commands::start_recipe,
+            commands::cancel_batch,
+            commands::current_batch,
+            commands::pending_info,
+            commands::resume_pending,
+            commands::discard_pending,
+            commands::reboot_now,
+            commands::get_tweaks,
+            commands::apply_tweaks,
+            commands::restart_explorer,
+            commands::get_inventory,
+            commands::open_system_page,
+            commands::list_scripts,
+            commands::save_script,
+            commands::delete_script,
+            commands::list_recipes,
+            commands::save_recipe,
+            commands::delete_recipe,
+            commands::export_recipe,
+            commands::backup_info,
+            commands::create_backup,
+            commands::read_backup,
+            commands::restore_backup,
+            commands::list_history,
+            commands::forget_computer,
+            commands::open_data_file,
+            commands::cache_info,
+            commands::cache_remove,
+            commands::cache_clear,
+            commands::run_diagnostics,
+            commands::repair_winget_sources,
+            commands::export_diagnostics,
+            commands::portable_info,
+            commands::make_portable,
+            commands::read_log,
+            commands::list_logs,
+            commands::open_folder,
+            commands::open_app_url,
+            commands::get_settings,
+            commands::set_settings,
+            updates::update_info,
+            updates::update_check,
+            updates::update_install,
         ])
         .run(tauri::generate_context!())
         .expect("error while running JG Reboots");

@@ -67,6 +67,10 @@ pub struct App {
     /// Its installer always shows windows: it goes last in a batch and the UI warns about it.
     #[serde(default)]
     pub interactive: bool,
+    /// Official icon: an https URL on the vendor's site, or "builtin:<name>" for icons that
+    /// ship with JG Reboots (only JoseGR's own apps). Without it, the homepage's icon is used.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
     /// Something the user should know before installing (in the UI's languages).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<Localized>,
@@ -162,6 +166,11 @@ impl Catalog {
                 errs.push(format!("{at}: color must be #rrggbb"));
             }
             check_localized(&mut errs, &at, &a.description);
+            if let Some(i) = &a.icon {
+                if !(i.starts_with("https://") || i.strip_prefix("builtin:").is_some_and(valid_id)) {
+                    errs.push(format!("{at}: icon must be https:// or builtin:<id>"));
+                }
+            }
             if let Some(n) = &a.note {
                 check_localized(&mut errs, &format!("{at} note"), n);
             }
