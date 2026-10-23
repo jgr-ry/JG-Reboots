@@ -1,0 +1,330 @@
+//! Runs each kind of step on this PC: apps (from the cache or winget), downloads into the
+//! cache, tweaks, Store app removal, scripts and config restores.
+
+use std::{
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+};
+
+use jgrcore::{
+    backup,
+    cache::{self, Cache, CacheEntry},
+    catalog::{Catalog, Source},
+    elevated::{self, ElevationError, Job, Op},
+    install::{self, InstallEvent, InstallOutcome, Installer, Outcome, Phase, SystemInstaller},
+    proc,
+    queue::CancelToken,
+    registry::WinRegistry,
+    scripts::{self, Script},
+    steps::{Step, StepRunner, Task},
+    tweaks::{self, TweakCatalog, TweakStore},
+    winget::{self, ErrorKind},
+};
+use parking_lot::Mutex;
+
+use crate::settings;
+
+pub struct SystemRunner {
+    pub catalog: Arc<Catalog>,
+    pub tweaks: Arc<TweakCatalog>,
+    pub scripts: Vec<Script>,
+    pub tweak_store: Arc<Mutex<TweakStore>>,
+    pub cache: Arc<Mutex<Cache>>,
+    pub use_cache: bool,
+    pub restore_point: bool,
+    /// One restore point per batch is enough.
+    pub restore_point_done: AtomicBool,
+    pub installer: SystemInstaller,
+    pub winget: PathBuf,
+}
+
+fn ok(command: String, output: String) -> InstallOutcome {
+    InstallOutcome { outcome: Outcome::Installed, code: None, installer_code: None, command, output }
+}
+
+fn failed(kind: ErrorKind, command: String, output: String) -> InstallOutcome {
+    InstallOutcome { outcome: Outcome::Failed(kind), code: None, installer_code: None, command, output }
+}
+
+impl SystemRunner {
+    /// Runs admin ops through one UAC prompt (with a restore point first, once per batch).
+    fn elevated(&self, mut ops: Vec<Op>, with_restore_point: bool) -> Result<String, InstallOutcome> {
+        if ops.is_empty() {
+            return Ok(String::new());
+        }
+        if with_restore_point && self.restore_point && !self.restore_point_done.swap(true, Ordering::SeqCst) {
+            ops.insert(0, Op::RestorePoint { description: "JG Reboots".into() });
+        }
+        match elevated::run_elevated(&settings::exe_path(), &Job { ops: ops.clone() }, &settings::scratch_dir()) {
+            Ok(results) => {
+                let text: Vec<String> = results.iter().map(|r| format!("{} {}", if r.ok { "✓" } else { "✗" }, r.message)).collect();
+                // A failed restore point (System Protection off) doesn't fail the tweak.
+                let real_fail = results.iter().zip(&ops).any(|(r, op)| !r.ok && !matches!(op, Op::RestorePoint { .. }));
+                if real_fail {
+                    Err(failed(ErrorKind::Blocked, "elevated".into(), text.join("\n")))
+                } else {
+                    Ok(text.join("\n"))
+                }
+            }
+            Err(ElevationError::Declined) => {
+                Err(InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command: "elevated".into(), output: "UAC declined".into() })
+            }
+            Err(ElevationError::Failed(e)) => Err(failed(ErrorKind::Blocked, "elevated".into(), e)),
+        }
+    }
+
+    fn run_app(&self, id: &str, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
+        let Some(app) = self.catalog.app(id) else { return failed(ErrorKind::NotFound, id.into(), String::new()) };
+        if self.use_cache {
+            let cached = self.cache.lock().verified_file(id);
+            if let Some((file, entry)) = cached {
+                if let Some((program, args)) = cache::install_command(&file, &entry) {
+                    events(InstallEvent::Phase(Phase::Installing));
+                    events(InstallEvent::Progress(None));
+                    let log = format!("From the package cache: {} ({}, {})\n", file.display(), entry.version, entry.sha256);
+                    return install::run_installer(&program, &args, cancel, log);
+                }
+            }
+        }
+        self.installer.install(app, events, cancel)
+    }
+
+    fn run_download(&self, id: &str, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
+        let Some(app) = self.catalog.app(id) else { return failed(ErrorKind::NotFound, id.into(), String::new()) };
+        let dir = self.cache.lock().app_dir(id);
+        let _ = std::fs::remove_dir_all(&dir);
+        if let Err(e) = std::fs::create_dir_all(&dir) {
+            return failed(ErrorKind::DiskFull, dir.display().to_string(), e.to_string());
+        }
+        match &app.source {
+            Source::Winget { id: wid, .. } => {
+                let args = cache::download_args(wid, &dir);
+                let command = format!("winget {}", args.join(" "));
+                events(InstallEvent::Phase(Phase::Downloading));
+                let mut c = std::process::Command::new(&self.winget);
+                c.args(&args);
+                let r = proc::run_streaming(c, cancel, &mut |chunk| {
+                    if let Some(p) = winget::parse_progress(chunk) {
+                        events(InstallEvent::Progress(Some(p.fraction())));
+                    }
+                });
+                match r {
+                    Ok((Some(0), out)) => match self.cache.lock().record_winget_download(id) {
+                        Ok(e) => ok(command, format!("{}\nCached {} {} ({} bytes)", winget::clean_output(&out), e.file, e.version, e.size)),
+                        Err(e) => failed(ErrorKind::NoApplicableInstaller, command, e.to_string()),
+                    },
+                    Ok((Some(code), out)) => {
+                        let kind = match winget::classify_exit(code) {
+                            winget::ExitClass::Failed(k) => k,
+                            _ => ErrorKind::Unknown,
+                        };
+                        InstallOutcome { outcome: Outcome::Failed(kind), code: Some(code), installer_code: None, command, output: winget::clean_output(&out) }
+                    }
+                    Ok((None, _)) => InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command, output: String::new() },
+                    Err(proc::RunError::NotFound) => failed(ErrorKind::WingetMissing, command, String::new()),
+                    Err(proc::RunError::Io(e)) => failed(ErrorKind::Unknown, command, e),
+                }
+            }
+            Source::TauriUpdater { manifest, pubkey, .. } => {
+                let (data, release, log) = match install::fetch_signed(manifest, pubkey, events, cancel) {
+                    Ok(x) => x,
+                    Err(o) => return *o,
+                };
+                let file = format!("{id}-{}-setup.exe", install::sanitize(&release.version));
+                let path = dir.join(&file);
+                if let Err(e) = std::fs::write(&path, &data) {
+                    return failed(ErrorKind::DiskFull, release.url, e.to_string());
+                }
+                let entry = CacheEntry {
+                    app_id: id.into(),
+                    version: release.version.clone(),
+                    sha256: cache::sha256_file(&path).unwrap_or_default(),
+                    size: data.len() as u64,
+                    file,
+                    installer_type: "tauri".into(),
+                    switches: vec![],
+                    downloaded_ms: jgrcore::queue::now_ms(),
+                };
+                match self.cache.lock().put(entry) {
+                    Ok(()) => ok(release.url, log),
+                    Err(e) => failed(ErrorKind::DiskFull, release.url, e.to_string()),
+                }
+            }
+            Source::Link { url } => failed(ErrorKind::NoApplicableInstaller, url.clone(), String::new()),
+        }
+    }
+
+    fn run_tweak(&self, id: &str, enable: bool) -> InstallOutcome {
+        let Some(tw) = self.tweaks.tweak(id) else { return failed(ErrorKind::NotFound, id.into(), String::new()) };
+        let mut store = self.tweak_store.lock();
+        let ops = tweaks::plan(tw, enable, &WinRegistry, &mut store.state);
+        let summary: Vec<String> = ops
+            .iter()
+            .map(|o| match o {
+                Op::RegSet { name, value, .. } => format!("{name} = {value}"),
+                Op::RegDelete { name, key, .. } => format!("{} deleted", name.clone().unwrap_or_else(|| key.clone())),
+                _ => String::new(),
+            })
+            .collect();
+        let (user, admin) = tweaks::split_by_hive(ops);
+        let results = elevated::execute(&Job { ops: user }, &mut WinRegistry);
+        if let Some(bad) = results.iter().find(|r| !r.ok) {
+            return failed(ErrorKind::Blocked, format!("tweak {id}"), bad.message.clone());
+        }
+        let admin_out = match self.elevated(admin, true) {
+            Ok(s) => s,
+            Err(o) => return o,
+        };
+        let _ = store.save();
+        ok(format!("tweak {id} {}", if enable { "on" } else { "off" }), format!("{admin_out}\n{}", summary.join(" · ")))
+    }
+
+    fn run_appx(&self, name: &str) -> InstallOutcome {
+        let script = tweaks::appx_remove_script(name);
+        let r = elevated::execute(&Job { ops: vec![Op::PowerShell { script: script.clone() }] }, &mut WinRegistry);
+        match r.first() {
+            Some(x) if x.ok => ok(script, format!("{name} removed")),
+            Some(x) => failed(ErrorKind::Blocked, script, x.message.clone()),
+            None => failed(ErrorKind::Unknown, script, String::new()),
+        }
+    }
+
+    fn run_script(&self, id: &str, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
+        let Some(s) = self.scripts.iter().find(|s| s.id == id) else { return failed(ErrorKind::NotFound, id.into(), String::new()) };
+        let dir = settings::scratch_dir();
+        if !s.admin {
+            return scripts::run(s, &dir, events, cancel);
+        }
+        events(InstallEvent::Phase(Phase::Installing));
+        let (path, program, args) = scripts::file_and_command(s, &dir);
+        if let Err(e) = std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&path, scripts::file_contents(s))) {
+            return failed(ErrorKind::Unknown, program, e.to_string());
+        }
+        let r = self.elevated(vec![Op::Command { program: program.clone(), args: args.clone() }], false);
+        let _ = std::fs::remove_file(&path);
+        match r {
+            Ok(out) => ok(format!("{program} {} (administrator)", args.join(" ")), out),
+            Err(o) => o,
+        }
+    }
+
+    fn run_restore(&self, path: &str) -> InstallOutcome {
+        let p = PathBuf::from(path);
+        let m = match backup::read_manifest(&p) {
+            Ok(m) => m,
+            Err(e) => return failed(ErrorKind::NotFound, path.into(), e.to_string()),
+        };
+        let apps: Vec<String> = m.apps.iter().map(|a| a.app.clone()).collect();
+        match restore_apps(&p, &apps) {
+            Ok(rep) => {
+                let out = format!(
+                    "{} restored, {} kept aside as .jgr-bak, {} failed{}",
+                    rep.restored.len(),
+                    rep.kept_aside.len(),
+                    rep.failed.len(),
+                    if rep.failed.is_empty() { String::new() } else { format!(": {}", rep.failed.join(", ")) }
+                );
+                if rep.failed.is_empty() {
+                    ok(format!("restore {path}"), out)
+                } else {
+                    failed(ErrorKind::InstallerFailed, format!("restore {path}"), out)
+                }
+            }
+            Err(e) => failed(ErrorKind::Unknown, path.into(), e),
+        }
+    }
+}
+
+/// Puts back app settings from a backup: files, then registry keys, then VS Code extensions.
+pub fn restore_apps(path: &std::path::Path, apps: &[String]) -> Result<backup::RestoreReport, String> {
+    let mut rep = backup::restore_files(path, apps, &backup::system_var, &settings::scratch_dir()).map_err(|e| e.to_string())?;
+    for reg in std::mem::take(&mut rep.registry) {
+        let r = elevated::execute(&Job { ops: vec![Op::Command { program: "reg.exe".into(), args: vec!["import".into(), reg.display().to_string()] }] }, &mut WinRegistry);
+        if r.first().is_some_and(|x| !x.ok) {
+            rep.failed.push(reg.display().to_string());
+        }
+        let _ = std::fs::remove_file(reg);
+    }
+    if !rep.extensions.is_empty() {
+        if let Some(code) = vscode_cli() {
+            for ext in std::mem::take(&mut rep.extensions) {
+                let r = elevated::execute(
+                    &Job {
+                        ops: vec![Op::Command {
+                            program: "cmd.exe".into(),
+                            args: vec!["/d".into(), "/c".into(), code.display().to_string(), "--install-extension".into(), ext.clone()],
+                        }],
+                    },
+                    &mut WinRegistry,
+                );
+                if r.first().is_some_and(|x| x.ok) {
+                    rep.restored.push(format!("VS Code: {ext}"));
+                } else {
+                    rep.failed.push(format!("VS Code: {ext}"));
+                }
+            }
+        }
+    }
+    Ok(rep)
+}
+
+/// VS Code's `code.cmd`, wherever the installer put it (PATH may not have it yet).
+pub fn vscode_cli() -> Option<PathBuf> {
+    let candidates = [
+        dirs::data_local_dir().map(|d| d.join(r"Programs\Microsoft VS Code\bin\code.cmd")),
+        std::env::var_os("ProgramFiles").map(|p| PathBuf::from(p).join(r"Microsoft VS Code\bin\code.cmd")),
+    ];
+    candidates.into_iter().flatten().find(|p| p.exists())
+}
+
+/// `code --list-extensions`, for backups.
+pub fn vscode_extensions() -> Option<Vec<String>> {
+    let code = vscode_cli()?;
+    let mut c = std::process::Command::new("cmd.exe");
+    c.args(["/d", "/c"]).arg(code).arg("--list-extensions");
+    proc::hide_window(&mut c);
+    let o = c.output().ok()?;
+    o.status.success().then(|| String::from_utf8_lossy(&o.stdout).lines().map(|l| l.trim().to_string()).filter(|l| backup::valid_extension_id(l)).collect())
+}
+
+/// `reg export` of one HKCU key, for backups.
+pub fn reg_export(key: &str) -> Option<Vec<u8>> {
+    if !key.starts_with("HKCU\\") {
+        return None;
+    }
+    let tmp = settings::scratch_dir().join(format!("export-{}.reg", jgrcore::queue::now_ms()));
+    let _ = std::fs::create_dir_all(settings::scratch_dir());
+    let mut c = std::process::Command::new("reg.exe");
+    c.args(["export", key]).arg(&tmp).arg("/y");
+    proc::hide_window(&mut c);
+    let ok = c.output().map(|o| o.status.success()).unwrap_or(false);
+    let bytes = ok.then(|| std::fs::read(&tmp).ok()).flatten();
+    let _ = std::fs::remove_file(&tmp);
+    bytes
+}
+
+impl StepRunner for SystemRunner {
+    fn run(&self, task: &Task, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
+        match &task.step {
+            Step::App { id } => self.run_app(id, events, cancel),
+            Step::Download { id } => self.run_download(id, events, cancel),
+            Step::Tweak { id, enable } => {
+                events(InstallEvent::Phase(Phase::Installing));
+                self.run_tweak(id, *enable)
+            }
+            Step::RemoveAppx { name } => {
+                events(InstallEvent::Phase(Phase::Installing));
+                self.run_appx(name)
+            }
+            Step::Script { id } => self.run_script(id, events, cancel),
+            Step::Restore { path } => {
+                events(InstallEvent::Phase(Phase::Installing));
+                self.run_restore(path)
+            }
+            Step::Reboot => ok("reboot".into(), String::new()),
+        }
+    }
+}

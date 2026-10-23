@@ -1,0 +1,74 @@
+{
+  "format": "jgr-configs",
+  "version": 1,
+  "apps": [
+    { "app": "vscode", "closeFirst": true, "items": [
+      { "type": "file", "path": "%APPDATA%\\Code\\User\\settings.json" },
+      { "type": "file", "path": "%APPDATA%\\Code\\User\\keybindings.json" },
+      { "type": "file", "path": "%APPDATA%\\Code\\User\\tasks.json" },
+      { "type": "dir", "path": "%APPDATA%\\Code\\User\\snippets" },
+      { "type": "vscodeExtensions" }
+    ] },
+    { "app": "windows-terminal", "closeFirst": true, "items": [
+      { "type": "file", "path": "%LOCALAPPDATA%\\Packages\\Microsoft.WindowsTerminal_8wekyb3d8bbwe\\LocalState\\settings.json" },
+      { "type": "file", "path": "%LOCALAPPDATA%\\Packages\\Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe\\LocalState\\settings.json" }
+    ] },
+    { "app": "powershell", "closeFirst": false, "items": [
+      { "type": "file", "path": "%DOCUMENTS%\\PowerShell\\Microsoft.PowerShell_profile.ps1" },
+      { "type": "file", "path": "%DOCUMENTS%\\PowerShell\\Profile.ps1" },
+      { "type": "file", "path": "%DOCUMENTS%\\PowerShell\\Microsoft.VSCode_profile.ps1" },
+      { "type": "file", "path": "%DOCUMENTS%\\WindowsPowerShell\\Microsoft.PowerShell_profile.ps1" },
+      { "type": "file", "path": "%DOCUMENTS%\\WindowsPowerShell\\Profile.ps1" }
+    ] },
+    { "app": "git", "closeFirst": false, "items": [
+      { "type": "file", "path": "%USERPROFILE%\\.gitconfig" },
+      { "type": "file", "path": "%USERPROFILE%\\.config\\git\\config" }
+    ] },
+    { "app": "notepadpp", "closeFirst": true, "items": [
+      { "type": "file", "path": "%APPDATA%\\Notepad++\\config.xml" },
+      { "type": "file", "path": "%APPDATA%\\Notepad++\\shortcuts.xml" },
+      { "type": "file", "path": "%APPDATA%\\Notepad++\\contextMenu.xml" },
+      { "type": "file", "path": "%APPDATA%\\Notepad++\\stylers.xml" },
+      { "type": "file", "path": "%APPDATA%\\Notepad++\\userDefineLang.xml" },
+      { "type": "dir", "path": "%APPDATA%\\Notepad++\\themes" },
+      { "type": "dir", "path": "%APPDATA%\\Notepad++\\userDefineLangs" }
+    ] },
+    { "app": "obs", "closeFirst": true, "items": [
+      { "type": "dir", "path": "%APPDATA%\\obs-studio\\basic\\scenes", "exclude": ["*.bak"] },
+      { "type": "dir", "path": "%APPDATA%\\obs-studio\\basic\\profiles", "exclude": ["service.json", "*.bak"] },
+      { "type": "file", "path": "%APPDATA%\\obs-studio\\user.ini" },
+      { "type": "file", "path": "%APPDATA%\\obs-studio\\global.ini" }
+    ] },
+    { "app": "vlc", "closeFirst": true, "items": [
+      { "type": "file", "path": "%APPDATA%\\vlc\\vlcrc" }
+    ] },
+    { "app": "sharex", "closeFirst": true, "items": [
+      { "type": "file", "path": "%DOCUMENTS%\\ShareX\\ApplicationConfig.json" },
+      { "type": "file", "path": "%DOCUMENTS%\\ShareX\\HotkeysConfig.json" },
+      { "type": "dir", "path": "%DOCUMENTS%\\ShareX\\ImageEffects" }
+    ] },
+    { "app": "powertoys", "closeFirst": true, "items": [
+      { "type": "dir", "path": "%LOCALAPPDATA%\\Microsoft\\PowerToys",
+        "include": ["*settings.json", "Keyboard Manager\\default.json", "FancyZones\\*.json", "Workspaces\\workspaces.json"],
+        "exclude": ["log_settings.json", "oobe_settings.json", "FancyZones\\app-zone-history.json"] }
+    ] },
+    { "app": "everything", "closeFirst": true, "items": [
+      { "type": "file", "path": "%APPDATA%\\Everything\\Everything.ini" },
+      { "type": "file", "path": "%APPDATA%\\Everything\\Bookmarks.csv" },
+      { "type": "file", "path": "%APPDATA%\\Everything\\Filters.csv" }
+    ] },
+    { "app": "handbrake", "closeFirst": true, "items": [
+      { "type": "file", "path": "%APPDATA%\\HandBrake\\presets.json" }
+    ] },
+    { "app": "audacity", "closeFirst": true, "items": [
+      { "type": "file", "path": "%APPDATA%\\audacity\\audacity.cfg" },
+      { "type": "dir", "path": "%APPDATA%\\audacity\\Macros" }
+    ] },
+    { "app": "python", "closeFirst": false, "items": [
+      { "type": "file", "path": "%APPDATA%\\pip\\pip.ini" }
+    ] },
+    { "app": "7zip", "closeFirst": true, "items": [
+      { "type": "registry", "key": "HKCU\\Software\\7-Zip" }
+    ] }
+  ]
+}

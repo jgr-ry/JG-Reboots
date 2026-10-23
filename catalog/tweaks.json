@@ -1,0 +1,795 @@
+{
+  "format": "jgr-tweaks",
+  "version": 1,
+  "groups": [
+    {
+      "id": "explorer",
+      "icon": "folder",
+      "name": {
+        "es": "Explorador",
+        "en": "Explorer"
+      }
+    },
+    {
+      "id": "appearance",
+      "icon": "paint",
+      "name": {
+        "es": "Aspecto y barra de tareas",
+        "en": "Look and taskbar"
+      }
+    },
+    {
+      "id": "privacy",
+      "icon": "shield",
+      "name": {
+        "es": "Privacidad",
+        "en": "Privacy"
+      }
+    },
+    {
+      "id": "gaming",
+      "icon": "gamepad",
+      "name": {
+        "es": "Gaming",
+        "en": "Gaming"
+      }
+    },
+    {
+      "id": "performance",
+      "icon": "gauge",
+      "name": {
+        "es": "Rendimiento",
+        "en": "Performance"
+      }
+    },
+    {
+      "id": "system",
+      "icon": "cpu",
+      "name": {
+        "es": "Sistema",
+        "en": "System"
+      }
+    }
+  ],
+  "tweaks": [
+    {
+      "id": "show-extensions",
+      "group": "explorer",
+      "name": {
+        "es": "Mostrar las extensiones de archivo",
+        "en": "Show file extensions"
+      },
+      "description": {
+        "es": "Ves si un archivo es .exe, .pdf o .zip, y es más difícil que te cuelen un ejecutable disfrazado.",
+        "en": "See whether a file is .exe, .pdf or .zip, so a disguised program is harder to slip past you."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "HideFileExt",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "show-hidden",
+      "group": "explorer",
+      "name": {
+        "es": "Mostrar archivos ocultos",
+        "en": "Show hidden files"
+      },
+      "description": {
+        "es": "Muestra carpetas como AppData en el Explorador.",
+        "en": "Shows folders like AppData in Explorer."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Hidden",
+          "on": 1,
+          "default": 2
+        }
+      ]
+    },
+    {
+      "id": "open-this-pc",
+      "group": "explorer",
+      "name": {
+        "es": "Abrir el Explorador en «Este equipo»",
+        "en": "Open Explorer on “This PC”"
+      },
+      "description": {
+        "es": "El Explorador empieza en tus discos en vez de en Inicio.",
+        "en": "Explorer starts on your drives instead of Home."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "LaunchTo",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "classic-context-menu",
+      "group": "explorer",
+      "name": {
+        "es": "Menú contextual clásico",
+        "en": "Classic context menu"
+      },
+      "description": {
+        "es": "Vuelve el menú de clic derecho completo de Windows 10, sin pasar por «Mostrar más opciones».",
+        "en": "Brings back the full Windows 10 right-click menu, without “Show more options”."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32",
+          "name": "",
+          "on": "",
+          "deleteKeyOnUndo": "Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}"
+        }
+      ],
+      "minBuild": 22000
+    },
+    {
+      "id": "hide-recent",
+      "group": "explorer",
+      "name": {
+        "es": "No mostrar archivos recientes en Inicio",
+        "en": "Hide recent files in Home"
+      },
+      "description": {
+        "es": "Inicio y Acceso rápido dejan de enseñar lo que has abierto últimamente.",
+        "en": "Home and Quick Access stop showing what you opened recently."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "ShowRecent",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "ShowFrequent",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "dark-mode",
+      "group": "appearance",
+      "name": {
+        "es": "Modo oscuro",
+        "en": "Dark mode"
+      },
+      "description": {
+        "es": "Windows y las apps que lo siguen pasan a oscuro.",
+        "en": "Windows and the apps that follow it turn dark."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "AppsUseLightTheme",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "SystemUsesLightTheme",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "taskbar-left",
+      "group": "appearance",
+      "name": {
+        "es": "Barra de tareas a la izquierda",
+        "en": "Taskbar aligned left"
+      },
+      "description": {
+        "es": "El botón Inicio y los iconos vuelven a la izquierda, como en Windows 10.",
+        "en": "The Start button and icons go back to the left, like Windows 10."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarAl",
+          "on": 0
+        }
+      ],
+      "minBuild": 22000
+    },
+    {
+      "id": "hide-search-box",
+      "group": "appearance",
+      "name": {
+        "es": "Ocultar el cuadro de búsqueda",
+        "en": "Hide the search box"
+      },
+      "description": {
+        "es": "Quita la búsqueda de la barra de tareas (sigue funcionando al pulsar Inicio y escribir).",
+        "en": "Removes search from the taskbar (it still works by pressing Start and typing)."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "SearchboxTaskbarMode",
+          "on": 0,
+          "default": 2
+        }
+      ]
+    },
+    {
+      "id": "hide-task-view",
+      "group": "appearance",
+      "name": {
+        "es": "Ocultar el botón Vista de tareas",
+        "en": "Hide the Task View button"
+      },
+      "description": {
+        "es": "Un icono menos en la barra de tareas (Win+Tab sigue funcionando).",
+        "en": "One less icon on the taskbar (Win+Tab still works)."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowTaskViewButton",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "clock-seconds",
+      "group": "appearance",
+      "name": {
+        "es": "Segundos en el reloj",
+        "en": "Seconds in the clock"
+      },
+      "description": {
+        "es": "El reloj de la barra de tareas muestra también los segundos.",
+        "en": "The taskbar clock also shows seconds."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowSecondsInSystemClock",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "end-task",
+      "group": "appearance",
+      "name": {
+        "es": "«Finalizar tarea» en la barra de tareas",
+        "en": "“End task” on the taskbar"
+      },
+      "description": {
+        "es": "Clic derecho en una app de la barra de tareas para cerrarla aunque no responda.",
+        "en": "Right-click an app on the taskbar to close it even when it hangs."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings",
+          "name": "TaskbarEndTask",
+          "on": 1
+        }
+      ],
+      "minBuild": 22631
+    },
+    {
+      "id": "no-ad-id",
+      "group": "privacy",
+      "name": {
+        "es": "Desactivar el ID de publicidad",
+        "en": "Turn off the advertising ID"
+      },
+      "description": {
+        "es": "Las apps no pueden usar un identificador tuyo para anuncios personalizados.",
+        "en": "Apps can't use an identifier of yours for personalized ads."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+          "name": "Enabled",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-tailored",
+      "group": "privacy",
+      "name": {
+        "es": "Sin experiencias personalizadas",
+        "en": "No tailored experiences"
+      },
+      "description": {
+        "es": "Microsoft no usa tus datos de diagnóstico para consejos y anuncios.",
+        "en": "Microsoft doesn't use your diagnostic data for tips and ads."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+          "name": "TailoredExperiencesWithDiagnosticDataEnabled",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-suggestions",
+      "group": "privacy",
+      "name": {
+        "es": "Sin sugerencias ni apps promocionadas",
+        "en": "No suggestions or promoted apps"
+      },
+      "description": {
+        "es": "Fuera los consejos de Inicio, la pantalla de bloqueo y la Configuración, y las apps que Windows instala solo.",
+        "en": "No tips in Start, the lock screen and Settings, and no apps Windows installs on its own."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338388Enabled",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SystemPaneSuggestionsEnabled",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338389Enabled",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SoftLandingEnabled",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338387Enabled",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "RotatingLockScreenOverlayEnabled",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-310093Enabled",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SilentInstalledAppsEnabled",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-web-search",
+      "group": "privacy",
+      "name": {
+        "es": "Sin resultados web en la búsqueda",
+        "en": "No web results in search"
+      },
+      "description": {
+        "es": "La búsqueda de Inicio solo busca en tu PC, sin Bing. También desactiva el historial del cuadro de búsqueda del Explorador.",
+        "en": "Start search only looks on your PC, without Bing. It also turns off Explorer's search box history."
+      },
+      "restart": "reboot",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Policies\\Microsoft\\Windows\\Explorer",
+          "name": "DisableSearchBoxSuggestions",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "telemetry-required",
+      "group": "privacy",
+      "name": {
+        "es": "Telemetría al mínimo",
+        "en": "Minimum telemetry"
+      },
+      "description": {
+        "es": "Windows envía solo los datos de diagnóstico obligatorios.",
+        "en": "Windows sends only the required diagnostic data."
+      },
+      "restart": "reboot",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+          "name": "AllowTelemetry",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "no-activity-history",
+      "group": "privacy",
+      "name": {
+        "es": "Sin historial de actividad",
+        "en": "No activity history"
+      },
+      "description": {
+        "es": "Windows deja de guardar y subir lo que haces en el PC.",
+        "en": "Windows stops saving and uploading what you do on the PC."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "PublishUserActivities",
+          "on": 0
+        },
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "UploadUserActivities",
+          "on": 0
+        }
+      ]
+    },
+    {
+      "id": "no-game-dvr",
+      "group": "gaming",
+      "name": {
+        "es": "Sin grabación de juegos en segundo plano",
+        "en": "No background game recording"
+      },
+      "description": {
+        "es": "Desactiva la grabación de Xbox Game Bar mientras juegas, que puede restar FPS.",
+        "en": "Turns off Xbox Game Bar recording while you play, which can cost FPS."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "System\\GameConfigStore",
+          "name": "GameDVR_Enabled",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR",
+          "name": "AppCaptureEnabled",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-mouse-acceleration",
+      "group": "gaming",
+      "name": {
+        "es": "Sin aceleración del ratón",
+        "en": "No mouse acceleration"
+      },
+      "description": {
+        "es": "El puntero se mueve lo mismo que tu mano, como prefieren en los juegos de disparos.",
+        "en": "The pointer moves exactly as your hand does, as shooter players prefer."
+      },
+      "restart": "signOut",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Control Panel\\Mouse",
+          "name": "MouseSpeed",
+          "on": "0",
+          "default": "1"
+        },
+        {
+          "hive": "HKCU",
+          "key": "Control Panel\\Mouse",
+          "name": "MouseThreshold1",
+          "on": "0",
+          "default": "6"
+        },
+        {
+          "hive": "HKCU",
+          "key": "Control Panel\\Mouse",
+          "name": "MouseThreshold2",
+          "on": "0",
+          "default": "10"
+        }
+      ]
+    },
+    {
+      "id": "gpu-scheduling",
+      "group": "gaming",
+      "name": {
+        "es": "Programación de GPU acelerada por hardware",
+        "en": "Hardware-accelerated GPU scheduling"
+      },
+      "description": {
+        "es": "Deja que la tarjeta gráfica gestione su memoria. Necesita una gráfica y un driver recientes.",
+        "en": "Lets the graphics card manage its own memory. Needs a recent GPU and driver."
+      },
+      "restart": "reboot",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers",
+          "name": "HwSchMode",
+          "on": 2
+        }
+      ]
+    },
+    {
+      "id": "no-startup-delay",
+      "group": "performance",
+      "name": {
+        "es": "Arranque de apps sin espera",
+        "en": "No startup delay for apps"
+      },
+      "description": {
+        "es": "Las apps de inicio arrancan nada más entrar, sin la espera de Windows.",
+        "en": "Startup apps launch as soon as you sign in, without Windows' delay."
+      },
+      "restart": "signOut",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize",
+          "name": "StartupDelayInMSec",
+          "on": 0
+        }
+      ]
+    },
+    {
+      "id": "no-fast-startup",
+      "group": "performance",
+      "name": {
+        "es": "Desactivar el inicio rápido",
+        "en": "Turn off fast startup"
+      },
+      "description": {
+        "es": "Apagar apaga del todo: evita problemas con drivers, actualizaciones y arranque dual.",
+        "en": "Shutting down really shuts down: avoids trouble with drivers, updates and dual boot."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power",
+          "name": "HiberbootEnabled",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "long-paths",
+      "group": "system",
+      "name": {
+        "es": "Rutas de más de 260 caracteres",
+        "en": "Paths longer than 260 characters"
+      },
+      "description": {
+        "es": "Permite rutas largas, útil para proyectos de programación con muchas carpetas.",
+        "en": "Allows long paths, handy for coding projects with deep folders."
+      },
+      "restart": "reboot",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+          "name": "LongPathsEnabled",
+          "on": 1,
+          "default": 0
+        }
+      ]
+    },
+    {
+      "id": "developer-mode",
+      "group": "system",
+      "name": {
+        "es": "Modo de desarrollador",
+        "en": "Developer mode"
+      },
+      "description": {
+        "es": "Permite instalar apps sin firmar y crear enlaces simbólicos sin ser administrador.",
+        "en": "Lets you sideload apps and create symbolic links without admin rights."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppModelUnlock",
+          "name": "AllowDevelopmentWithoutDevLicense",
+          "on": 1
+        }
+      ]
+    }
+  ],
+  "appx": [
+    {
+      "name": "Microsoft.BingNews",
+      "label": {
+        "es": "Noticias (Microsoft News)",
+        "en": "Microsoft News"
+      },
+      "storeId": "9WZDNCRFHVFW"
+    },
+    {
+      "name": "Microsoft.BingWeather",
+      "label": {
+        "es": "El Tiempo (MSN)",
+        "en": "MSN Weather"
+      },
+      "storeId": "9WZDNCRFJ3Q2"
+    },
+    {
+      "name": "Microsoft.Getstarted",
+      "label": {
+        "es": "Consejos",
+        "en": "Tips"
+      },
+      "storeId": "9WZDNCRDTBJJ"
+    },
+    {
+      "name": "Microsoft.MicrosoftSolitaireCollection",
+      "label": {
+        "es": "Solitaire Collection",
+        "en": "Solitaire Collection"
+      },
+      "storeId": "9WZDNCRFHWD2"
+    },
+    {
+      "name": "Microsoft.WindowsFeedbackHub",
+      "label": {
+        "es": "Centro de opiniones",
+        "en": "Feedback Hub"
+      },
+      "storeId": "9NBLGGH4R32N"
+    },
+    {
+      "name": "Clipchamp.Clipchamp",
+      "label": {
+        "es": "Clipchamp",
+        "en": "Microsoft Clipchamp"
+      },
+      "storeId": "9P1J8S7CCWWT"
+    },
+    {
+      "name": "Microsoft.MicrosoftOfficeHub",
+      "label": {
+        "es": "Microsoft 365 (Office)",
+        "en": "Microsoft 365 (Office) hub"
+      },
+      "storeId": "9WZDNCRD29V9"
+    },
+    {
+      "name": "Microsoft.Todos",
+      "label": {
+        "es": "Microsoft To Do",
+        "en": "Microsoft To Do"
+      },
+      "storeId": "9NBLGGH5R558"
+    },
+    {
+      "name": "Microsoft.PowerAutomateDesktop",
+      "label": {
+        "es": "Power Automate",
+        "en": "Power Automate"
+      },
+      "storeId": "9NFTCH6J7FHV"
+    },
+    {
+      "name": "Microsoft.WindowsMaps",
+      "label": {
+        "es": "Mapas",
+        "en": "Windows Maps"
+      }
+    },
+    {
+      "name": "Microsoft.549981C3F5F10",
+      "label": {
+        "es": "Cortana",
+        "en": "Cortana"
+      }
+    },
+    {
+      "name": "Microsoft.People",
+      "label": {
+        "es": "Contactos",
+        "en": "People"
+      }
+    },
+    {
+      "name": "Microsoft.YourPhone",
+      "label": {
+        "es": "Vincular al teléfono",
+        "en": "Phone Link"
+      },
+      "storeId": "9NMPJ99VJBWV"
+    },
+    {
+      "name": "Microsoft.GamingApp",
+      "label": {
+        "es": "Xbox",
+        "en": "Xbox app"
+      },
+      "storeId": "9MV0B5HZVK9Z",
+      "optIn": true
+    },
+    {
+      "name": "Microsoft.XboxGamingOverlay",
+      "label": {
+        "es": "Xbox Game Bar",
+        "en": "Xbox Game Bar"
+      },
+      "storeId": "9NZKPSTSNW4P",
+      "optIn": true
+    },
+    {
+      "name": "Microsoft.XboxApp",
+      "label": {
+        "es": "Xbox Console Companion",
+        "en": "Xbox Console Companion (old)"
+      }
+    }
+  ]
+}

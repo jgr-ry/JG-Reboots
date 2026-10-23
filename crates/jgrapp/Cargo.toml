@@ -1,0 +1,39 @@
+[package]
+name = "jgrapp"
+description = "JG Reboots desktop app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+default-run = "jg-reboots"
+
+[[bin]]
+name = "jg-reboots"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+jgrcore.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+parking_lot = "0.12"
+dirs = "6"
+sys-locale = "0.3"
+# Updates: signed packages from the public updates repository, through the system's TLS.
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }
+tokio = { version = "1", features = ["sync", "time"] }
+time = { version = "0.3", features = ["formatting", "local-offset", "macros"] }
+
+[target.'cfg(windows)'.dependencies]
+window-vibrancy = "0.6"
+
+[dev-dependencies]
+tempfile = "3"
