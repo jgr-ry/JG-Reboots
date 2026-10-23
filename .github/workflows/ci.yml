@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The engine on Linux: formatting, lint and tests (winget is faked with a shell script).
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy -p jgrcore --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test -p jgrcore
+      - name: Real Astra Zip download and signature
+        run: cargo test -p jgrcore -- --ignored real_astra_zip_signature
+
+  # The whole app on Windows: UI checks, engine and app tests, and the installer.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: UI dependencies
+        run: npm ci
+      - name: UI checks
+        run: |
+          npm run check
+          npm test
+      - name: Build the UI
+        run: npm run build
+      - name: Engine tests (Windows)
+        run: cargo test -p jgrcore
+      - name: Lint the app
+        run: cargo clippy -p jgrapp -p jgrcore --all-targets -- -D warnings
+      - name: App tests
+        run: cargo test -p jgrapp
+      - name: winget on the runner
+        shell: pwsh
+        run: winget --version; if ($LASTEXITCODE -ne 0) { Write-Host "winget not available on this runner" }
+        continue-on-error: true
+      - name: Build the installer
+        run: npx tauri build --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jg-reboots-windows-${{ github.sha }}
+          path: |
+            target/release/bundle/nsis/*.exe
+            target/release/jg-reboots.exe
+          retention-days: 14
