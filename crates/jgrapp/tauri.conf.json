@@ -41,7 +41,7 @@
     "publisher": "JoseGR",
     "copyright": "© 2026 JoseGR. Todos los derechos reservados.",
     "shortDescription": "Deja tu PC listo después de formatear: instala todas tus apps de una vez.",
-    "longDescription": "JG Reboots instala de una vez las aplicaciones que necesitas tras instalar Windows (navegadores, compresores, gaming, desarrollo, drivers y multimedia), con perfiles guardados, progreso en vivo y un registro de errores.",
+    "longDescription": "JG Reboots instala de una vez las aplicaciones que necesitas tras instalar Windows (navegadores, compresores, gaming, desarrollo, drivers y multimedia). Con perfiles, recetas que continúan solas tras reiniciar, ajustes de Windows que se pueden deshacer, copias de seguridad de la configuración de tus apps, inventario del equipo, instalación sin internet, historial por PC y modo portable.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
