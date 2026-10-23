@@ -13,6 +13,8 @@ App de la familia Astra, hecha por **JoseGR**, para instalar de una vez lo que n
 | **Astra y Astra Zip** | Se descargan de sus repos de actualizaciones y solo se instalan si su firma es válida. |
 | **Aspecto** | Claro/oscuro, Mica en Windows 11, color de acento; español e inglés. |
 
+![Instalación terminada](docs/screenshots/install-done.png)
+
 Sin cuentas, sin servidor, sin telemetría. Usa el Gestor de paquetes de Windows (winget), que viene con Windows 10 y 11.
 
 ## Compilar
