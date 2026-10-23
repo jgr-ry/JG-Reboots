@@ -104,7 +104,7 @@
           </section>
           <section class="card">
             <div class="head"><span class="chip-icon"><Icon name="gauge" size={18} /></span><h2>{t('inventory.gpu')}</h2></div>
-            {#each inv.gpus as g (g.name)}
+            {#each inv.gpus as g, i (i)}
               <p class="big">{g.name}</p>
               <p class="faint">{t('inventory.driver', { version: g.driverVersion, date: g.driverDate })}</p>
             {/each}
@@ -119,14 +119,14 @@
           <section class="card span2">
             <div class="head"><span class="chip-icon"><Icon name="archive" size={18} /></span><h2>{t('inventory.disks')}</h2></div>
             <ul class="disks">
-              {#each inv.disks as d (d.model + d.sizeBytes)}
+              {#each inv.disks as d, i (i)}
                 <li>
                   <span class="grow"><strong class="truncate">{d.model}</strong><span class="faint">{gb(d.sizeBytes)}{#if d.media} · {d.media}{/if}</span></span>
                   {#if d.health}<span class="tag {healthClass(d.health)}">{t(`inventory.health.${d.health as 'Healthy' | 'Warning' | 'Unhealthy'}`)}</span>{/if}
                 </li>
               {/each}
             </ul>
-            {#each inv.volumes as v (v.letter)}
+            {#each inv.volumes as v, i (i)}
               {@const used = v.sizeBytes ? 1 - v.freeBytes / v.sizeBytes : 0}
               <div class="vol">
                 <span class="letter">{v.letter}</span>

@@ -25,7 +25,7 @@
   import WhatsNew from './lib/components/sheets/WhatsNew.svelte';
   import Setup from './lib/components/setup/Setup.svelte';
   import Icon from './lib/icons/Icon.svelte';
-  import { t } from './lib/i18n/index.svelte';
+  import { t, type MessageKey } from './lib/i18n/index.svelte';
   import { icons } from './lib/stores/icons.svelte';
   import { updates } from './lib/stores/updates.svelte';
   import Toasts from './lib/components/Toasts.svelte';
@@ -38,6 +38,10 @@
   import { runDemo } from './lib/demo';
 
   let ready = $state(false);
+  const hasWhatsNew = (v: string) => {
+    const key = `whatsNew.v${v.replace(/[^0-9A-Za-z]/g, '_')}` as MessageKey;
+    return t(key) !== key;
+  };
 
   onMount(() => {
     const offs: (() => void)[] = [];
@@ -50,12 +54,19 @@
       ready = true;
       if (batch.running) ui.view = 'install';
       // Opened by Windows after the restart a recipe asked for: carry on by itself.
-      else if (settings.sys.resume && batch.pending) void resumePending();
+      else if (settings.sys.resume && batch.pending) {
+        if (batch.pending.steps.length) void resumePending();
+        else void batch.discard();
+      }
       // First run: the setup wizard. After an update: what's new (once per version).
       const v = settings.sys.version;
       if (!settings.value.setupDone) ui.setup = true;
       else if (!settings.value.seenVersion) void settings.update({ seenVersion: v });
-      else if (settings.value.seenVersion !== v) ui.whatsNew = v;
+      else if (settings.value.seenVersion !== v) {
+        // Only versions with notes get the sheet; the rest are marked as seen quietly.
+        if (hasWhatsNew(v)) ui.whatsNew = v;
+        else void settings.update({ seenVersion: v });
+      }
       if (api.isMock) {
         document.documentElement.dataset.wallpaper = 'true';
         await runDemo(location.hash);

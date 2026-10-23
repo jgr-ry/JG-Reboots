@@ -5,7 +5,7 @@
   import { settings } from '../../stores/settings.svelte';
 
   const version = ui.whatsNew!;
-  const key = `whatsNew.v${version.replaceAll('.', '_')}` as MessageKey;
+  const key = `whatsNew.v${version.replace(/[^0-9A-Za-z]/g, '_')}` as MessageKey;
   const lines = $derived(t(key) === key ? [] : t(key).split('\n'));
 
   function close() {

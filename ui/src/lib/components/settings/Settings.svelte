@@ -134,13 +134,13 @@
           <span class="label">
             {#if updates.progress}
               {updates.progress.kind === 'installing' ? t('updates.installingNow') : t('updates.installing', { percent: updates.percent == null ? '' : `${updates.percent} %` })}
+            {:else if updates.error}
+              {t('updates.error', { reason: reason(updates.error) })}
             {:else if updates.available}
               {t('updates.available', { version: updates.available.version })}
               {#if updates.available.notes}<small class="notes">{updates.available.notes}</small>{/if}
             {:else if updates.info && !updates.info.configured}
               {t('updates.notConfigured')}
-            {:else if updates.error}
-              {t('updates.error', { reason: reason(updates.error) })}
             {:else if updates.checked}
               {t('updates.upToDate')}
             {:else}

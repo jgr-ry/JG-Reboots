@@ -6,6 +6,9 @@ const es = {
     name: 'JG Reboots',
   },
   common: {
+    unsavedTitle: '¿Descartar los cambios?',
+    unsavedText: 'Lo que no has guardado se perderá.',
+    discard: 'Descartar',
     search: 'Buscar',
     cancel: 'Cancelar',
     close: 'Cerrar',
@@ -148,6 +151,7 @@ const es = {
     awaiting: 'Falta reiniciar',
     rebootTitle: 'Hay que reiniciar para seguir',
     rebootText: { one: 'Al volver a entrar, JG Reboots se abrirá solo y hará el paso que queda.', other: 'Al volver a entrar, JG Reboots se abrirá solo y hará los {count} pasos que quedan.' },
+    rebootLast: 'Reinicia cuando quieras para terminar: no queda nada más por hacer.',
     rebootNow: 'Reiniciar ahora',
     rebootLater: 'Más tarde',
     resumeTitle: 'Hay una instalación a medias',

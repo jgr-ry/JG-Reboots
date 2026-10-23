@@ -1,6 +1,11 @@
 // App updates: the quiet check the engine does, and the button in Settings.
 import { api, type UpdateAvailable, type UpdatesInfo } from '../api';
 
+/** The updater answers with a short code (`network`, `signature`…), wrapped by `call()` as `{ message }`. */
+function reasonOf(e: unknown): string {
+  return typeof e === 'string' ? e : ((e as { message?: string })?.message ?? 'other');
+}
+
 type Progress = { kind: 'downloading'; done: number; total: number | null } | { kind: 'installing' };
 
 class UpdatesStore {
@@ -34,7 +39,7 @@ class UpdatesStore {
       this.available = await api.updateCheck();
       this.checked = true;
     } catch (e) {
-      this.error = typeof e === 'string' ? e : ((e as { message?: string })?.message ?? 'other');
+      this.error = reasonOf(e);
     } finally {
       this.checking = false;
     }
@@ -47,7 +52,7 @@ class UpdatesStore {
       await api.updateInstall();
     } catch (e) {
       this.progress = null;
-      this.error = typeof e === 'string' ? e : 'other';
+      this.error = reasonOf(e);
     }
   }
 }

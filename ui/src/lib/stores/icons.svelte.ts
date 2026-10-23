@@ -6,15 +6,30 @@ import { trimIcon } from '../util/trim';
 class IconsStore {
   map = new SvelteMap<string, string>();
 
+  private started = false;
+
+  /** Listens for icons as they arrive and loads the saved ones. Safe to call again. */
   async start(): Promise<() => void> {
+    if (this.started) {
+      await this.loadSaved();
+      return () => {};
+    }
+    this.started = true;
     const off = await api.listen<{ id: string; url: string }>('icons://update', ({ id, url }) => this.put(id, url));
+    await this.loadSaved();
+    return () => {
+      off();
+      this.started = false;
+    };
+  }
+
+  private async loadSaved() {
     try {
       const got = await api.appIcons();
       for (const [k, v] of Object.entries(got)) this.put(k, v);
     } catch (e) {
       console.error('appIcons failed', e);
     }
-    return off;
   }
 
   /** Shows the icon now and swaps in a cropped one if it had a wide empty margin. */

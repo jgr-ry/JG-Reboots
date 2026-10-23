@@ -176,3 +176,9 @@ export function afterBatch() {
   void catalog.detect();
   return summarize(b);
 }
+
+/** Runs `go` now, or after asking when there are unsaved changes. */
+export function leaveIfSaved(dirty: boolean, go: () => void) {
+  if (!dirty) return go();
+  ui.confirm = { title: t('common.unsavedTitle'), text: t('common.unsavedText'), confirm: t('common.discard'), danger: true, run: go };
+}

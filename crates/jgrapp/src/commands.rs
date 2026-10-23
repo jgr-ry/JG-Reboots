@@ -390,6 +390,18 @@ pub(crate) fn launch(app: &AppHandle, state: &AppState, steps: Vec<Step>, title:
             let before = want_report.then(|| snapshot(&catalog, &tw));
             let mut publish_mut = publish;
             let mut b = queue::run(batch, &tasks, &runner, &cancel, &mut blog, Duration::from_millis(120), &mut publish_mut);
+            // Save what's left before anything slow (the report), so "Restart now" can't lose it.
+            // Published again so the UI knows the steps are safe and offers the restart.
+            if b.state == BatchState::AwaitingReboot {
+                let remaining = b.remaining_steps();
+                if !remaining.is_empty() {
+                    let p = Pending { from_batch: b.id, title: b.title.clone(), steps: remaining, saved_ms: queue::now_ms(), restarts: restarts + 1 };
+                    if pending::save(&settings::data_dir(), &p).is_ok() {
+                        let _ = pending::register_run_once(&mut WinRegistry, &settings::exe_path());
+                    }
+                }
+                publish_mut(&b);
+            }
 
             if let Some(before) = before {
                 let after = snapshot(&catalog, &tw);
@@ -401,11 +413,6 @@ pub(crate) fn launch(app: &AppHandle, state: &AppState, steps: Vec<Step>, title:
                     b.report_path = Some(path.display().to_string());
                 }
                 log::prune_ext(&dir, "html", settings_now.keep_logs);
-            }
-            if b.state == BatchState::AwaitingReboot {
-                let p = Pending { from_batch: b.id, title: b.title.clone(), steps: b.remaining_steps(), saved_ms: queue::now_ms(), restarts: restarts + 1 };
-                let _ = pending::save(&settings::data_dir(), &p);
-                let _ = pending::register_run_once(&mut WinRegistry, &settings::exe_path());
             }
             let machine = history::machine_id(&WinRegistry, &history::computer_name());
             let os = before_os(&b);

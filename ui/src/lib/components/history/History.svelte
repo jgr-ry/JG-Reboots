@@ -87,7 +87,7 @@
                 <button type="button" class="btn sm plain danger" onclick={() => forget(pc)}><Icon name="trash" size={13} />{t('history.forget')}</button>
               </div>
               <ol class="timeline" role="list">
-                {#each entries as e (e.batchId)}
+                {#each entries as e (`${e.batchId}-${e.startedMs}`)}
                   <li class="card entry">
                     <div class="top">
                       <span class="dot" class:bad={e.failed > 0} class:warn={e.state === 'awaitingReboot' || e.cancelled > 0}></span>

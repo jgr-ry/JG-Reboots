@@ -154,6 +154,10 @@ const PORTABLE_FILES: [&str; 5] = ["profiles.json", "recipes.json", "scripts.jso
 const PORTABLE_DIRS: [&str; 2] = ["icons", "cache"];
 
 fn make_portable_from(exe: &Path, data: &Path, dir: &Path) -> std::io::Result<PathBuf> {
+    // Copying into its own data folder would copy the copy, again and again.
+    if dir.starts_with(data) {
+        return Err(std::io::Error::other("choose a folder outside JG Reboots' own data folder"));
+    }
     fs::create_dir_all(dir)?;
     let dest = dir.join(exe.file_name().unwrap_or_else(|| std::ffi::OsStr::new("jg-reboots.exe")));
     if dest != exe {
@@ -222,6 +226,7 @@ mod tests {
         assert!(!d.join("tweaks-state.json").exists());
         assert!(!d.join("logs").exists());
         assert_eq!(fs::read(d.join("recipes.json")).unwrap(), b"mine");
+        assert!(make_portable_from(&exe, &data, &data.join("cache")).is_err());
     }
 
     #[test]

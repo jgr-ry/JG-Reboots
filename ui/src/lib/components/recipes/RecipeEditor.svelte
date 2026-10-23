@@ -11,7 +11,7 @@
   import { ui } from '../../stores/ui.svelte';
   import { batch } from '../../stores/batch.svelte';
   import { toasts } from '../../stores/toasts.svelte';
-  import { errorText, runRecipe } from '../../stores/actions';
+  import { errorText, leaveIfSaved, runRecipe } from '../../stores/actions';
   import { stepTitle, stepKindLabel } from '../../util/steps';
 
   const blank = (): Recipe => ({ id: '', name: '', description: '', steps: [], createdMs: 0, updatedMs: 0 });
@@ -29,10 +29,15 @@
     saved = JSON.stringify(draft);
   }
 
+  let loaded = $state(false);
   onMount(async () => {
-    await Promise.all([data.loadRecipes(), data.loadScripts(), data.tweaks ? null : data.loadTweaks()]);
+    // Names of scripts and tweaks fill in when they arrive; the recipe opens right away.
+    void data.loadScripts();
+    if (!data.tweaks) void data.loadTweaks();
+    await data.loadRecipes();
     const r = data.recipes.find((x) => x.id === ui.recipeId);
     open(r ?? blank());
+    loaded = true;
   });
 
   const dirty = $derived(JSON.stringify(draft) !== saved);
@@ -131,7 +136,7 @@
   <TitleBar bordered={false} />
   <div class="page-scroll">
     <div class="page-content">
-      <button type="button" class="btn plain sm back" onclick={() => (ui.view = 'recipes')}><Icon name="back" size={14} />{t('recipes.title')}</button>
+      <button type="button" class="btn plain sm back" onclick={() => leaveIfSaved(dirty && loaded, () => (ui.view = 'recipes'))}><Icon name="back" size={14} />{t('recipes.title')}</button>
 
       <section class="card head">
         <span class="chip-icon big"><Icon name="layers" size={22} /></span>
@@ -192,8 +197,8 @@
     {#if draft.id}<button type="button" class="btn plain danger sm" onclick={remove_recipe}><Icon name="trash" size={14} />{t('common.delete')}</button>{/if}
     {#if draft.id}<button type="button" class="btn plain sm" onclick={exportIt}><Icon name="export" size={14} />{t('profiles.export')}</button>{/if}
     <span class="grow">{#if dirty && draft.id}<span class="faint">{t('recipes.unsaved')}</span>{/if}</span>
-    <button type="button" class="btn" disabled={busy || !dirty || !valid} onclick={() => void save()}>{t('common.save')}</button>
-    <button type="button" class="btn primary" disabled={busy || batch.running || !valid} onclick={run}><Icon name="play" size={15} />{t('common.run')}</button>
+    <button type="button" class="btn" disabled={!loaded || busy || !dirty || !valid} onclick={() => void save()}>{t('common.save')}</button>
+    <button type="button" class="btn primary" disabled={!loaded || busy || batch.running || !valid} onclick={run}><Icon name="play" size={15} />{t('common.run')}</button>
   </div>
 </div>
 

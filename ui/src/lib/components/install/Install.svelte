@@ -16,6 +16,8 @@
   const active = $derived(batch.active);
   const awaiting = $derived(b?.state === 'awaitingReboot');
   const remaining = $derived(b ? b.items.filter((i) => i.status === 'queued').length : 0);
+  /** The steps left are saved (or there are none), so restarting now loses nothing. */
+  const safeToRestart = $derived(!!b && (remaining === 0 || batch.pending?.fromBatch === b.id));
   const R = 46;
   const C = 2 * Math.PI * R;
 
@@ -89,7 +91,7 @@
                 {#if s.failed}<span class="sum bad"><Icon name="xCircle" size={14} />{t('install.summaryFailed', { count: s.failed })}</span>{/if}
                 {#if s.cancelled}<span class="sum"><Icon name="minus" size={14} />{t('install.summarySkipped', { count: s.cancelled })}</span>{/if}
               </div>
-              {#if awaiting}<p class="hint">{t('install.rebootText', { count: remaining })}</p>{/if}
+              {#if awaiting}<p class="hint">{remaining ? t('install.rebootText', { count: remaining }) : t('install.rebootLast')}</p>{/if}
               {#if s.failed === 0 && b.state === 'finished'}<p class="hint">{t('install.allGood')}</p>{/if}
               {#if s.reboot}<p class="hint warn"><Icon name="restart" size={14} />{t('install.rebootNote')}</p>{/if}
             {/if}
@@ -99,8 +101,8 @@
                   <Icon name="stop" size={14} />{t('install.cancel')}
                 </button>
               {:else if awaiting}
-                <button type="button" class="btn primary" onclick={() => void rebootNow()}>
-                  <Icon name="restart" size={15} />{t('install.rebootNow')}
+                <button type="button" class="btn primary" disabled={!safeToRestart} onclick={() => void rebootNow()}>
+                  {#if safeToRestart}<Icon name="restart" size={15} />{:else}<span class="spinner"></span>{/if}{t('install.rebootNow')}
                 </button>
                 <button type="button" class="btn" onclick={() => (ui.view = 'home')}>{t('install.rebootLater')}</button>
               {:else}

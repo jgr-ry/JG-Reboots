@@ -95,6 +95,12 @@ impl ScriptStore {
             }
             None => {
                 s.id = format!("s{now:x}");
+                // Several saved in the same millisecond (restoring a backup) must not share an id.
+                let mut n = 1;
+                while self.list.iter().any(|x| x.id == s.id) {
+                    n += 1;
+                    s.id = format!("s{now:x}-{n}");
+                }
                 s.created_ms = now;
                 self.list.push(s.clone());
             }

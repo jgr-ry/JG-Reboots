@@ -10,7 +10,7 @@
   import { ui } from '../../stores/ui.svelte';
   import { batch } from '../../stores/batch.svelte';
   import { toasts } from '../../stores/toasts.svelte';
-  import { errorText, runSteps } from '../../stores/actions';
+  import { errorText, leaveIfSaved, runSteps } from '../../stores/actions';
 
   const blank = (): Script => ({ id: '', name: '', shell: 'powerShell', body: '', admin: false, timeoutSecs: 0, createdMs: 0, updatedMs: 0 });
   let draft = $state<Script>(blank());
@@ -27,7 +27,8 @@
   });
 
   function pick(s: Script) {
-    draft = { ...s };
+    if (s.id === draft.id) return;
+    leaveIfSaved(dirty, () => (draft = { ...s }));
   }
 
   async function save(): Promise<Script | null> {
@@ -82,7 +83,7 @@
           <p>{t('scripts.subtitle')}</p>
         </div>
         <div class="actions">
-          <button type="button" class="btn primary" onclick={() => (draft = blank())}><Icon name="plus" size={15} />{t('scripts.new')}</button>
+          <button type="button" class="btn primary" onclick={() => leaveIfSaved(dirty, () => (draft = blank()))}><Icon name="plus" size={15} />{t('scripts.new')}</button>
         </div>
       </header>
 

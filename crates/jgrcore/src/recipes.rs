@@ -95,6 +95,12 @@ impl RecipeStore {
             }
             None => {
                 r.id = format!("r{now:x}");
+                // Several saved in the same millisecond (restoring a backup) must not share an id.
+                let mut n = 1;
+                while self.list.iter().any(|x| x.id == r.id) {
+                    n += 1;
+                    r.id = format!("r{now:x}-{n}");
+                }
                 r.created_ms = now;
                 self.list.push(r.clone());
             }

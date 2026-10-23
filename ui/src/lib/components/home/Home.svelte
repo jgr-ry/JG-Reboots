@@ -77,7 +77,7 @@
         </div>
       {/if}
 
-      {#if batch.pending && !batch.running}
+      {#if batch.pending && batch.pending.steps.length && !batch.running && !(batch.current?.state === 'awaitingReboot' && batch.current.id === batch.pending.fromBatch)}
         {@const p = batch.pending}
         <div class="banner resume">
           <Icon name="restart" size={20} />

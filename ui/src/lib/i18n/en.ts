@@ -5,6 +5,9 @@ const en: Messages = {
     name: 'JG Reboots',
   },
   common: {
+    unsavedTitle: 'Discard your changes?',
+    unsavedText: 'What you haven’t saved will be lost.',
+    discard: 'Discard',
     search: 'Search',
     cancel: 'Cancel',
     close: 'Close',
@@ -147,6 +150,7 @@ const en: Messages = {
     awaiting: 'Restart needed',
     rebootTitle: 'Restart to carry on',
     rebootText: { one: 'When you sign back in, JG Reboots opens by itself and does the step left.', other: 'When you sign back in, JG Reboots opens by itself and does the {count} steps left.' },
+    rebootLast: 'Restart whenever you like to finish: there is nothing else left to do.',
     rebootNow: 'Restart now',
     rebootLater: 'Later',
     resumeTitle: 'An installation is halfway done',
