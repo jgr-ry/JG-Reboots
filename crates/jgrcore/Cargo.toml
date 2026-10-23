@@ -1,0 +1,28 @@
+[package]
+name = "jgrcore"
+description = "JG Reboots engine: catalog, profiles, winget, install queue and logs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+regex = "1"
+# Direct downloads (apps outside winget, like Astra and Astra Zip).
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier"] }
+# Tauri's updater signs installers with minisign: we check that signature before running them.
+minisign-verify = "0.2"
+base64 = "0.22"
+sha2 = "0.10"
+time = { version = "0.3", features = ["formatting", "local-offset", "macros"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+
+[dev-dependencies]
+tempfile = "3"

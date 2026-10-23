@@ -1,0 +1,1007 @@
+{
+  "format": "jgr-catalog",
+  "version": 1,
+  "updated": "2026-10-23",
+  "categories": [
+    {
+      "id": "browsers",
+      "icon": "globe",
+      "name": {
+        "es": "Navegadores",
+        "en": "Browsers"
+      }
+    },
+    {
+      "id": "compression",
+      "icon": "archive",
+      "name": {
+        "es": "Compresión",
+        "en": "Compression"
+      }
+    },
+    {
+      "id": "gaming",
+      "icon": "gamepad",
+      "name": {
+        "es": "Gaming",
+        "en": "Gaming"
+      }
+    },
+    {
+      "id": "dev",
+      "icon": "code",
+      "name": {
+        "es": "Desarrollo",
+        "en": "Development"
+      }
+    },
+    {
+      "id": "hardware",
+      "icon": "cpu",
+      "name": {
+        "es": "Drivers y hardware",
+        "en": "Drivers & hardware"
+      }
+    },
+    {
+      "id": "media",
+      "icon": "play",
+      "name": {
+        "es": "Vídeo y audio",
+        "en": "Video & audio"
+      }
+    },
+    {
+      "id": "utilities",
+      "icon": "sparkle",
+      "name": {
+        "es": "Utilidades",
+        "en": "Utilities"
+      }
+    }
+  ],
+  "packs": [
+    {
+      "id": "essentials",
+      "icon": "star",
+      "name": {
+        "es": "Esenciales",
+        "en": "Essentials"
+      },
+      "description": {
+        "es": "Lo básico para cualquier PC recién formateado.",
+        "en": "The basics for any freshly installed PC."
+      },
+      "apps": [
+        "chrome",
+        "astra-zip",
+        "vlc",
+        "notepadpp",
+        "everything"
+      ]
+    },
+    {
+      "id": "gamer",
+      "icon": "gamepad",
+      "name": {
+        "es": "Gamer",
+        "en": "Gamer"
+      },
+      "description": {
+        "es": "Tiendas, chat y herramientas para jugar.",
+        "en": "Stores, chat and tools for gaming."
+      },
+      "apps": [
+        "opera-gx",
+        "discord",
+        "steam",
+        "epic",
+        "hwinfo",
+        "obs"
+      ]
+    },
+    {
+      "id": "developer",
+      "icon": "code",
+      "name": {
+        "es": "Desarrollador",
+        "en": "Developer"
+      },
+      "description": {
+        "es": "Todo para programar desde el primer minuto.",
+        "en": "Everything to start coding right away."
+      },
+      "apps": [
+        "git",
+        "vscode",
+        "nodejs",
+        "python",
+        "windows-terminal",
+        "powershell",
+        "github-desktop"
+      ]
+    },
+    {
+      "id": "creator",
+      "icon": "play",
+      "name": {
+        "es": "Multimedia",
+        "en": "Creator"
+      },
+      "description": {
+        "es": "Grabar, editar y reproducir vídeo y audio.",
+        "en": "Record, edit and play video and audio."
+      },
+      "apps": [
+        "vlc",
+        "obs",
+        "audacity",
+        "handbrake",
+        "spotify",
+        "sharex"
+      ]
+    }
+  ],
+  "apps": [
+    {
+      "id": "chrome",
+      "name": "Google Chrome",
+      "publisher": "Google",
+      "category": "browsers",
+      "homepage": "https://www.google.com/chrome/",
+      "description": {
+        "es": "El navegador de Google, rápido y con tu cuenta sincronizada.",
+        "en": "Google's browser, fast and synced with your account."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Google.Chrome"
+      },
+      "color": "#1a73e8",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "firefox",
+      "name": "Mozilla Firefox",
+      "publisher": "Mozilla",
+      "category": "browsers",
+      "homepage": "https://www.mozilla.org/firefox/",
+      "description": {
+        "es": "Navegador libre e independiente, centrado en la privacidad.",
+        "en": "Free, independent browser focused on privacy."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Mozilla.Firefox"
+      },
+      "color": "#ff7139",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "opera",
+      "name": "Opera",
+      "publisher": "Opera Software",
+      "category": "browsers",
+      "homepage": "https://www.opera.com/browsers/opera",
+      "description": {
+        "es": "Navegador con VPN gratuita y bloqueador de anuncios.",
+        "en": "Browser with a free VPN and ad blocker."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Opera.Opera"
+      },
+      "color": "#ff1b2d",
+      "tags": []
+    },
+    {
+      "id": "opera-gx",
+      "name": "Opera GX",
+      "publisher": "Opera Software",
+      "category": "browsers",
+      "homepage": "https://www.opera.com/gx",
+      "description": {
+        "es": "El navegador para gaming, con límites de CPU, RAM y red.",
+        "en": "The gaming browser, with CPU, RAM and network limiters."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Opera.OperaGX"
+      },
+      "color": "#fa1e4e",
+      "tags": [
+        "gaming"
+      ]
+    },
+    {
+      "id": "brave",
+      "name": "Brave",
+      "publisher": "Brave Software",
+      "category": "browsers",
+      "homepage": "https://brave.com/download",
+      "description": {
+        "es": "Bloquea anuncios y rastreadores sin configurar nada.",
+        "en": "Blocks ads and trackers out of the box."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Brave.Brave",
+        "scope": "user"
+      },
+      "color": "#fb542b",
+      "tags": []
+    },
+    {
+      "id": "zen",
+      "name": "Zen Browser",
+      "publisher": "Zen OSS Team",
+      "category": "browsers",
+      "homepage": "https://zen-browser.app/",
+      "description": {
+        "es": "Basado en Firefox, con pestañas verticales y espacios de trabajo.",
+        "en": "Firefox-based, with vertical tabs and workspaces."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Zen-Team.Zen-Browser"
+      },
+      "color": "#f76f53",
+      "tags": []
+    },
+    {
+      "id": "vivaldi",
+      "name": "Vivaldi",
+      "publisher": "Vivaldi Technologies",
+      "category": "browsers",
+      "homepage": "https://vivaldi.com/desktop/",
+      "description": {
+        "es": "Muy personalizable, con correo y calendario integrados.",
+        "en": "Highly customizable, with built-in mail and calendar."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Vivaldi.Vivaldi"
+      },
+      "color": "#ef3939",
+      "tags": []
+    },
+    {
+      "id": "librewolf",
+      "name": "LibreWolf",
+      "publisher": "LibreWolf",
+      "category": "browsers",
+      "homepage": "https://librewolf.net/",
+      "description": {
+        "es": "Firefox endurecido para la privacidad, sin telemetría.",
+        "en": "Firefox hardened for privacy, with no telemetry."
+      },
+      "source": {
+        "type": "winget",
+        "id": "LibreWolf.LibreWolf"
+      },
+      "color": "#00acff",
+      "tags": []
+    },
+    {
+      "id": "astra-zip",
+      "name": "Astra Zip",
+      "publisher": "JoseGR",
+      "category": "compression",
+      "homepage": "https://github.com/jgr-ry/Astra-Zip-Updates",
+      "description": {
+        "es": "Abre RAR, ZIP, 7Z, ISO y más, y comprime con todos los núcleos.",
+        "en": "Opens RAR, ZIP, 7Z, ISO and more, and compresses on every core."
+      },
+      "source": {
+        "type": "tauriUpdater",
+        "manifest": "https://raw.githubusercontent.com/jgr-ry/Astra-Zip-Updates/main/latest.json",
+        "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVGOTg4RUY2MTk3OURDNDUKUldSRjNIa1o5bzZZWDk0NTJiS2FEa1RlTmpiVzliRDVCNHJlTXkwdFZ4SmdMYk9vYUJ2M0JEa3MK",
+        "displayName": "Astra Zip",
+        "args": [
+          "/S"
+        ]
+      },
+      "color": "#6d4aff",
+      "tags": [
+        "popular",
+        "jgr"
+      ]
+    },
+    {
+      "id": "7zip",
+      "name": "7-Zip",
+      "publisher": "Igor Pavlov",
+      "category": "compression",
+      "homepage": "https://7-zip.org/",
+      "description": {
+        "es": "El compresor libre de siempre: ligero y con su propio formato 7Z.",
+        "en": "The classic free archiver: lightweight, with its own 7Z format."
+      },
+      "source": {
+        "type": "winget",
+        "id": "7zip.7zip"
+      },
+      "color": "#2b2b2b",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "winrar",
+      "name": "WinRAR",
+      "publisher": "win.rar GmbH",
+      "category": "compression",
+      "homepage": "https://www.win-rar.com/",
+      "description": {
+        "es": "El compresor clásico que crea archivos RAR.",
+        "en": "The classic archiver that creates RAR files."
+      },
+      "source": {
+        "type": "winget",
+        "id": "RARLab.WinRAR"
+      },
+      "color": "#7a3f9d",
+      "tags": [],
+      "note": {
+        "es": "Es de pago: tras 40 días pide comprar una licencia.",
+        "en": "It's paid software: after 40 days it asks you to buy a license."
+      }
+    },
+    {
+      "id": "peazip",
+      "name": "PeaZip",
+      "publisher": "Giorgio Tani",
+      "category": "compression",
+      "homepage": "https://peazip.github.io/",
+      "description": {
+        "es": "Compresor libre que abre más de 200 formatos.",
+        "en": "Free archiver that opens over 200 formats."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Giorgiotani.Peazip"
+      },
+      "color": "#3aa655",
+      "tags": []
+    },
+    {
+      "id": "nanazip",
+      "name": "NanaZip",
+      "publisher": "M2Team",
+      "category": "compression",
+      "homepage": "https://github.com/M2Team/NanaZip",
+      "description": {
+        "es": "7-Zip modernizado e integrado en el menú de Windows 11.",
+        "en": "A modern 7-Zip built into the Windows 11 context menu."
+      },
+      "source": {
+        "type": "winget",
+        "id": "M2Team.NanaZip"
+      },
+      "color": "#0f7bd8",
+      "tags": []
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "publisher": "Discord",
+      "category": "gaming",
+      "homepage": "https://discord.com/download",
+      "description": {
+        "es": "Chat de voz, vídeo y texto para jugar con tus amigos.",
+        "en": "Voice, video and text chat for gaming with friends."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Discord.Discord"
+      },
+      "color": "#5865f2",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "steam",
+      "name": "Steam",
+      "publisher": "Valve",
+      "category": "gaming",
+      "homepage": "https://store.steampowered.com/about/",
+      "description": {
+        "es": "La mayor tienda de juegos de PC.",
+        "en": "The biggest PC game store."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Valve.Steam"
+      },
+      "color": "#1b2838",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "epic",
+      "name": "Epic Games Launcher",
+      "publisher": "Epic Games",
+      "category": "gaming",
+      "homepage": "https://store.epicgames.com/",
+      "description": {
+        "es": "La tienda de Epic, con juegos gratis cada semana.",
+        "en": "Epic's store, with free games every week."
+      },
+      "source": {
+        "type": "winget",
+        "id": "EpicGames.EpicGamesLauncher"
+      },
+      "color": "#313131",
+      "tags": []
+    },
+    {
+      "id": "gog-galaxy",
+      "name": "GOG GALAXY",
+      "publisher": "GOG.com",
+      "category": "gaming",
+      "homepage": "https://www.gog.com/galaxy",
+      "description": {
+        "es": "Juegos sin DRM y todas tus bibliotecas en un sitio.",
+        "en": "DRM-free games and all your libraries in one place."
+      },
+      "source": {
+        "type": "winget",
+        "id": "GOG.Galaxy"
+      },
+      "color": "#86328a",
+      "tags": []
+    },
+    {
+      "id": "ea-app",
+      "name": "EA app",
+      "publisher": "Electronic Arts",
+      "category": "gaming",
+      "homepage": "https://www.ea.com/ea-app",
+      "description": {
+        "es": "Los juegos de EA: EA SPORTS FC, Battlefield, Los Sims…",
+        "en": "EA's games: EA SPORTS FC, Battlefield, The Sims…"
+      },
+      "source": {
+        "type": "winget",
+        "id": "ElectronicArts.EADesktop"
+      },
+      "color": "#ff4747",
+      "tags": []
+    },
+    {
+      "id": "ubisoft-connect",
+      "name": "Ubisoft Connect",
+      "publisher": "Ubisoft",
+      "category": "gaming",
+      "homepage": "https://ubisoftconnect.com/",
+      "description": {
+        "es": "Los juegos de Ubisoft: Assassin's Creed, Far Cry, Rainbow Six…",
+        "en": "Ubisoft's games: Assassin's Creed, Far Cry, Rainbow Six…"
+      },
+      "source": {
+        "type": "winget",
+        "id": "Ubisoft.Connect"
+      },
+      "color": "#0070ff",
+      "tags": []
+    },
+    {
+      "id": "battlenet",
+      "name": "Battle.net",
+      "publisher": "Blizzard Entertainment",
+      "category": "gaming",
+      "homepage": "https://download.battle.net/",
+      "description": {
+        "es": "Los juegos de Blizzard: World of Warcraft, Diablo, Overwatch…",
+        "en": "Blizzard's games: World of Warcraft, Diablo, Overwatch…"
+      },
+      "source": {
+        "type": "winget",
+        "id": "Blizzard.BattleNet"
+      },
+      "color": "#148eff",
+      "tags": [],
+      "interactive": true,
+      "note": {
+        "es": "Su instalador puede pedirte que termines a mano.",
+        "en": "Its installer may ask you to finish by hand."
+      }
+    },
+    {
+      "id": "git",
+      "name": "Git",
+      "publisher": "Git for Windows",
+      "category": "dev",
+      "homepage": "https://gitforwindows.org/",
+      "description": {
+        "es": "Control de versiones, con Git Bash incluido.",
+        "en": "Version control, with Git Bash included."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Git.Git"
+      },
+      "color": "#f05032",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "vscode",
+      "name": "Visual Studio Code",
+      "publisher": "Microsoft",
+      "category": "dev",
+      "homepage": "https://code.visualstudio.com/",
+      "description": {
+        "es": "El editor de código más usado, con miles de extensiones.",
+        "en": "The most used code editor, with thousands of extensions."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.VisualStudioCode"
+      },
+      "color": "#007acc",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "nodejs",
+      "name": "Node.js LTS",
+      "publisher": "OpenJS Foundation",
+      "category": "dev",
+      "homepage": "https://nodejs.org/",
+      "description": {
+        "es": "JavaScript fuera del navegador, versión de soporte largo, con npm.",
+        "en": "JavaScript outside the browser, long-term support release, with npm."
+      },
+      "source": {
+        "type": "winget",
+        "id": "OpenJS.NodeJS.LTS"
+      },
+      "color": "#5fa04e",
+      "tags": []
+    },
+    {
+      "id": "python",
+      "name": "Python 3.14",
+      "publisher": "Python Software Foundation",
+      "category": "dev",
+      "homepage": "https://www.python.org/",
+      "description": {
+        "es": "El lenguaje de programación, con pip y el lanzador py.",
+        "en": "The programming language, with pip and the py launcher."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Python.Python.3.14"
+      },
+      "color": "#3776ab",
+      "tags": []
+    },
+    {
+      "id": "windows-terminal",
+      "name": "Windows Terminal",
+      "publisher": "Microsoft",
+      "category": "dev",
+      "homepage": "https://aka.ms/terminal",
+      "description": {
+        "es": "Terminal moderno con pestañas para PowerShell, CMD y WSL.",
+        "en": "Modern tabbed terminal for PowerShell, CMD and WSL."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.WindowsTerminal"
+      },
+      "color": "#4d4d4d",
+      "tags": []
+    },
+    {
+      "id": "powershell",
+      "name": "PowerShell 7",
+      "publisher": "Microsoft",
+      "category": "dev",
+      "homepage": "https://microsoft.com/PowerShell",
+      "description": {
+        "es": "La versión actual de PowerShell, multiplataforma.",
+        "en": "The current, cross-platform PowerShell."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.PowerShell"
+      },
+      "color": "#2671be",
+      "tags": []
+    },
+    {
+      "id": "github-desktop",
+      "name": "GitHub Desktop",
+      "publisher": "GitHub",
+      "category": "dev",
+      "homepage": "https://desktop.github.com/",
+      "description": {
+        "es": "Git con interfaz, sin comandos.",
+        "en": "Git with a friendly interface, no commands needed."
+      },
+      "source": {
+        "type": "winget",
+        "id": "GitHub.GitHubDesktop"
+      },
+      "color": "#6e40c9",
+      "tags": []
+    },
+    {
+      "id": "docker",
+      "name": "Docker Desktop",
+      "publisher": "Docker",
+      "category": "dev",
+      "homepage": "https://www.docker.com/products/docker-desktop",
+      "description": {
+        "es": "Contenedores en tu PC.",
+        "en": "Containers on your PC."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Docker.DockerDesktop"
+      },
+      "color": "#1d63ed",
+      "tags": [],
+      "note": {
+        "es": "Necesita WSL 2 y normalmente reiniciar.",
+        "en": "Needs WSL 2 and usually a restart."
+      }
+    },
+    {
+      "id": "nvidia-app",
+      "name": "NVIDIA App",
+      "publisher": "NVIDIA",
+      "category": "hardware",
+      "homepage": "https://www.nvidia.com/en-us/software/nvidia-app/",
+      "description": {
+        "es": "Drivers y ajustes para tarjetas gráficas NVIDIA GeForce.",
+        "en": "Drivers and settings for NVIDIA GeForce graphics cards."
+      },
+      "source": {
+        "type": "link",
+        "url": "https://www.nvidia.com/en-us/software/nvidia-app/"
+      },
+      "color": "#76b900",
+      "tags": [
+        "driver"
+      ]
+    },
+    {
+      "id": "amd-software",
+      "name": "AMD Software: Adrenalin",
+      "publisher": "AMD",
+      "category": "hardware",
+      "homepage": "https://www.amd.com/en/support/download/drivers.html",
+      "description": {
+        "es": "Drivers y ajustes para gráficas y procesadores AMD Radeon y Ryzen.",
+        "en": "Drivers and settings for AMD Radeon graphics and Ryzen processors."
+      },
+      "source": {
+        "type": "link",
+        "url": "https://www.amd.com/en/support/download/drivers.html"
+      },
+      "color": "#ed1c24",
+      "tags": [
+        "driver"
+      ]
+    },
+    {
+      "id": "cpu-z",
+      "name": "CPU-Z",
+      "publisher": "CPUID",
+      "category": "hardware",
+      "homepage": "https://www.cpuid.com/softwares/cpu-z.html",
+      "description": {
+        "es": "Detalles del procesador, placa base y memoria.",
+        "en": "Details about your processor, motherboard and memory."
+      },
+      "source": {
+        "type": "winget",
+        "id": "CPUID.CPU-Z"
+      },
+      "color": "#3c6cb4",
+      "tags": []
+    },
+    {
+      "id": "gpu-z",
+      "name": "GPU-Z",
+      "publisher": "TechPowerUp",
+      "category": "hardware",
+      "homepage": "https://www.techpowerup.com/gpuz/",
+      "description": {
+        "es": "Todo sobre tu tarjeta gráfica, con sensores en vivo.",
+        "en": "Everything about your graphics card, with live sensors."
+      },
+      "source": {
+        "type": "winget",
+        "id": "TechPowerUp.GPU-Z"
+      },
+      "color": "#2f2f2f",
+      "tags": []
+    },
+    {
+      "id": "hwinfo",
+      "name": "HWiNFO",
+      "publisher": "REALiX",
+      "category": "hardware",
+      "homepage": "https://www.hwinfo.com/",
+      "description": {
+        "es": "Inventario completo del equipo y todas sus temperaturas.",
+        "en": "Full hardware inventory and every temperature sensor."
+      },
+      "source": {
+        "type": "winget",
+        "id": "REALiX.HWiNFO"
+      },
+      "color": "#0f6cbd",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "crystaldiskinfo",
+      "name": "CrystalDiskInfo",
+      "publisher": "Crystal Dew World",
+      "category": "hardware",
+      "homepage": "https://crystalmark.info/en/software/crystaldiskinfo/",
+      "description": {
+        "es": "Salud y temperatura de tus discos y SSD.",
+        "en": "Health and temperature of your drives and SSDs."
+      },
+      "source": {
+        "type": "winget",
+        "id": "CrystalDewWorld.CrystalDiskInfo"
+      },
+      "color": "#3a8fd8",
+      "tags": []
+    },
+    {
+      "id": "crystaldiskmark",
+      "name": "CrystalDiskMark",
+      "publisher": "Crystal Dew World",
+      "category": "hardware",
+      "homepage": "https://crystalmark.info/en/software/crystaldiskmark/",
+      "description": {
+        "es": "Mide la velocidad real de tus discos.",
+        "en": "Measures the real speed of your drives."
+      },
+      "source": {
+        "type": "winget",
+        "id": "CrystalDewWorld.CrystalDiskMark"
+      },
+      "color": "#4caf50",
+      "tags": []
+    },
+    {
+      "id": "vlc",
+      "name": "VLC",
+      "publisher": "VideoLAN",
+      "category": "media",
+      "homepage": "https://www.videolan.org/vlc/",
+      "description": {
+        "es": "Reproduce cualquier vídeo o audio sin instalar códecs.",
+        "en": "Plays any video or audio without extra codecs."
+      },
+      "source": {
+        "type": "winget",
+        "id": "VideoLAN.VLC"
+      },
+      "color": "#ff8800",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "spotify",
+      "name": "Spotify",
+      "publisher": "Spotify",
+      "category": "media",
+      "homepage": "https://www.spotify.com/download/windows/",
+      "description": {
+        "es": "Música y podcasts.",
+        "en": "Music and podcasts."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Spotify.Spotify"
+      },
+      "color": "#1db954",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "obs",
+      "name": "OBS Studio",
+      "publisher": "OBS Project",
+      "category": "media",
+      "homepage": "https://obsproject.com/",
+      "description": {
+        "es": "Graba la pantalla y emite en directo.",
+        "en": "Record your screen and stream live."
+      },
+      "source": {
+        "type": "winget",
+        "id": "OBSProject.OBSStudio"
+      },
+      "color": "#302e31",
+      "tags": []
+    },
+    {
+      "id": "audacity",
+      "name": "Audacity",
+      "publisher": "Audacity Team",
+      "category": "media",
+      "homepage": "https://www.audacityteam.org/",
+      "description": {
+        "es": "Graba y edita audio.",
+        "en": "Record and edit audio."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Audacity.Audacity"
+      },
+      "color": "#0000cc",
+      "tags": []
+    },
+    {
+      "id": "handbrake",
+      "name": "HandBrake",
+      "publisher": "The HandBrake Team",
+      "category": "media",
+      "homepage": "https://handbrake.fr/",
+      "description": {
+        "es": "Convierte vídeos a cualquier formato.",
+        "en": "Converts videos to any format."
+      },
+      "source": {
+        "type": "winget",
+        "id": "HandBrake.HandBrake"
+      },
+      "color": "#d32f2f",
+      "tags": []
+    },
+    {
+      "id": "klite",
+      "name": "K-Lite Codec Pack",
+      "publisher": "Codec Guide",
+      "category": "media",
+      "homepage": "https://codecguide.com/",
+      "description": {
+        "es": "Códecs para que el reproductor de Windows lo abra todo.",
+        "en": "Codecs so Windows' player opens everything."
+      },
+      "source": {
+        "type": "winget",
+        "id": "CodecGuide.K-LiteCodecPack.Standard"
+      },
+      "color": "#2b6cb0",
+      "tags": []
+    },
+    {
+      "id": "potplayer",
+      "name": "PotPlayer",
+      "publisher": "Kakao",
+      "category": "media",
+      "homepage": "https://potplayer.tv/",
+      "description": {
+        "es": "Reproductor ligero con muchísimas opciones.",
+        "en": "Lightweight player with lots of options."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Daum.PotPlayer"
+      },
+      "color": "#f5c400",
+      "tags": []
+    },
+    {
+      "id": "astra",
+      "name": "Astra",
+      "publisher": "JoseGR",
+      "category": "utilities",
+      "homepage": "https://github.com/jgr-ry/ASTRA-UPDATES",
+      "description": {
+        "es": "Una capa en el borde superior de la pantalla: música, avisos, chat con IA y más.",
+        "en": "A layer on the top edge of your screen: music, alerts, AI chat and more."
+      },
+      "source": {
+        "type": "tauriUpdater",
+        "manifest": "https://raw.githubusercontent.com/jgr-ry/ASTRA-UPDATES/main/latest.json",
+        "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERCODdCREYyNjM2Njk4MkQKUldRdG1HWmo4cjJIMjQvUTdodFdTdGVkaXFGdVdPMm9xTDNGc2FZQlErSkd6dzllaXo3V1BHZXgK",
+        "displayName": "ASTRA",
+        "args": [
+          "/S"
+        ]
+      },
+      "color": "#111111",
+      "tags": [
+        "jgr"
+      ],
+      "note": {
+        "es": "Está en beta.",
+        "en": "It's in beta."
+      }
+    },
+    {
+      "id": "powertoys",
+      "name": "PowerToys",
+      "publisher": "Microsoft",
+      "category": "utilities",
+      "homepage": "https://github.com/microsoft/PowerToys",
+      "description": {
+        "es": "Utilidades de Microsoft para sacarle más partido a Windows.",
+        "en": "Microsoft's utilities to get more out of Windows."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.PowerToys"
+      },
+      "color": "#0078d4",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "everything",
+      "name": "Everything",
+      "publisher": "voidtools",
+      "category": "utilities",
+      "homepage": "https://www.voidtools.com/",
+      "description": {
+        "es": "Encuentra cualquier archivo por su nombre al instante.",
+        "en": "Finds any file by name instantly."
+      },
+      "source": {
+        "type": "winget",
+        "id": "voidtools.Everything"
+      },
+      "color": "#ff6a00",
+      "tags": []
+    },
+    {
+      "id": "notepadpp",
+      "name": "Notepad++",
+      "publisher": "Notepad++ Team",
+      "category": "utilities",
+      "homepage": "https://notepad-plus-plus.org/",
+      "description": {
+        "es": "El bloc de notas con pestañas y resaltado de código.",
+        "en": "The tabbed notepad with code highlighting."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Notepad++.Notepad++"
+      },
+      "color": "#90e59a",
+      "tags": []
+    },
+    {
+      "id": "sharex",
+      "name": "ShareX",
+      "publisher": "ShareX Team",
+      "category": "utilities",
+      "homepage": "https://getsharex.com/",
+      "description": {
+        "es": "Capturas de pantalla y grabaciones con editor.",
+        "en": "Screenshots and recordings with an editor."
+      },
+      "source": {
+        "type": "winget",
+        "id": "ShareX.ShareX"
+      },
+      "color": "#2d8cf0",
+      "tags": []
+    }
+  ]
+}
