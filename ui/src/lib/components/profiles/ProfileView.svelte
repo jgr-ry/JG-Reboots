@@ -7,7 +7,7 @@
   import { profiles } from '../../stores/profiles.svelte';
   import { catalog } from '../../stores/catalog.svelte';
   import { batch } from '../../stores/batch.svelte';
-  import { askDeleteProfile, exportProfile, install, loadProfile, saveProfile } from '../../stores/actions';
+  import { askDeleteProfile, download, exportProfile, install, loadProfile, profileToRecipe, saveProfile } from '../../stores/actions';
 
   const p = $derived(profiles.get(ui.profileId));
   const apps = $derived(p ? p.apps.map((id) => catalog.app(id)).filter((a) => !!a) : []);
@@ -50,6 +50,12 @@
             </button>
           {/if}
           <span class="grow"></span>
+          <button type="button" class="tb" title={t('profiles.download')} aria-label={t('profiles.download')} disabled={batch.running} onclick={() => void download(p.apps, p.name)}>
+            <Icon name="arrowDownCircle" size={16} />
+          </button>
+          <button type="button" class="tb" title={t('profiles.toRecipe')} aria-label={t('profiles.toRecipe')} onclick={() => void profileToRecipe(p)}>
+            <Icon name="layers" size={16} />
+          </button>
           <button type="button" class="tb" title={t('profiles.rename')} aria-label={t('profiles.rename')} onclick={() => (ui.saveProfile = { id: p.id, name: p.name, apps: [...p.apps] })}>
             <Icon name="pencil" size={16} />
           </button>

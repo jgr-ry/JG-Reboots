@@ -23,6 +23,7 @@ export type Source =
 
 export interface App {
   id: string;
+  icon?: string;
   name: string;
   publisher: string;
   category: string;
@@ -73,7 +74,7 @@ export interface Imported {
 }
 
 export type Phase = 'preparing' | 'downloading' | 'verifying' | 'installing';
-export type ItemStatus = 'queued' | 'running' | 'installed' | 'rebootPending' | 'alreadyInstalled' | 'failed' | 'cancelled';
+export type ItemStatus = 'queued' | 'running' | 'installed' | 'rebootPending' | 'alreadyInstalled' | 'failed' | 'cancelled' | 'awaitingReboot';
 export type ErrorKind =
   | 'wingetMissing'
   | 'notFound'
@@ -89,8 +90,20 @@ export type ErrorKind =
   | 'installerFailed'
   | 'unknown';
 
+export type Step =
+  | { type: 'app'; id: string }
+  | { type: 'download'; id: string }
+  | { type: 'tweak'; id: string; enable: boolean }
+  | { type: 'removeAppx'; name: string }
+  | { type: 'script'; id: string }
+  | { type: 'restore'; path: string }
+  | { type: 'reboot' };
+export type StepKind = Step['type'];
+
 export interface BatchItem {
-  appId: string;
+  step: Step;
+  kind: StepKind;
+  refId: string;
   name: string;
   status: ItemStatus;
   phase: Phase | null;
@@ -100,15 +113,207 @@ export interface BatchItem {
   installerCode: number | null;
   startedMs: number | null;
   finishedMs: number | null;
+  note: string | null;
 }
 
 export interface Batch {
   id: number;
-  state: 'running' | 'finished' | 'cancelled';
+  title: string | null;
+  state: 'running' | 'finished' | 'cancelled' | 'awaitingReboot';
   items: BatchItem[];
   startedMs: number;
   finishedMs: number | null;
   logPath: string | null;
+  reportPath: string | null;
+  resumedFrom: number | null;
+}
+
+export interface Pending {
+  fromBatch: number;
+  title: string | null;
+  steps: Step[];
+  savedMs: number;
+  restarts: number;
+}
+
+// ── Tweaks ──
+export type RegValue = number | string;
+export interface TweakValue {
+  hive: 'HKCU' | 'HKLM';
+  key: string;
+  name: string;
+  on: RegValue;
+  default?: RegValue | null;
+}
+export interface Tweak {
+  id: string;
+  group: string;
+  name: Localized;
+  description: Localized;
+  restart: 'none' | 'explorer' | 'signOut' | 'reboot';
+  minBuild?: number;
+  values: TweakValue[];
+  on: boolean;
+  admin: boolean;
+}
+export interface AppxApp {
+  name: string;
+  label: Localized;
+  storeId?: string | null;
+  optIn?: boolean;
+  installed: boolean;
+}
+export interface TweaksInfo {
+  groups: Category[];
+  tweaks: Tweak[];
+  appx: AppxApp[];
+  win11: boolean;
+}
+export interface TweakResult {
+  id: string;
+  ok: boolean;
+  message: string;
+}
+export interface ApplyResult {
+  results: TweakResult[];
+  restart: 'none' | 'explorer' | 'signout' | 'reboot';
+  declined: boolean;
+}
+
+// ── Inventory ──
+export interface Inventory {
+  computer: string;
+  os: { name: string; version: string; build: string; arch: string; installDate: string };
+  cpu: { name: string; cores: number; threads: number; vendor: string };
+  gpus: { name: string; vendor: string; driverVersion: string; driverDate: string }[];
+  memoryBytes: number;
+  memoryModules: { capacityBytes: number; speedMhz: number; maker: string }[];
+  disks: { model: string; sizeBytes: number; media: string; health: string }[];
+  volumes: { letter: string; sizeBytes: number; freeBytes: number }[];
+  board: { maker: string; product: string; bios: string };
+  system: { maker: string; model: string };
+  problemDevices: { name: string; class: string; code: number }[];
+}
+export interface DriverHint {
+  kind: 'gpu' | 'chipset' | 'laptop' | 'missing';
+  vendor: string;
+  target: string;
+  appId: string | null;
+  url: string | null;
+}
+export interface InventoryInfo {
+  inventory: Inventory;
+  hints: DriverHint[];
+}
+
+// ── Scripts and recipes ──
+export interface Script {
+  id: string;
+  name: string;
+  shell: 'powerShell' | 'cmd';
+  body: string;
+  admin: boolean;
+  timeoutSecs: number;
+  createdMs: number;
+  updatedMs: number;
+}
+export interface Recipe {
+  id: string;
+  name: string;
+  description: string;
+  steps: Step[];
+  createdMs: number;
+  updatedMs: number;
+}
+export type ImportedFile = ({ kind: 'profile' } & Imported) | { kind: 'recipe'; recipe: Recipe; dropped: number };
+
+// ── Backups ──
+export interface BackupApp {
+  app: string;
+  name: string;
+  files: number;
+  size: number;
+  closeFirst: boolean;
+}
+export interface BackupManifest {
+  format: string;
+  version: number;
+  createdMs: number;
+  computer: string;
+  appVersion: string;
+  own: string[];
+  installedApps: string[];
+  tweaksOn: string[];
+  apps: { app: string; closeFirst: boolean; entries: unknown[] }[];
+}
+export interface RestoreResult {
+  files: { restored: string[]; keptAside: string[]; failed: string[] };
+  profiles: number;
+  recipes: number;
+  scripts: number;
+}
+
+// ── History, cache, diagnostics ──
+export interface HistoryEntry {
+  batchId: number;
+  title: string | null;
+  startedMs: number;
+  finishedMs: number | null;
+  state: Batch['state'];
+  ok: number;
+  failed: number;
+  cancelled: number;
+  items: { kind: StepKind; refId: string; name: string; status: ItemStatus; error: ErrorKind | null }[];
+  logPath: string | null;
+  reportPath: string | null;
+}
+export interface Computer {
+  id: string;
+  name: string;
+  os: string;
+  firstSeenMs: number;
+  lastSeenMs: number;
+  entries: HistoryEntry[];
+}
+export interface HistoryInfo {
+  computers: Computer[];
+  current: string;
+}
+export interface CacheEntry {
+  appId: string;
+  version: string;
+  file: string;
+  sha256: string;
+  size: number;
+  installerType: string;
+  switches: string[];
+  downloadedMs: number;
+}
+export interface CacheInfo {
+  dir: string;
+  entries: CacheEntry[];
+  total: number;
+}
+export interface Check {
+  id: 'winget' | 'wingetDownload' | 'sources' | 'network' | 'disk' | 'pendingReboot' | 'admin' | 'webview2' | 'windows';
+  level: 'ok' | 'warn' | 'fail' | 'info';
+  value: string;
+}
+export interface LogFile {
+  path: string;
+  name: string;
+  size: number;
+}
+export interface UpdatesInfo {
+  current: string;
+  configured: boolean;
+  host: string | null;
+  supported: boolean;
+}
+export interface UpdateAvailable {
+  version: string;
+  notes: string | null;
+  date: string | null;
 }
 
 export type Theme = 'system' | 'light' | 'dark';
@@ -122,6 +327,12 @@ export interface Settings {
   showInstalled: boolean;
   keepLogs: number;
   setupDone: boolean;
+  loadIcons: boolean;
+  useCache: boolean;
+  reports: boolean;
+  restorePoint: boolean;
+  checkUpdates: boolean;
+  seenVersion: string;
 }
 
 export interface SystemInfo {
@@ -130,6 +341,12 @@ export interface SystemInfo {
   mica: boolean;
   locale: string | null;
   logsDir: string;
+  dataDir: string;
+  portable: boolean;
+  resume: boolean;
+  build: number;
+  win11: boolean;
+  computer: string;
 }
 
 /** Errors the engine returns (jgrcore::Error). */
@@ -150,28 +367,77 @@ export interface Backend {
   isMock: boolean;
   window: WindowApi;
   listen<T>(event: string, cb: (payload: T) => void): Promise<() => void>;
+  /** Native file dialogs. Null when cancelled. */
+  pickSave(defaultName: string, ext: string, label: string): Promise<string | null>;
+  pickOpen(ext: string, label: string): Promise<string | null>;
+  pickFolder(): Promise<string | null>;
 
   getCatalog(): Promise<Catalog>;
   detectInstalled(): Promise<Detection>;
   wingetInfo(): Promise<WingetInfo>;
+  systemInfo(): Promise<SystemInfo>;
+  /** Cached icons now; the rest arrive as `icons://update` events. */
+  appIcons(): Promise<Record<string, string>>;
 
   listProfiles(): Promise<ProfilesInfo>;
   saveProfile(id: string | null, name: string, apps: string[]): Promise<Profile>;
   deleteProfile(id: string): Promise<void>;
-  /** Asks where to save, then writes the .jgr. Returns false if the user cancelled. */
-  exportProfile(id: string, suggestedName: string): Promise<boolean>;
-  /** Asks for a .jgr and imports it. Null if the user cancelled. */
-  importProfile(): Promise<Imported | null>;
+  exportProfile(id: string, path: string): Promise<void>;
+  importFile(path: string): Promise<ImportedFile>;
 
-  startBatch(appIds: string[]): Promise<Batch>;
+  startBatch(appIds: string[], title?: string | null): Promise<Batch>;
+  startSteps(steps: Step[], title?: string | null): Promise<Batch>;
+  startRecipe(id: string): Promise<Batch>;
   cancelBatch(): Promise<void>;
   currentBatch(): Promise<Batch | null>;
+  pendingInfo(): Promise<Pending | null>;
+  resumePending(): Promise<Batch>;
+  discardPending(): Promise<void>;
+  rebootNow(): Promise<void>;
+
+  getTweaks(): Promise<TweaksInfo>;
+  applyTweaks(changes: { id: string; enable: boolean }[], removeAppx: string[]): Promise<ApplyResult>;
+  restartExplorer(): Promise<void>;
+
+  getInventory(refresh: boolean): Promise<InventoryInfo>;
+  openSystemPage(page: 'deviceManager' | 'windowsUpdate' | 'appInstaller' | 'restore' | 'storage'): Promise<void>;
+
+  listScripts(): Promise<Script[]>;
+  saveScript(script: Script): Promise<Script>;
+  deleteScript(id: string): Promise<void>;
+  listRecipes(): Promise<Recipe[]>;
+  saveRecipe(recipe: Recipe): Promise<Recipe>;
+  deleteRecipe(id: string): Promise<void>;
+  exportRecipe(id: string, path: string): Promise<void>;
+
+  backupInfo(): Promise<BackupApp[]>;
+  createBackup(path: string, apps: string[]): Promise<BackupManifest>;
+  readBackup(path: string): Promise<BackupManifest>;
+  restoreBackup(path: string, apps: string[], own: boolean): Promise<RestoreResult>;
+
+  listHistory(): Promise<HistoryInfo>;
+  forgetComputer(id: string): Promise<void>;
+  openDataFile(path: string): Promise<void>;
+
+  cacheInfo(): Promise<CacheInfo>;
+  cacheRemove(id: string): Promise<void>;
+  cacheClear(): Promise<void>;
+
+  runDiagnostics(): Promise<Check[]>;
+  repairWingetSources(): Promise<void>;
+  exportDiagnostics(path: string): Promise<void>;
+  portableInfo(): Promise<{ portable: boolean; exe: string; dataDir: string }>;
+  makePortable(dir: string): Promise<string>;
 
   readLog(path: string): Promise<string>;
-  openLogsFolder(): Promise<void>;
+  listLogs(): Promise<LogFile[]>;
+  openFolder(which: 'logs' | 'reports' | 'cache' | 'data'): Promise<void>;
   openAppUrl(url: string): Promise<void>;
 
   getSettings(): Promise<Settings>;
   setSettings(s: Settings): Promise<Settings>;
-  systemInfo(): Promise<SystemInfo>;
+
+  updateInfo(): Promise<UpdatesInfo>;
+  updateCheck(): Promise<UpdateAvailable | null>;
+  updateInstall(): Promise<void>;
 }

@@ -6,7 +6,7 @@
   import { t } from '../../i18n/index.svelte';
   import { catalog } from '../../stores/catalog.svelte';
   import { batch } from '../../stores/batch.svelte';
-  import { askSaveSelection, installSelection } from '../../stores/actions';
+  import { askSaveSelection, installSelection, download } from '../../stores/actions';
 
   const apps = $derived(catalog.selectedApps);
 </script>
@@ -24,6 +24,16 @@
       <button type="button" class="btn sm" onclick={askSaveSelection}>
         <Icon name="bookmark" size={14} />
         {t('selection.saveProfile')}
+      </button>
+      <button
+        type="button"
+        class="btn sm"
+        disabled={batch.running}
+        title={t('selection.download')}
+        aria-label={t('selection.download')}
+        onclick={() => void download(apps.map((a) => a.id))}
+      >
+        <Icon name="arrowDownCircle" size={15} />
       </button>
       <button
         type="button"

@@ -3,12 +3,14 @@
   import Icon from '../../icons/Icon.svelte';
   import type { GlyphName } from '../../icons/glyphs';
   import AppIcon from '../AppIcon.svelte';
-  import { t, l, i18n } from '../../i18n/index.svelte';
+  import { t, l, i18n, type MessageKey } from '../../i18n/index.svelte';
   import { catalog } from '../../stores/catalog.svelte';
   import { profiles } from '../../stores/profiles.svelte';
   import { ui } from '../../stores/ui.svelte';
   import { toasts } from '../../stores/toasts.svelte';
-  import { importProfile } from '../../stores/actions';
+  import { batch } from '../../stores/batch.svelte';
+  import { importProfile, resumePending } from '../../stores/actions';
+  import type { View } from '../../stores/ui.svelte';
   import type { Pack } from '../../api';
 
   const data = $derived(catalog.data);
@@ -18,6 +20,13 @@
   function packApps(p: Pack) {
     return p.apps.map((id) => catalog.app(id)).filter((a) => !!a);
   }
+
+  const MORE: { view: View; icon: GlyphName; title: MessageKey; text: MessageKey; color: string }[] = [
+    { view: 'tweaks', icon: 'sliders', title: 'sidebar.tweaks', text: 'home.moreTweaks', color: '#7c5cff' },
+    { view: 'recipes', icon: 'layers', title: 'sidebar.recipes', text: 'home.moreRecipes', color: '#2f7cf6' },
+    { view: 'backups', icon: 'archive', title: 'sidebar.backups', text: 'home.moreBackups', color: '#0ea5a4' },
+    { view: 'inventory', icon: 'cpu', title: 'sidebar.inventory', text: 'home.moreInventory', color: '#f08c00' },
+  ];
 
   function addPack(p: Pack) {
     catalog.add(p.apps);
@@ -65,6 +74,19 @@
         <div class="notice">
           <Icon name="info" size={18} />
           <span>{t('home.wingetMissingHint')}</span>
+        </div>
+      {/if}
+
+      {#if batch.pending && !batch.running}
+        {@const p = batch.pending}
+        <div class="banner resume">
+          <Icon name="restart" size={20} />
+          <span class="grow">
+            <strong>{t('install.resumeTitle')}</strong>
+            <span>{t('install.resumeText', { count: p.steps.length, title: p.title ?? t('install.resumeUntitled') })}</span>
+          </span>
+          <button type="button" class="btn sm plain" onclick={() => void batch.discard()}>{t('install.discard')}</button>
+          <button type="button" class="btn sm primary" onclick={() => void resumePending()}>{t('install.resume')}</button>
         </div>
       {/if}
 
@@ -130,6 +152,21 @@
 
         <section>
           <header class="sec">
+            <h2>{t('home.more')}</h2>
+          </header>
+          <div class="more">
+            {#each MORE as m (m.view)}
+              <button type="button" class="more-card" onclick={() => (ui.view = m.view)}>
+                <span class="chip" style:background={m.color}><Icon name={m.icon} size={18} /></span>
+                <strong>{t(m.title)}</strong>
+                <span class="sub">{t(m.text)}</span>
+              </button>
+            {/each}
+          </div>
+        </section>
+
+        <section>
+          <header class="sec">
             <h2>{t('home.categories')}</h2>
           </header>
           <div class="cats">
@@ -151,6 +188,45 @@
 </div>
 
 <style>
+  .banner.resume {
+    align-items: center;
+  }
+  .banner.resume .grow {
+    display: grid;
+    gap: 2px;
+  }
+  .banner.resume .grow span {
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+  }
+  .more {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  .more-card {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    padding: 16px;
+    border: 0;
+    border-radius: var(--r-lg);
+    background: var(--bg-grouped);
+    box-shadow: var(--shadow-card);
+    color: var(--text);
+    text-align: left;
+    transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2);
+  }
+  .more-card:hover {
+    transform: translateY(-2px);
+  }
+  .more-card .chip {
+    color: #fff;
+    margin-bottom: 4px;
+  }
+  .more-card strong {
+    font-weight: 650;
+  }
   .page {
     display: flex;
     flex-direction: column;

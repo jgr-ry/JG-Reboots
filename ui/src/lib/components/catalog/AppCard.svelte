@@ -54,6 +54,9 @@
     {#if installed}
       <span class="tag ok"><Icon name="check" size={11} stroke={2.2} />{t('catalog.installed')}</span>
     {/if}
+    {#if catalog.isCached(app.id)}
+      <span class="tag" title={t('cache.title')}><Icon name="arrowDownCircle" size={11} />{t('catalog.cached')}</span>
+    {/if}
     {#if app.tags.includes('jgr')}
       <span class="tag accent">✦ {t('catalog.jgr')}</span>
     {/if}

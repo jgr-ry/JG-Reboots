@@ -3,22 +3,33 @@
   import Segmented from '../controls/Segmented.svelte';
   import Toggle from '../controls/Toggle.svelte';
   import { t, i18n, NATIVE_NAMES } from '../../i18n/index.svelte';
-  import { settings } from '../../stores/settings.svelte';
+  import { settings, ACCENTS, SWATCH } from '../../stores/settings.svelte';
   import { catalog } from '../../stores/catalog.svelte';
-  import { api, type Accent, type Language, type Theme } from '../../api';
+  import { icons } from '../../stores/icons.svelte';
+  import { updates } from '../../stores/updates.svelte';
+  import { toasts } from '../../stores/toasts.svelte';
+  import { errorText } from '../../stores/actions';
+  import { api, type Language, type Theme } from '../../api';
 
-  const ACCENTS: Accent[] = ['blue', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'graphite'];
-  const SWATCH: Record<Accent, string> = {
-    blue: '#007aff',
-    purple: '#953d96',
-    pink: '#e0408f',
-    red: '#e0383e',
-    orange: '#f7821b',
-    yellow: '#f5b900',
-    green: '#4fb135',
-    graphite: '#8c8c8c',
-  };
   const v = $derived(settings.value);
+  let makingPortable = $state(false);
+
+  async function makePortable() {
+    const dir = await api.pickFolder();
+    if (!dir) return;
+    makingPortable = true;
+    try {
+      const path = await api.makePortable(dir);
+      toasts.success(t('settings.madePortable', { path }));
+    } catch (e) {
+      toasts.error(t('common.error'), errorText(e));
+    } finally {
+      makingPortable = false;
+    }
+  }
+  function reason(code: string) {
+    return code === 'network' || code === 'server' || code === 'signature' ? t(`updates.reason.${code}`) : t('updates.reason.other');
+  }
   const winget = $derived(catalog.detection?.winget);
 </script>
 
@@ -91,6 +102,63 @@
           <span class="label">{t('settings.showInstalled')}<small>{t('settings.showInstalledHint')}</small></span>
           <Toggle label={t('settings.showInstalled')} checked={v.showInstalled} onchange={(showInstalled) => void settings.update({ showInstalled })} />
         </div>
+        <div class="row">
+          <span class="label">{t('settings.loadIcons')}<small>{t('settings.loadIconsHint')}</small></span>
+          <Toggle label={t('settings.loadIcons')} checked={v.loadIcons} onchange={(loadIcons) => void settings.update({ loadIcons }).then(() => { if (loadIcons) void icons.start(); })} />
+        </div>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="group-title">{t('settings.install')}</h2>
+        <div class="group">
+        <div class="row">
+          <span class="label">{t('settings.useCache')}<small>{t('settings.useCacheHint')}</small></span>
+          <Toggle label={t('settings.useCache')} checked={v.useCache} onchange={(useCache) => void settings.update({ useCache })} />
+        </div>
+        <div class="row">
+          <span class="label">{t('settings.reports')}<small>{t('settings.reportsHint')}</small></span>
+          <Toggle label={t('settings.reports')} checked={v.reports} onchange={(reports) => void settings.update({ reports })} />
+        </div>
+        <div class="row">
+          <span class="label">{t('settings.restorePoint')}<small>{t('settings.restorePointHint')}</small></span>
+          <Toggle label={t('settings.restorePoint')} checked={v.restorePoint} onchange={(restorePoint) => void settings.update({ restorePoint })} />
+        </div>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="group-title">{t('updates.title')}</h2>
+        <div class="group">
+        <div class="row">
+          <span class="label">
+            {#if updates.progress}
+              {updates.progress.kind === 'installing' ? t('updates.installingNow') : t('updates.installing', { percent: updates.percent == null ? '' : `${updates.percent} %` })}
+            {:else if updates.available}
+              {t('updates.available', { version: updates.available.version })}
+              {#if updates.available.notes}<small class="notes">{updates.available.notes}</small>{/if}
+            {:else if updates.info && !updates.info.configured}
+              {t('updates.notConfigured')}
+            {:else if updates.error}
+              {t('updates.error', { reason: reason(updates.error) })}
+            {:else if updates.checked}
+              {t('updates.upToDate')}
+            {:else}
+              {t('settings.version')} {settings.sys.version}
+            {/if}
+          </span>
+          {#if updates.available && !updates.progress}
+            <button type="button" class="btn sm primary" onclick={() => void updates.install()}>{t('updates.install')}</button>
+          {:else if !updates.progress}
+            <button type="button" class="btn sm" disabled={updates.checking || (!!updates.info && !updates.info.configured)} onclick={() => void updates.check()}>
+              {#if updates.checking}<span class="spinner"></span>{t('updates.checking')}{:else}{t('updates.check')}{/if}
+            </button>
+          {/if}
+        </div>
+        <div class="row">
+          <span class="label">{t('updates.auto')}</span>
+          <Toggle label={t('updates.auto')} checked={v.checkUpdates} onchange={(checkUpdates) => void settings.update({ checkUpdates })} />
+        </div>
         </div>
       </section>
 
@@ -102,7 +170,23 @@
           <select class="field select" value={v.keepLogs} onchange={(e) => void settings.update({ keepLogs: Number((e.target as HTMLSelectElement).value) })}>
             {#each [10, 30, 100] as n (n)}<option value={n}>{n}</option>{/each}
           </select>
-          <button type="button" class="btn sm" onclick={() => void api.openLogsFolder()}>{t('settings.openLogs')}</button>
+          <button type="button" class="btn sm" onclick={() => void api.openFolder('logs')}>{t('settings.openLogs')}</button>
+        </div>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="group-title">{t('settings.portable')}</h2>
+        <div class="group">
+        <div class="row">
+          <span class="label">
+            {settings.sys.portable ? t('settings.portableOn') : t('settings.portableOff')}
+            <small class="mono">{t('settings.dataDir')}: {settings.sys.dataDir}</small>
+          </span>
+          {#if !settings.sys.portable}
+            <button type="button" class="btn sm" disabled={makingPortable} onclick={makePortable}>{t('settings.makePortable')}</button>
+          {/if}
+          <button type="button" class="btn sm plain" onclick={() => void api.openFolder('data')}>{t('settings.openLogs')}</button>
         </div>
         </div>
       </section>
@@ -176,6 +260,9 @@
   .select {
     width: auto;
     margin-left: auto;
+  }
+  .notes {
+    white-space: pre-line;
   }
   .foot {
     margin: 0;

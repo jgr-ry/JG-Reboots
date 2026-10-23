@@ -142,20 +142,87 @@ pub fn save(s: &Settings) -> std::io::Result<()> {
 }
 
 /// Copies this program into `dir` with a `portable` marker next to it.
+/// Copies JG Reboots to `dir` (a USB stick, say) ready to run in portable mode, with what
+/// is yours: profiles, recipes, scripts, settings, history, icons and saved installers.
+/// Files already in the portable copy are kept (it may be one from before).
+/// Not copied: logs and reports, and what belongs to this PC only (its tweaks' previous values).
 pub fn make_portable(dir: &Path) -> std::io::Result<PathBuf> {
+    make_portable_from(&exe_path(), &data_dir(), dir)
+}
+
+const PORTABLE_FILES: [&str; 5] = ["profiles.json", "recipes.json", "scripts.json", "settings.json", "history.json"];
+const PORTABLE_DIRS: [&str; 2] = ["icons", "cache"];
+
+fn make_portable_from(exe: &Path, data: &Path, dir: &Path) -> std::io::Result<PathBuf> {
     fs::create_dir_all(dir)?;
-    let exe = exe_path();
     let dest = dir.join(exe.file_name().unwrap_or_else(|| std::ffi::OsStr::new("jg-reboots.exe")));
     if dest != exe {
-        fs::copy(&exe, &dest)?;
+        fs::copy(exe, &dest)?;
     }
     fs::write(dir.join(PORTABLE_MARKER), "JG Reboots portable: data is kept in the \"JG Reboots Data\" folder next to the program.\r\n")?;
+    let to = dir.join(PORTABLE_DIR);
+    if to != data {
+        fs::create_dir_all(&to)?;
+        for f in PORTABLE_FILES {
+            let (a, b) = (data.join(f), to.join(f));
+            if a.is_file() && !b.exists() {
+                fs::copy(&a, &b)?;
+            }
+        }
+        for d in PORTABLE_DIRS {
+            copy_tree(&data.join(d), &to.join(d))?;
+        }
+    }
     Ok(dest)
+}
+
+fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
+    let Ok(entries) = fs::read_dir(from) else { return Ok(()) };
+    fs::create_dir_all(to)?;
+    for e in entries.flatten() {
+        let (a, b) = (e.path(), to.join(e.file_name()));
+        let kind = e.file_type()?;
+        if kind.is_dir() {
+            copy_tree(&a, &b)?;
+        } else if kind.is_file() && !b.exists() {
+            fs::copy(&a, &b)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn portable_copy_carries_your_data() {
+        let t = tempfile::tempdir().unwrap();
+        let exe = t.path().join("bin").join("jg-reboots.exe");
+        let data = t.path().join("data");
+        fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        fs::write(&exe, b"MZ").unwrap();
+        fs::create_dir_all(data.join("cache").join("vlc")).unwrap();
+        fs::create_dir_all(data.join("logs")).unwrap();
+        fs::write(data.join("profiles.json"), b"{}").unwrap();
+        fs::write(data.join("tweaks-state.json"), b"{}").unwrap();
+        fs::write(data.join("cache").join("vlc").join("setup.exe"), b"x").unwrap();
+        fs::write(data.join("logs").join("a.log"), b"x").unwrap();
+        let usb = t.path().join("usb");
+        fs::create_dir_all(usb.join(PORTABLE_DIR)).unwrap();
+        fs::write(usb.join(PORTABLE_DIR).join("recipes.json"), b"mine").unwrap();
+        fs::write(data.join("recipes.json"), b"theirs").unwrap();
+
+        let dest = make_portable_from(&exe, &data, &usb).unwrap();
+        assert_eq!(fs::read(dest).unwrap(), b"MZ");
+        assert!(usb.join(PORTABLE_MARKER).exists());
+        let d = usb.join(PORTABLE_DIR);
+        assert!(d.join("profiles.json").exists());
+        assert!(d.join("cache").join("vlc").join("setup.exe").exists());
+        assert!(!d.join("tweaks-state.json").exists());
+        assert!(!d.join("logs").exists());
+        assert_eq!(fs::read(d.join("recipes.json")).unwrap(), b"mine");
+    }
 
     #[test]
     fn sanitizes_bad_values() {

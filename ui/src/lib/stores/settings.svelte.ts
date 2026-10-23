@@ -1,4 +1,4 @@
-import { api, type Settings, type SystemInfo } from '../api';
+import { api, type Accent, type Settings, type SystemInfo } from '../api';
 import { i18n, resolveLocale } from '../i18n/index.svelte';
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -8,13 +8,31 @@ export const DEFAULT_SETTINGS: Settings = {
   showInstalled: true,
   keepLogs: 30,
   setupDone: false,
+  loadIcons: true,
+  useCache: true,
+  reports: true,
+  restorePoint: true,
+  checkUpdates: true,
+  seenVersion: '',
+};
+
+export const ACCENTS: Accent[] = ['blue', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'graphite'];
+export const SWATCH: Record<Accent, string> = {
+  blue: '#007aff',
+  purple: '#953d96',
+  pink: '#e0408f',
+  red: '#e0383e',
+  orange: '#f7821b',
+  yellow: '#f5b900',
+  green: '#4fb135',
+  graphite: '#8c8c8c',
 };
 
 const media = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 class SettingsStore {
   value = $state<Settings>({ ...DEFAULT_SETTINGS });
-  sys = $state<SystemInfo>({ os: 'windows', version: '0.1.0', mica: false, locale: null, logsDir: '' });
+  sys = $state<SystemInfo>({ os: 'windows', version: '1.0.0', mica: false, locale: null, logsDir: '', dataDir: '', portable: false, resume: false, build: 0, win11: true, computer: '' });
   systemDark = $state(media?.matches ?? false);
   /** Theme forced by a demo URL (screenshots); not persisted. */
   forcedTheme = $state<'light' | 'dark' | null>(null);

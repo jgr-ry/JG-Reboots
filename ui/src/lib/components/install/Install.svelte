@@ -2,18 +2,20 @@
   import { flip } from 'svelte/animate';
   import TitleBar from '../chrome/TitleBar.svelte';
   import Icon from '../../icons/Icon.svelte';
-  import AppIcon from '../AppIcon.svelte';
+  import StepIcon from '../StepIcon.svelte';
+  import { api } from '../../api';
   import { t, i18n } from '../../i18n/index.svelte';
   import { batch, batchFraction, summarize } from '../../stores/batch.svelte';
-  import { catalog } from '../../stores/catalog.svelte';
   import { ui } from '../../stores/ui.svelte';
-  import { askCancelBatch, retryFailed } from '../../stores/actions';
+  import { askCancelBatch, retryFailed, rebootNow } from '../../stores/actions';
   import type { BatchItem } from '../../api';
 
   const b = $derived(batch.current);
   const s = $derived(b ? summarize(b) : null);
   const fraction = $derived(b ? batchFraction(b) : 0);
   const active = $derived(batch.active);
+  const awaiting = $derived(b?.state === 'awaitingReboot');
+  const remaining = $derived(b ? b.items.filter((i) => i.status === 'queued').length : 0);
   const R = 46;
   const C = 2 * Math.PI * R;
 
@@ -21,6 +23,11 @@
     if (!it.phase) return t('install.status.running');
     const p = t(`install.phase.${it.phase}`);
     return it.phase === 'downloading' && it.progress != null ? `${p} · ${i18n.num(it.progress * 100)}%` : p;
+  }
+
+  function statusText(it: BatchItem) {
+    if (it.status === 'installed') return t(`install.done.${it.kind}`);
+    return t(`install.status.${it.status}`);
   }
 
   function seconds(it: BatchItem) {
@@ -52,6 +59,8 @@
             <div class="ring-label">
               {#if b.state === 'running'}
                 <strong class="tnum">{i18n.num(fraction * 100)}%</strong>
+              {:else if awaiting}
+                <Icon name="restart" size={34} stroke={2.2} />
               {:else if s.failed === 0 && b.state === 'finished'}
                 <Icon name="check" size={34} stroke={2.4} />
               {:else}
@@ -65,6 +74,8 @@
                 {batch.cancelling ? t('install.cancelling') : t('install.running')}
               {:else if b.state === 'cancelled'}
                 {t('install.cancelled')}
+              {:else if awaiting}
+                {t('install.rebootTitle')}
               {:else}
                 {t('install.finished')}
               {/if}
@@ -78,6 +89,7 @@
                 {#if s.failed}<span class="sum bad"><Icon name="xCircle" size={14} />{t('install.summaryFailed', { count: s.failed })}</span>{/if}
                 {#if s.cancelled}<span class="sum"><Icon name="minus" size={14} />{t('install.summarySkipped', { count: s.cancelled })}</span>{/if}
               </div>
+              {#if awaiting}<p class="hint">{t('install.rebootText', { count: remaining })}</p>{/if}
               {#if s.failed === 0 && b.state === 'finished'}<p class="hint">{t('install.allGood')}</p>{/if}
               {#if s.reboot}<p class="hint warn"><Icon name="restart" size={14} />{t('install.rebootNote')}</p>{/if}
             {/if}
@@ -86,6 +98,11 @@
                 <button type="button" class="btn" disabled={batch.cancelling} onclick={askCancelBatch}>
                   <Icon name="stop" size={14} />{t('install.cancel')}
                 </button>
+              {:else if awaiting}
+                <button type="button" class="btn primary" onclick={() => void rebootNow()}>
+                  <Icon name="restart" size={15} />{t('install.rebootNow')}
+                </button>
+                <button type="button" class="btn" onclick={() => (ui.view = 'home')}>{t('install.rebootLater')}</button>
               {:else}
                 {#if s.failed}
                   <button type="button" class="btn primary" onclick={() => void retryFailed()}>
@@ -96,7 +113,12 @@
                   <Icon name="grid" size={15} />{t('install.newSelection')}
                 </button>
               {/if}
-              <button type="button" class="btn plain" onclick={() => (ui.view = 'log')}>
+              {#if b.reportPath && b.state !== 'running'}
+                <button type="button" class="btn plain" onclick={() => void api.openDataFile(b.reportPath!)}>
+                  <Icon name="doc" size={15} />{t('install.viewReport')}
+                </button>
+              {/if}
+              <button type="button" class="btn plain" onclick={() => ui.showLog(b.logPath)}>
                 <Icon name="logs" size={15} />{t('install.viewLog')}
               </button>
             </div>
@@ -104,17 +126,16 @@
         </section>
 
         <ul class="items" role="list">
-          {#each b.items as it (it.appId)}
-            {@const app = catalog.app(it.appId)}
+          {#each b.items as it, i (i)}
             <li class="item {it.status}" animate:flip={{ duration: 250 }}>
-              {#if app}<AppIcon {app} size={34} />{/if}
+              <StepIcon step={it.step} size={34} />
               <div class="item-main">
                 <div class="item-line">
                   <strong class="truncate">{it.name}</strong>
                   {#if it.status === 'running'}
                     <span class="state">{phaseText(it)}</span>
                   {:else}
-                    <span class="state">{[t(`install.status.${it.status}`), seconds(it)].filter(Boolean).join(' · ')}</span>
+                    <span class="state">{[statusText(it), seconds(it)].filter(Boolean).join(' · ')}</span>
                   {/if}
                 </div>
                 {#if it.status === 'running'}
@@ -134,7 +155,7 @@
                   <span class="spinner"></span>
                 {:else if it.status === 'installed' || it.status === 'alreadyInstalled'}
                   <Icon name="checkCircle" size={20} />
-                {:else if it.status === 'rebootPending'}
+                {:else if it.status === 'rebootPending' || it.status === 'awaitingReboot'}
                   <Icon name="restart" size={20} />
                 {:else if it.status === 'failed'}
                   <Icon name="xCircle" size={20} />
@@ -376,7 +397,8 @@
   .alreadyInstalled .badge {
     color: var(--green);
   }
-  .rebootPending .badge {
+  .rebootPending .badge,
+  .awaitingReboot .badge {
     color: var(--orange);
   }
   .failed .badge {

@@ -22,7 +22,7 @@ describe('language packs', () => {
   it('every engine error kind and status has a text', async () => {
     const kinds = ['wingetMissing', 'notFound', 'noApplicableInstaller', 'network', 'integrityCheck', 'diskFull', 'inUse', 'blocked', 'cancelled', 'dependency', 'rebootRequiredFirst', 'installerFailed', 'unknown'];
     for (const k of kinds) expect(lookup(es, `install.errors.${k}`), k).toBeTypeOf('string');
-    for (const s of ['queued', 'running', 'installed', 'rebootPending', 'alreadyInstalled', 'failed', 'cancelled']) {
+    for (const s of ['queued', 'running', 'installed', 'rebootPending', 'alreadyInstalled', 'failed', 'cancelled', 'awaitingReboot']) {
       expect(lookup(es, `install.status.${s}`), s).toBeTypeOf('string');
     }
   });

@@ -20,6 +20,8 @@ class CatalogStore {
   data = $state<Catalog | null>(null);
   detection = $state<Detection | null>(null);
   detecting = $state(false);
+  /** Apps with a verified installer in the offline cache. */
+  cached = $state<string[]>([]);
   /** Selected app ids, in the order they were picked. */
   selected = new SvelteSet<string>();
 
@@ -31,7 +33,9 @@ class CatalogStore {
   async detect() {
     this.detecting = true;
     try {
-      this.detection = await api.detectInstalled();
+      const [d, c] = await Promise.all([api.detectInstalled(), api.cacheInfo().catch(() => null)]);
+      this.detection = d;
+      if (c) this.cached = c.entries.map((e) => e.appId);
     } catch (e) {
       console.error('detectInstalled failed', e);
     } finally {
@@ -49,6 +53,10 @@ class CatalogStore {
 
   isInstalled(id: string): boolean {
     return !!this.detection?.installed.includes(id);
+  }
+
+  isCached(id: string): boolean {
+    return this.cached.includes(id);
   }
 
   installable(a: App): boolean {

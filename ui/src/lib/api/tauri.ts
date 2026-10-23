@@ -23,8 +23,6 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
   }
 }
 
-const JGR_FILTER = [{ name: 'JG Reboots', extensions: ['jgr'] }];
-
 export function createTauriBackend(): Backend {
   const win = getCurrentWindow();
   return {
@@ -37,36 +35,84 @@ export function createTauriBackend(): Backend {
       onResized: (cb) => win.onResized(cb),
     },
     listen: (event, cb) => tauriListen(event, (e) => cb(e.payload as never)),
+    async pickSave(defaultName, ext, label) {
+      return (await dialogSave({ defaultPath: defaultName, filters: [{ name: label, extensions: [ext] }] })) ?? null;
+    },
+    async pickOpen(ext, label) {
+      const p = await dialogOpen({ multiple: false, directory: false, filters: [{ name: label, extensions: [ext] }] });
+      return typeof p === 'string' ? p : null;
+    },
+    async pickFolder() {
+      const p = await dialogOpen({ multiple: false, directory: true });
+      return typeof p === 'string' ? p : null;
+    },
 
     getCatalog: () => call('getCatalog'),
     detectInstalled: () => call('detectInstalled'),
     wingetInfo: () => call('wingetInfo'),
+    systemInfo: () => call('systemInfo'),
+    appIcons: () => call('appIcons'),
 
     listProfiles: () => call('listProfiles'),
     saveProfile: (id, name, apps) => call('saveProfile', { id, name, apps }),
     deleteProfile: (id) => call('deleteProfile', { id }),
-    async exportProfile(id, suggestedName) {
-      const path = await dialogSave({ defaultPath: `${suggestedName}.jgr`, filters: JGR_FILTER });
-      if (!path) return false;
-      await call('exportProfile', { id, path });
-      return true;
-    },
-    async importProfile() {
-      const path = await dialogOpen({ multiple: false, directory: false, filters: JGR_FILTER });
-      if (!path || Array.isArray(path)) return null;
-      return call('importProfile', { path });
-    },
+    exportProfile: (id, path) => call('exportProfile', { id, path }),
+    importFile: (path) => call('importFile', { path }),
 
-    startBatch: (appIds) => call('startBatch', { appIds }),
+    startBatch: (appIds, title = null) => call('startBatch', { appIds, title }),
+    startSteps: (steps, title = null) => call('startSteps', { steps, title }),
+    startRecipe: (id) => call('startRecipe', { id }),
     cancelBatch: () => call('cancelBatch'),
     currentBatch: () => call('currentBatch'),
+    pendingInfo: () => call('pendingInfo'),
+    resumePending: () => call('resumePending'),
+    discardPending: () => call('discardPending'),
+    rebootNow: () => call('rebootNow'),
+
+    getTweaks: () => call('getTweaks'),
+    applyTweaks: (changes, removeAppx) => call('applyTweaks', { changes, removeAppx }),
+    restartExplorer: () => call('restartExplorer'),
+
+    getInventory: (refresh) => call('getInventory', { refresh }),
+    openSystemPage: (page) => call('openSystemPage', { page }),
+
+    listScripts: () => call('listScripts'),
+    saveScript: (script) => call('saveScript', { script }),
+    deleteScript: (id) => call('deleteScript', { id }),
+    listRecipes: () => call('listRecipes'),
+    saveRecipe: (recipe) => call('saveRecipe', { recipe }),
+    deleteRecipe: (id) => call('deleteRecipe', { id }),
+    exportRecipe: (id, path) => call('exportRecipe', { id, path }),
+
+    backupInfo: () => call('backupInfo'),
+    createBackup: (path, apps) => call('createBackup', { path, apps }),
+    readBackup: (path) => call('readBackup', { path }),
+    restoreBackup: (path, apps, own) => call('restoreBackup', { path, apps, own }),
+
+    listHistory: () => call('listHistory'),
+    forgetComputer: (id) => call('forgetComputer', { id }),
+    openDataFile: (path) => call('openDataFile', { path }),
+
+    cacheInfo: () => call('cacheInfo'),
+    cacheRemove: (id) => call('cacheRemove', { id }),
+    cacheClear: () => call('cacheClear'),
+
+    runDiagnostics: () => call('runDiagnostics'),
+    repairWingetSources: () => call('repairWingetSources'),
+    exportDiagnostics: (path) => call('exportDiagnostics', { path }),
+    portableInfo: () => call('portableInfo'),
+    makePortable: (dir) => call('makePortable', { dir }),
 
     readLog: (path) => call('readLog', { path }),
-    openLogsFolder: () => call('openLogsFolder'),
+    listLogs: () => call('listLogs'),
+    openFolder: (which) => call('openFolder', { which }),
     openAppUrl: (url) => call('openAppUrl', { url }),
 
     getSettings: () => call('getSettings'),
     setSettings: (settings) => call('setSettings', { settings }),
-    systemInfo: () => call('systemInfo'),
+
+    updateInfo: () => call('updateInfo'),
+    updateCheck: () => call('updateCheck'),
+    updateInstall: () => call('updateInstall'),
   };
 }

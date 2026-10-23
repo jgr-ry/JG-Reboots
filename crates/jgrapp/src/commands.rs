@@ -1004,10 +1004,10 @@ pub fn portable_info() -> serde_json::Value {
     serde_json::json!({ "portable": settings::is_portable(), "exe": settings::exe_path(), "dataDir": settings::data_dir() })
 }
 
-/// Copies JG Reboots to `dir` (a USB stick, say) ready to run in portable mode.
+/// Copies JG Reboots to `dir` (a USB stick, say) ready to run in portable mode, with your data.
 #[tauri::command(rename_all = "camelCase")]
-pub fn make_portable(dir: String) -> CmdResult<String> {
-    settings::make_portable(Path::new(&dir)).map(|p| p.display().to_string()).map_err(Error::from)
+pub async fn make_portable(dir: String) -> CmdResult<String> {
+    blocking(move || settings::make_portable(Path::new(&dir)).map(|p| p.display().to_string()).map_err(Error::from)).await?
 }
 
 // ── Settings ─────────────────────────────────────────────────────────────

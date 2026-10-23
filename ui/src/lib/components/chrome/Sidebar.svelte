@@ -1,8 +1,8 @@
 <script lang="ts">
   import Icon from '../../icons/Icon.svelte';
   import type { GlyphName } from '../../icons/glyphs';
-  import { t, l } from '../../i18n/index.svelte';
-  import { ui } from '../../stores/ui.svelte';
+  import { t, l, type MessageKey } from '../../i18n/index.svelte';
+  import { ui, type View } from '../../stores/ui.svelte';
   import { catalog } from '../../stores/catalog.svelte';
   import { profiles } from '../../stores/profiles.svelte';
   import { batch, batchFraction } from '../../stores/batch.svelte';
@@ -13,8 +13,37 @@
     Object.fromEntries(cats.map((c) => [c.id, catalog.apps.filter((a) => a.category === c.id).length])),
   );
   const fraction = $derived(batch.current ? batchFraction(batch.current) : 0);
+  type NavItem = { view: View; icon: GlyphName; key: MessageKey };
+  const MY_PC: NavItem[] = [
+    { view: 'inventory', icon: 'cpu', key: 'sidebar.inventory' },
+    { view: 'tweaks', icon: 'sliders', key: 'sidebar.tweaks' },
+  ];
+  const AUTOMATE: NavItem[] = [
+    { view: 'recipes', icon: 'layers', key: 'sidebar.recipes' },
+    { view: 'scripts', icon: 'code', key: 'sidebar.scripts' },
+  ];
+  const TOOLS: NavItem[] = [
+    { view: 'backups', icon: 'archive', key: 'sidebar.backups' },
+    { view: 'cache', icon: 'download', key: 'sidebar.cache' },
+    { view: 'history', icon: 'clock', key: 'sidebar.history' },
+    { view: 'diagnostics', icon: 'test', key: 'sidebar.diagnostics' },
+  ];
+  const isActive = (v: View) => ui.view === v || (v === 'recipes' && ui.view === 'recipe');
   const ring = $derived(2 * Math.PI * 6.5);
 </script>
+
+{#snippet navList(items: NavItem[])}
+  <ul class="nav" role="list">
+    {#each items as it (it.view)}
+      <li>
+        <button type="button" class="item" class:active={isActive(it.view)} onclick={() => (ui.view = it.view)}>
+          <span class="ico"><Icon name={it.icon} size={16} /></span>
+          <span class="truncate">{t(it.key)}</span>
+        </button>
+      </li>
+    {/each}
+  </ul>
+{/snippet}
 
 <nav class="sidebar" aria-label={t('sidebar.label')}>
   <div class="top" data-tauri-drag-region>
@@ -25,7 +54,7 @@
   </div>
 
   <div class="scroll">
-    <ul class="list" role="list">
+    <ul class="nav" role="list">
       <li>
         <button type="button" class="item" class:active={ui.view === 'home'} onclick={() => (ui.view = 'home')}>
           <span class="ico"><Icon name="home" size={16} /></span>
@@ -53,7 +82,7 @@
     </ul>
 
     <h2 class="section">{t('sidebar.catalog')}</h2>
-    <ul class="list" role="list">
+    <ul class="nav" role="list">
       <li>
         <button
           type="button"
@@ -82,8 +111,14 @@
       {/each}
     </ul>
 
+    <h2 class="section">{t('sidebar.myPc')}</h2>
+    {@render navList(MY_PC)}
+
+    <h2 class="section">{t('sidebar.automate')}</h2>
+    {@render navList(AUTOMATE)}
+
     <h2 class="section">{t('sidebar.profiles')}</h2>
-    <ul class="list" role="list">
+    <ul class="nav" role="list">
       {#each profiles.list as p (p.id)}
         <li>
           <button
@@ -108,6 +143,9 @@
         </button>
       </li>
     </ul>
+
+    <h2 class="section">{t('sidebar.tools')}</h2>
+    {@render navList(TOOLS)}
   </div>
 
   <div class="bottom">
@@ -170,14 +208,14 @@
     font-weight: 600;
     color: var(--text-3);
   }
-  .list {
+  .nav {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     gap: 1px;
   }
-  .list li {
+  .nav li {
     min-width: 0;
   }
   .item {
