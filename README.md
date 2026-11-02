@@ -12,9 +12,9 @@ App de la familia Astra, hecha por **JoseGR**, para dejar a punto un Windows rec
 | **Instalar en lote** | Selección múltiple, una app cada vez, sin parar si una falla; los instaladores que abren ventanas van al final. |
 | **Perfiles** | Guardar, editar, cargar, exportar e importar (`.jgr`). Un perfil se convierte en receta con un clic. |
 | **Progreso y errores** | Progreso por paso y total, cada error explicado en palabras con su código, y un registro por instalación. |
-| **Limpiar Windows** | Limpieza recomendada con un clic que revisas antes: 107 apps preinstaladas de la Store (publicidad, juegos patrocinados, extras de Microsoft), programas de prueba y del fabricante (McAfee, Norton, WildTangent, ExpressVPN…), anuncios e IA de Windows 11. Los drivers nunca se marcan. |
+| **Limpiar Windows** | Limpieza recomendada con un clic que revisas antes: 107 apps preinstaladas de la Store (publicidad, juegos patrocinados, extras de Microsoft), programas de prueba y del fabricante (McAfee, Norton, WildTangent, ExpressVPN…), **OneDrive del todo** (sin borrar tu carpeta con archivos), tareas de telemetría, anuncios e IA de Windows 11. Los drivers nunca se marcan. |
 | **Antivirus** | Ves qué antivirus tienes y si está activo, quitas los de prueba con su desinstalador y tienes a mano la herramienta oficial de cada marca. Microsoft Defender no se puede desinstalar (lo explica) y vuelve solo. |
-| **Ajustes de Windows** | 51 ajustes documentados (Explorador, aspecto, privacidad, anuncios, IA de Windows, gaming, rendimiento, sistema) que siempre se pueden deshacer. Punto de restauración antes de los que tocan todo el equipo. |
+| **Ajustes de Windows** | 54 ajustes documentados (Explorador, aspecto, privacidad, anuncios, IA de Windows, gaming, rendimiento, sistema) que siempre se pueden deshacer, incluidas las tareas de telemetría programadas. Punto de restauración antes de los que tocan todo el equipo. |
 | **Recetas** | Apps, ajustes, scripts, reinicios y restaurar copias, en el orden que quieras. Tras un reinicio, JG Reboots se abre solo y sigue. |
 | **Scripts** | Tus comandos de PowerShell o CMD, con o sin administrador y con tiempo límite. |
 | **Copias de seguridad** | La configuración de 14 apps (VS Code con sus extensiones, Terminal, OBS, Git…), tus perfiles, recetas y scripts en un `.jgrbackup`. Nunca copia contraseñas ni claves. |

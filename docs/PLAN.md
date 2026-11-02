@@ -34,7 +34,8 @@
 - [x] 107 apps de la Store con categoría, recomendadas u opcionales, también para cuentas nuevas.
 - [x] Programas de escritorio: lista, basura marcada (`bloat.json`), desinstalar con su propio desinstalador.
 - [x] Antivirus: estado (Seguridad de Windows y Defender), desinstalar pruebas, herramientas oficiales.
-- [x] 27 ajustes nuevos: anuncios y sugerencias, IA de Windows (Recall, Click to Do, Paint, Bloc de notas), telemetría.
+- [x] 30 ajustes nuevos: anuncios y sugerencias, IA de Windows (Recall, Click to Do, Paint, Bloc de notas), tareas de telemetría programadas (CEIP, Appraiser, feedback), lista de idiomas, P2P de actualizaciones.
+- [x] OneDrive se quita del todo (proceso, desinstalador oficial, entrada del Explorador, tareas, arranque, caché), respetando la carpeta del usuario si tiene archivos.
 - [x] Recetas que desinstalan programas basura si están.
 - [ ] Probar en un portátil nuevo de HP, Dell, Lenovo y Acer (los nombres de su software vienen de fuentes públicas).
 

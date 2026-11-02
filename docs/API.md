@@ -81,7 +81,7 @@ Todo lo que hace la cola es un `Step`:
 | `cleanupInfo()` | `{ programs, security, bloat }` | Programas de escritorio (de las tres claves `Uninstall`, sin componentes del sistema ni actualizaciones) con `bloat`, `antivirus` y `hardware` marcados; antivirus de Seguridad de Windows y estado de Defender; la lista `bloat.json`. Tarda unos segundos. |
 | `getBloat()` | `bloat.json` | Para el selector de las recetas. |
 
-Las apps de la Store salen de `getTweaks()` (`appx`, con `category`, `recommended`, `optIn` y `note`). Para limpiar, la UI aplica los ajustes con `applyTweaks` (un solo aviso de administrador) y lanza el resto como pasos.
+Las apps de la Store salen de `getTweaks()` (`appx`, con `category`, `recommended`, `optIn` y `note`). Un `Tweak` puede llevar `tasks` (tareas programadas de telemetría que apaga; reversibles). Para limpiar, la UI aplica los ajustes con `applyTweaks` (un solo aviso de administrador) y lanza el resto como pasos.
 
 ## Copias de seguridad
 
