@@ -564,7 +564,12 @@ pub async fn get_tweaks(state: State<'_, AppState>) -> CmdResult<TweaksInfo> {
         };
         TweaksInfo {
             groups: tw.groups.clone(),
-            tweaks: tw.tweaks.iter().map(|t| TweakInfo { on: tweaks::is_on(t, &WinRegistry), admin: t.admin(), tweak: t.clone() }).collect(),
+            tweaks: tw
+                .tweaks
+                .iter()
+                .filter(|t| tweaks::available(t, &WinRegistry))
+                .map(|t| TweakInfo { on: tweaks::is_on(t, &WinRegistry), admin: t.admin(), tweak: t.clone() })
+                .collect(),
             appx: tw.appx.iter().map(|a| AppxInfo { installed: installed.contains(&a.name), app: a.clone() }).collect(),
             win11: windows_build() >= 22000,
         }
@@ -714,7 +719,7 @@ pub fn open_system_page(page: String) -> CmdResult<()> {
         return std::process::Command::new("explorer.exe").arg(format!("ms-windows-store://pdp/?productid={id}")).spawn().map(|_| ()).map_err(other);
     }
     let (program, arg) = match page.as_str() {
-        "security" => ("explorer.exe", "windowsdefender://threatsettings"),
+        "security" => ("explorer.exe", "ms-settings:windowsdefender"),
         "apps" => ("explorer.exe", "ms-settings:appsfeatures"),
         "deviceManager" => ("mmc.exe", "devmgmt.msc"),
         "windowsUpdate" => ("explorer.exe", "ms-settings:windowsupdate-optionalupdates"),

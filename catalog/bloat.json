@@ -1,11 +1,613 @@
 {
   "format": "jgr-bloat",
   "version": 1,
+  "protect": [
+    "driver",
+    "\\b(BIOS|UEFI|firmware)\\b",
+    "^(Realtek|Intel|AMD|NVIDIA|Qualcomm|MediaTek|Synaptics|ELAN|Alps|Conexant|Cirrus|Dolby|DTS|Waves|Nahimic|Killer|Thunderbolt|Goodix|Validity)",
+    "^HP (Hotkey Support|System Event Utility|Audio Switch|Sure (Start|Run|Recover|Admin)|Notifications|Smart Health|Power Manager|Programmable Key|Display Control|Quick Drop)",
+    "^Dell (Power Manager|Peripheral Manager|Display Manager|Optimizer Service|Precision Optimizer|Pen|Touchpad)",
+    "^Lenovo (Hotkeys|Power Management|Pen Settings|Smart Appearance|Utility|System Interface Foundation|Intelligent Thermal)",
+    "^(ASUS (System Control Interface|Precision Touchpad|Smart Gesture|Keyboard Hotkeys|Battery Health)|ATK Package)",
+    "^Acer (Quick Access|Purified Voice|TrueHarmony|Light|PredatorSense|NitroSense)",
+    "^(MSI (SDK|Foundation Service|Afterburner)|SteelSeries Engine|Nahimic)"
+  ],
   "antivirus": [
-    { "vendor": "McAfee", "namePatterns": ["^McAfee"], "removalTool": "McAfee Consumer Product Removal (MCPR)", "removalToolUrl": "https://www.mcafee.com/support/s/article/000001616" }
+    {
+      "vendor": "McAfee",
+      "namePatterns": [
+        "^McAfee (LiveSafe|Total Protection|Internet Security|AntiVirus|Safe Connect|Security Scan Plus|Personal Security|\\+)",
+        "^McAfee$",
+        "^McAfee®"
+      ],
+      "removalTool": "MCPR",
+      "removalToolUrl": "https://www.mcafee.com/support/s/article/000001616?language=en_US",
+      "note": {
+        "es": "Desinstala primero desde Configuración > Aplicaciones. Si falla o deja restos, usa MCPR y reinicia. McAfee WebAdvisor es un producto aparte.",
+        "en": "Uninstall from Settings > Apps first. If it fails or leaves remnants, run MCPR and reboot. McAfee WebAdvisor is a separate entry."
+      }
+    },
+    {
+      "vendor": "Norton",
+      "namePatterns": [
+        "^Norton (360|Security|Internet Security|AntiVirus|Utilities|Secure VPN|Password Manager|Family|Power Eraser)",
+        "^Norton Security (Ultra|Scan)"
+      ],
+      "removalTool": "Norton Remover",
+      "removalToolUrl": "https://support.norton.com/sp/en/us/home/current/solutions/v60392881",
+      "note": {
+        "es": "Desinstalar Norton no cancela la suscripción. Primero Configuración > Aplicaciones; si falla, Norton 360 Remover > 'Quitar' (Remove) y reiniciar.",
+        "en": "Uninstalling does not cancel the subscription. Try Settings > Apps first; if it fails, Norton 360 Remover > 'Remove' and reboot."
+      }
+    },
+    {
+      "vendor": "Avast",
+      "namePatterns": [
+        "^Avast (Free Antivirus|Premium Security|Premier|Internet Security|Pro Antivirus|One|Ultimate)",
+        "^Avast Antivirus"
+      ],
+      "removalTool": "Avast Clear",
+      "removalToolUrl": "https://www.avast.com/uninstall-utility",
+      "note": {
+        "es": "Avast recomienda Configuración > Aplicaciones primero. Avast Clear reinicia en Modo seguro. 'Avast Secure Browser' es otra entrada.",
+        "en": "Avast recommends Settings > Apps first. Avast Clear reboots into Safe Mode. 'Avast Secure Browser' is a separate entry."
+      }
+    },
+    {
+      "vendor": "AVG",
+      "namePatterns": [
+        "^AVG (AntiVirus|Internet Security|Ultimate|Protection|TuneUp)",
+        "^AVG$"
+      ],
+      "removalTool": "AVG Clear",
+      "removalToolUrl": "https://www.avg.com/en-us/avg-remover",
+      "note": {
+        "es": "AVG dice: 'úsalo solo si la desinstalación normal o la reparación fallan repetidamente'.",
+        "en": "AVG: 'Only use this if your AVG uninstall or repair has failed repeatedly.'"
+      }
+    },
+    {
+      "vendor": "Avira",
+      "namePatterns": [
+        "^Avira( Security| Antivirus| Free Antivirus| Prime| Internet Security| Phantom VPN| Safe Shopping| Software Updater| System Speedup)?$",
+        "^Avira "
+      ],
+      "removalTool": "Avira",
+      "removalToolUrl": "https://support.avira.com/hc/en-us/articles/360003162153-Uninstallation-of-Avira-for-Windows",
+      "note": {
+        "es": "Avira no publica herramienta de eliminación: Configuración > Aplicaciones. En versiones antiguas, quita cada producto Avira por separado y la entrada principal 'Avira' al final.",
+        "en": "Avira publishes no removal tool: use Settings > Apps. On older versions remove each Avira product separately and the main 'Avira' entry last."
+      }
+    },
+    {
+      "vendor": "ESET",
+      "namePatterns": [
+        "^ESET (NOD32 Antivirus|Internet Security|Smart Security( Premium)?|Security|HOME Security( Essential| Premium| Ultimate)?|Small Business Security|Endpoint (Antivirus|Security))"
+      ],
+      "removalTool": "ESET Uninstaller",
+      "removalToolUrl": "https://support.eset.com/en/kb2289",
+      "note": {
+        "es": "Primero Configuración > Aplicaciones. ESET Uninstaller solo funciona en Modo seguro y puede resetear la configuración de red (ESET recomienda hacer copia con netsh antes).",
+        "en": "Settings > Apps first. ESET Uninstaller only runs in Safe Mode and may reset network adapter settings (ESET suggests a netsh backup first)."
+      }
+    },
+    {
+      "vendor": "Kaspersky",
+      "namePatterns": [
+        "^Kaspersky( Standard| Plus| Premium| Free| Anti-Virus| Internet Security| Total Security| Security Cloud| Small Office Security| VPN| Password Manager| Safe Kids)?"
+      ],
+      "removalTool": "kavremover",
+      "removalToolUrl": "https://support.kaspersky.com/common/uninstall/1464",
+      "note": {
+        "es": "Kaspersky pide no usar kavremover salvo que lo recomiende soporte; borra licencia y ajustes (guarda el código de activación). Primero Configuración > Aplicaciones.",
+        "en": "Kaspersky asks not to use kavremover unless support recommends it; it wipes licence info and settings (save your activation code). Settings > Apps first."
+      }
+    },
+    {
+      "vendor": "Bitdefender",
+      "namePatterns": [
+        "^Bitdefender (Total Security|Internet Security|Antivirus (Plus|Free)|Premium Security|Ultimate Security|Agent|VPN|Endpoint Security Tools)",
+        "^Bitdefender$"
+      ],
+      "removalTool": "Bitdefender Uninstall Tool",
+      "removalToolUrl": "https://www.bitdefender.com/consumer/support/answer/2791/",
+      "note": {
+        "es": "Primero Configuración > Aplicaciones, reiniciar y después quitar también 'Bitdefender Agent'. Si da errores, Bitdefender Uninstall Tool (en Modo seguro si hace falta).",
+        "en": "Settings > Apps first, reboot, then also remove 'Bitdefender Agent'. If errors, Bitdefender Uninstall Tool (Safe Mode if needed)."
+      }
+    },
+    {
+      "vendor": "Trend Micro",
+      "namePatterns": [
+        "^Trend Micro (Maximum Security|Internet Security|Antivirus\\+|Premium Security|Security|Titanium)",
+        "^Trend Micro$"
+      ],
+      "removalTool": "Trend Micro Diagnostic Toolkit",
+      "removalToolUrl": "https://helpcenter.trendmicro.com/en-us/article/TMKA-09961",
+      "note": {
+        "es": "Trend Micro recomienda su Diagnostic Toolkit (se instala con el producto). Si no aparece, la 'Remnant File Remover Tool' (TMKA-11879). Guarda tu número de serie antes.",
+        "en": "Trend Micro recommends its Diagnostic Toolkit (installed with the product). If missing, the Remnant File Remover Tool (TMKA-11879). Save your serial number first."
+      }
+    },
+    {
+      "vendor": "Panda",
+      "namePatterns": [
+        "^Panda (Dome|Free Antivirus|Antivirus|Internet Security|Global Protection|Gold Protection|Protection|Devices Agent|Safe Web|VPN)"
+      ],
+      "removalTool": "Panda Generic Uninstaller",
+      "removalToolUrl": "https://www.pandasecurity.com/en/support/card?id=82011",
+      "note": {
+        "es": "Primero Configuración > Aplicaciones. Si no se completa, Panda Generic Uninstaller (reinicia al terminar).",
+        "en": "Settings > Apps first. If it doesn't complete, Panda Generic Uninstaller (reboots at the end)."
+      }
+    },
+    {
+      "vendor": "Malwarebytes",
+      "namePatterns": [
+        "^Malwarebytes( version [0-9.]+)?$",
+        "^Malwarebytes Anti-Malware",
+        "^Malwarebytes Browser Guard"
+      ],
+      "removalTool": "Malwarebytes Support Tool",
+      "removalToolUrl": "https://help.malwarebytes.com/hc/en-us/articles/31589401118747-Malwarebytes-Support-Tool-FAQs",
+      "note": {
+        "es": "Malwarebytes Free no es un antivirus residente salvo en prueba Premium. Configuración > Aplicaciones primero; Support Tool solo si falla.",
+        "en": "Malwarebytes Free isn't a real-time AV unless on a Premium trial. Settings > Apps first; Support Tool only if that fails."
+      }
+    }
   ],
   "programs": [
-    { "id": "wildtangent", "label": { "es": "WildTangent Games", "en": "WildTangent Games" }, "namePattern": "WildTangent", "category": "games", "recommended": true },
-    { "id": "mcafee", "label": { "es": "McAfee", "en": "McAfee" }, "namePattern": "^McAfee", "category": "antivirus", "recommended": true }
+    {
+      "id": "mcafee-webadvisor",
+      "label": {
+        "es": "McAfee WebAdvisor",
+        "en": "McAfee WebAdvisor"
+      },
+      "namePattern": "^(McAfee WebAdvisor|WebAdvisor by McAfee)$",
+      "publisherPattern": "^McAfee",
+      "category": "promo",
+      "recommended": true,
+      "note": {
+        "es": "Extensión/servicio de McAfee que viene con muchos PCs y descargas. No es un antivirus.",
+        "en": "McAfee browser add-on/service bundled with many PCs and downloads. Not an antivirus."
+      }
+    },
+    {
+      "id": "mcafee-security-scan",
+      "label": {
+        "es": "McAfee Security Scan Plus",
+        "en": "McAfee Security Scan Plus"
+      },
+      "namePattern": "^McAfee Security Scan( Plus)?$",
+      "publisherPattern": "^McAfee",
+      "category": "promo",
+      "recommended": true,
+      "note": {
+        "es": "Escáner de diagnóstico que anuncia la suscripción de McAfee.",
+        "en": "Diagnostic scanner that advertises a McAfee subscription."
+      }
+    },
+    {
+      "id": "mcafee-suite",
+      "label": {
+        "es": "McAfee (prueba)",
+        "en": "McAfee (trial)"
+      },
+      "namePattern": "^McAfee (LiveSafe|Total Protection|Internet Security|AntiVirus|Safe Connect|Personal Security|\\+)",
+      "publisherPattern": "^McAfee",
+      "category": "antivirus",
+      "recommended": true,
+      "note": {
+        "es": "Prueba preinstalada. Al quitarla, Microsoft Defender se activa solo. Si falla: MCPR.",
+        "en": "Preinstalled trial. Removing it lets Microsoft Defender switch back on automatically. If it fails: MCPR."
+      }
+    },
+    {
+      "id": "norton-trial",
+      "label": {
+        "es": "Norton (prueba)",
+        "en": "Norton (trial)"
+      },
+      "namePattern": "^Norton (360|Security( Ultra| Scan)?|Internet Security|AntiVirus)",
+      "publisherPattern": "^(NortonLifeLock|Norton|Symantec|Gen Digital)",
+      "category": "antivirus",
+      "recommended": true,
+      "note": {
+        "es": "Prueba preinstalada (p. ej. Norton Security Ultra). Al quitarla, Defender vuelve solo. Si falla: Norton 360 Remover.",
+        "en": "Preinstalled trial (e.g. Norton Security Ultra). Removing it lets Defender come back. If it fails: Norton 360 Remover."
+      }
+    },
+    {
+      "id": "wildtangent",
+      "label": {
+        "es": "WildTangent Games",
+        "en": "WildTangent Games"
+      },
+      "namePattern": "wildtangent|^(HP|Dell|Acer|Lenovo|Alienware) Games$|Games App touchpoint",
+      "publisherPattern": "(WildTangent|gamigo)",
+      "category": "games",
+      "recommended": true,
+      "note": {
+        "es": "Tienda de juegos con anuncios que viene en PCs HP/Dell/Acer/Lenovo.",
+        "en": "Ad-supported games store preinstalled on HP/Dell/Acer/Lenovo PCs."
+      }
+    },
+    {
+      "id": "expressvpn-trial",
+      "label": {
+        "es": "ExpressVPN (prueba)",
+        "en": "ExpressVPN (trial)"
+      },
+      "namePattern": "^ExpressVPN$",
+      "publisherPattern": "^Express ?VPN",
+      "category": "trial",
+      "recommended": true,
+      "note": {
+        "es": "VPN de pago preinstalado como prueba. Si lo pagas, déjalo.",
+        "en": "Paid VPN preinstalled as a trial. Keep it if you pay for it."
+      }
+    },
+    {
+      "id": "dropbox-promo",
+      "label": {
+        "es": "Dropbox (promoción)",
+        "en": "Dropbox (promotion)"
+      },
+      "namePattern": "^Dropbox (\\d+ ?GB|Promotion|OEM)",
+      "publisherPattern": "^Dropbox",
+      "category": "promo",
+      "recommended": true,
+      "note": {
+        "es": "Acceso directo/oferta de espacio de Dropbox, no el cliente real. No coincide con 'Dropbox' a secas.",
+        "en": "Dropbox storage offer/shortcut, not the real client. Does not match plain 'Dropbox'."
+      }
+    },
+    {
+      "id": "booking-com",
+      "label": {
+        "es": "Booking.com",
+        "en": "Booking.com"
+      },
+      "namePattern": "^Booking\\.com",
+      "publisherPattern": "Booking\\.com",
+      "category": "promo",
+      "recommended": true,
+      "note": {
+        "es": "Acceso directo publicitario preinstalado.",
+        "en": "Preinstalled advertising shortcut."
+      }
+    },
+    {
+      "id": "m365-preinstalled",
+      "label": {
+        "es": "Microsoft 365 preinstalado",
+        "en": "Preinstalled Microsoft 365"
+      },
+      "namePattern": "^Microsoft 365 - [a-z]{2}-[a-z]{2}$|^Microsoft OneNote - [a-z]{2}-[a-z]{2}$|^Microsoft Office (Home|Hogar)",
+      "publisherPattern": "^Microsoft Corporation$",
+      "category": "trial",
+      "note": {
+        "es": "Office preinstalado (Click-to-Run). Si no tienes licencia es una prueba; si compraste Office con el PC o tienes Microsoft 365, NO lo quites.",
+        "en": "Preinstalled Office (Click-to-Run). Without a licence it's a trial; if Office came with the PC or you have Microsoft 365, do NOT remove it."
+      }
+    },
+    {
+      "id": "hp-wolf-security",
+      "label": {
+        "es": "HP Wolf Security",
+        "en": "HP Wolf Security"
+      },
+      "namePattern": "^HP Wolf Security( - Console)?$|^HP Security Update Service$|^HP Sure (Click|Sense)",
+      "publisherPattern": "^(HP|HP Inc\\.|Bromium)",
+      "category": "oem",
+      "note": {
+        "es": "Capa de aislamiento de HP (Sure Click/Sure Sense). Útil para algunos, pesada para otros. Orden: HP Wolf Security → HP Wolf Security - Console → HP Security Update Service.",
+        "en": "HP isolation layer (Sure Click/Sure Sense). Useful to some, heavy for others. Order: HP Wolf Security → HP Wolf Security - Console → HP Security Update Service."
+      }
+    },
+    {
+      "id": "hp-support-assistant",
+      "label": {
+        "es": "HP Support Assistant",
+        "en": "HP Support Assistant"
+      },
+      "namePattern": "^HP Support Assistant$",
+      "publisherPattern": "^(HP|HP Inc\\.)",
+      "category": "oem",
+      "note": {
+        "es": "Actualiza drivers/BIOS de HP y diagnóstico. Útil si no actualizas a mano.",
+        "en": "Updates HP drivers/BIOS and runs diagnostics. Useful if you don't update manually."
+      }
+    },
+    {
+      "id": "hp-jumpstart",
+      "label": {
+        "es": "HP JumpStart",
+        "en": "HP JumpStart"
+      },
+      "namePattern": "^HP JumpStart",
+      "publisherPattern": "^(HP|HP Inc\\.)",
+      "category": "oem",
+      "recommended": true,
+      "note": {
+        "es": "Asistente de bienvenida y promociones de HP.",
+        "en": "HP welcome/promotions launcher."
+      }
+    },
+    {
+      "id": "hp-documentation",
+      "label": {
+        "es": "HP Documentation",
+        "en": "HP Documentation"
+      },
+      "namePattern": "^HP Documentation$",
+      "publisherPattern": "^(HP|HP Inc\\.|Hewlett)",
+      "category": "oem",
+      "recommended": true,
+      "note": {
+        "es": "Manuales locales; están también en la web de HP.",
+        "en": "Local manuals; also on HP's website."
+      }
+    },
+    {
+      "id": "hp-connection-optimizer",
+      "label": {
+        "es": "HP Connection Optimizer",
+        "en": "HP Connection Optimizer"
+      },
+      "namePattern": "^HP Connection Optimizer$",
+      "publisherPattern": "^(HP|HP Inc\\.)",
+      "category": "oem",
+      "note": {
+        "es": "Ajusta Wi-Fi en algunos portátiles HP. Dejar si no hay problemas.",
+        "en": "Wi-Fi tuning on some HP laptops. Leave it unless it causes issues."
+      }
+    },
+    {
+      "id": "hp-registration",
+      "label": {
+        "es": "HP Registration Service / HP Customer Experience",
+        "en": "HP Registration Service / HP Customer Experience"
+      },
+      "namePattern": "^HP (Registration Service|Customer Experience Enhancements)$",
+      "publisherPattern": "^(HP|HP Inc\\.)",
+      "category": "oem",
+      "recommended": true,
+      "note": {
+        "es": "Registro/telemetría de marketing de HP.",
+        "en": "HP registration/marketing telemetry."
+      }
+    },
+    {
+      "id": "dell-supportassist",
+      "label": {
+        "es": "Dell SupportAssist",
+        "en": "Dell SupportAssist"
+      },
+      "namePattern": "^(Dell )?SupportAssist( Recovery Assistant| Remediation| OS Recovery Plugin.*)?$",
+      "publisherPattern": "^Dell",
+      "category": "oem",
+      "note": {
+        "es": "Diagnóstico y actualizaciones de Dell. Útil si no actualizas a mano; también hay Dell Command | Update.",
+        "en": "Dell diagnostics and updates. Useful if you don't update manually; Dell Command | Update is the lighter alternative."
+      }
+    },
+    {
+      "id": "dell-digital-delivery",
+      "label": {
+        "es": "Dell Digital Delivery",
+        "en": "Dell Digital Delivery"
+      },
+      "namePattern": "^Dell Digital Delivery( Services)?$",
+      "publisherPattern": "^Dell",
+      "category": "oem",
+      "note": {
+        "es": "Entrega el software comprado con el PC (p. ej. Office). Quítalo solo después de haberlo recibido.",
+        "en": "Delivers software bought with the PC (e.g. Office). Remove only after it's been delivered."
+      }
+    },
+    {
+      "id": "dell-customer-connect",
+      "label": {
+        "es": "Dell Customer Connect",
+        "en": "Dell Customer Connect"
+      },
+      "namePattern": "^Dell Customer Connect$",
+      "publisherPattern": "^Dell",
+      "category": "oem",
+      "recommended": true,
+      "note": {
+        "es": "Encuestas y comunicaciones de marketing de Dell.",
+        "en": "Dell surveys and marketing messages."
+      }
+    },
+    {
+      "id": "dell-update",
+      "label": {
+        "es": "Dell Update / Dell Command | Update",
+        "en": "Dell Update / Dell Command | Update"
+      },
+      "namePattern": "^Dell (Command \\| )?Update( for Windows Universal| Application)?$",
+      "publisherPattern": "^Dell",
+      "category": "oem",
+      "note": {
+        "es": "Instala drivers y BIOS de Dell. No se recomienda quitarlo salvo que actualices por otra vía.",
+        "en": "Installs Dell drivers and BIOS. Don't remove unless you update another way."
+      }
+    },
+    {
+      "id": "lenovo-vantage",
+      "label": {
+        "es": "Lenovo Vantage",
+        "en": "Lenovo Vantage"
+      },
+      "namePattern": "^Lenovo Vantage( Service)?$|^Lenovo Commercial Vantage$",
+      "publisherPattern": "^Lenovo",
+      "category": "oem",
+      "note": {
+        "es": "Actualizaciones, garantía y ajustes (umbral de carga de batería, modos de rendimiento). Mejor dejarlo en portátiles.",
+        "en": "Updates, warranty and settings (battery charge threshold, performance modes). Better kept on laptops."
+      }
+    },
+    {
+      "id": "lenovo-welcome",
+      "label": {
+        "es": "Lenovo Welcome",
+        "en": "Lenovo Welcome"
+      },
+      "namePattern": "^Lenovo Welcome$",
+      "publisherPattern": "^Lenovo",
+      "category": "oem",
+      "recommended": true,
+      "note": {
+        "es": "Pantalla de bienvenida/promociones de Lenovo.",
+        "en": "Lenovo welcome/promotions screen."
+      }
+    },
+    {
+      "id": "lenovo-now",
+      "label": {
+        "es": "Lenovo Now",
+        "en": "Lenovo Now"
+      },
+      "namePattern": "^Lenovo Now$",
+      "publisherPattern": "^Lenovo",
+      "category": "oem",
+      "recommended": true,
+      "note": {
+        "es": "Tienda/notificaciones de Lenovo.",
+        "en": "Lenovo app store/notifications."
+      }
+    },
+    {
+      "id": "acer-jumpstart",
+      "label": {
+        "es": "Acer Jumpstart",
+        "en": "Acer Jumpstart"
+      },
+      "namePattern": "^Acer Jumpstart",
+      "publisherPattern": "^Acer",
+      "category": "oem",
+      "recommended": true,
+      "note": {
+        "es": "Asistente de bienvenida de Acer.",
+        "en": "Acer welcome assistant."
+      }
+    },
+    {
+      "id": "acer-collection",
+      "label": {
+        "es": "Acer Collection",
+        "en": "Acer Collection"
+      },
+      "namePattern": "^Acer Collection( S)?$|^App Explorer$",
+      "publisherPattern": "^(Acer|Acer Incorporated)",
+      "category": "promo",
+      "recommended": true,
+      "note": {
+        "es": "Escaparate de apps patrocinadas.",
+        "en": "Sponsored app showcase."
+      }
+    },
+    {
+      "id": "acer-registration",
+      "label": {
+        "es": "Acer Registration",
+        "en": "Acer Registration"
+      },
+      "namePattern": "^Acer (Product )?Registration$",
+      "publisherPattern": "^Acer",
+      "category": "oem",
+      "recommended": true,
+      "note": {
+        "es": "Registro del producto / marketing.",
+        "en": "Product registration / marketing."
+      }
+    },
+    {
+      "id": "acer-care-center",
+      "label": {
+        "es": "Acer Care Center",
+        "en": "Acer Care Center"
+      },
+      "namePattern": "^(Acer )?Care Center( Service)?$",
+      "publisherPattern": "^Acer",
+      "category": "oem",
+      "note": {
+        "es": "Actualizaciones, diagnóstico y recuperación de Acer.",
+        "en": "Acer updates, diagnostics and recovery."
+      }
+    },
+    {
+      "id": "myasus",
+      "label": {
+        "es": "MyASUS",
+        "en": "MyASUS"
+      },
+      "namePattern": "^MyASUS|^ASUS System Control Interface$",
+      "publisherPattern": "^ASUS",
+      "category": "oem",
+      "note": {
+        "es": "Ajustes del portátil (carga de batería, ventilador, teclas). No quitar 'ASUS System Control Interface' (driver). Recomendado dejarlo.",
+        "en": "Laptop settings (battery charge, fan, keys). Don't remove 'ASUS System Control Interface' (driver). Recommended to keep."
+      }
+    },
+    {
+      "id": "armoury-crate",
+      "label": {
+        "es": "Armoury Crate",
+        "en": "Armoury Crate"
+      },
+      "namePattern": "^(ARMOURY CRATE|Armoury Crate)( Service| Lite Service| SE Service)?$|^ROG Live Service$|^AURA lighting effect add-on",
+      "publisherPattern": "^(ASUS|ASUSTeK)",
+      "category": "oem",
+      "note": {
+        "es": "Controla ventiladores, RGB y perfiles de rendimiento. Para quitarlo bien, ASUS pide usar 'Armoury Crate Uninstall Tool'.",
+        "en": "Controls fans, RGB and performance profiles. To remove it cleanly ASUS says to use the 'Armoury Crate Uninstall Tool'."
+      }
+    },
+    {
+      "id": "msi-center",
+      "label": {
+        "es": "MSI Center",
+        "en": "MSI Center"
+      },
+      "namePattern": "^MSI Center( Pro)?$|^MSI Dragon Center$",
+      "publisherPattern": "^(MSI|Micro-Star)",
+      "category": "oem",
+      "note": {
+        "es": "Controla ventiladores, modos de rendimiento y batería en portátiles MSI.",
+        "en": "Controls fans, performance modes and battery on MSI laptops."
+      }
+    },
+    {
+      "id": "msi-app-player",
+      "label": {
+        "es": "MSI App Player (BlueStacks)",
+        "en": "MSI App Player (BlueStacks)"
+      },
+      "namePattern": "^MSI App Player",
+      "publisherPattern": "(BlueStack|MSI|Micro-Star)",
+      "category": "promo",
+      "recommended": true,
+      "note": {
+        "es": "Emulador Android BlueStacks con marca MSI.",
+        "en": "MSI-branded BlueStacks Android emulator."
+      }
+    },
+    {
+      "id": "onedrive",
+      "label": {
+        "es": "Microsoft OneDrive",
+        "en": "Microsoft OneDrive"
+      },
+      "namePattern": "^Microsoft OneDrive$",
+      "publisherPattern": "^Microsoft",
+      "category": "microsoft",
+      "note": {
+        "es": "Sincroniza Escritorio, Documentos e Imágenes con la nube. Si lo usas, déjalo; si lo quitas, tus archivos de la nube siguen en onedrive.com.",
+        "en": "Syncs Desktop, Documents and Pictures to the cloud. Keep it if you use it; if you remove it, your cloud files stay on onedrive.com."
+      }
+    }
   ]
 }

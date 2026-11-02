@@ -57,6 +57,13 @@ pub struct Tweak {
     /// Lowest Windows build where it works (22000 = Windows 11).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_build: Option<u32>,
+    /// Highest Windows build where it still does something (older Copilot, say).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_build: Option<u32>,
+    /// A key (HKLM) that must already exist: services that may not be on this PC. Writing
+    /// to a missing service would only leave a junk key behind.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requires_key: Option<String>,
     /// Part of the one-click "recommended cleanup" (ads, AI, telemetry extras).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub recommended: bool,
@@ -104,6 +111,11 @@ pub struct AppxApp {
 
 fn default_appx_category() -> String {
     "microsoft".into()
+}
+
+/// Whether the tweak means anything on this PC (its required key is there).
+pub fn available(tw: &Tweak, reg: &dyn Registry) -> bool {
+    tw.requires_key.as_deref().is_none_or(|k| reg.key_exists(Hive::LocalMachine, k))
 }
 
 /// Values that only an administrator can write: HKLM, and policies even under HKCU
@@ -202,6 +214,9 @@ pub fn is_on(t: &Tweak, reg: &dyn Registry) -> bool {
 /// in `state` (only the first time, so repeated applies keep the original).
 pub fn plan(t: &Tweak, enable: bool, reg: &dyn Registry, state: &mut TweakState) -> Vec<Op> {
     let mut ops = Vec::new();
+    if !available(t, reg) {
+        return ops;
+    }
     for v in &t.values {
         let k = slot(v);
         if enable {
@@ -263,11 +278,91 @@ mod tests {
     const EXT: &str = r#"{"id":"ext","group":"explorer","name":{"es":"a","en":"a"},"description":{"es":"a","en":"a"},"restart":"explorer",
         "values":[{"hive":"HKCU","key":"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced","name":"HideFileExt","on":0,"default":1}]}"#;
 
+    /// Store packages Windows needs: removing them breaks the Store, winget, games or the shell.
+    const NEVER: &[&str] = &[
+        "Microsoft.WindowsStore",
+        "Microsoft.DesktopAppInstaller",
+        "Microsoft.StorePurchaseApp",
+        "Microsoft.Services.Store.Engagement",
+        "Microsoft.Xbox.TCUI",
+        "Microsoft.XboxIdentityProvider",
+        "Microsoft.XboxSpeechToTextOverlay",
+        "Microsoft.GamingServices",
+        "Microsoft.Windows.Photos",
+        "Microsoft.WindowsCalculator",
+        "Microsoft.WindowsNotepad",
+        "Microsoft.WindowsTerminal",
+        "Microsoft.ScreenSketch",
+        "Microsoft.Paint",
+        "Microsoft.WindowsCamera",
+        "Microsoft.MicrosoftEdge.Stable",
+        "Microsoft.MicrosoftEdge",
+        "Microsoft.SecHealthUI",
+        "Microsoft.WidgetsPlatformRuntime",
+        "Microsoft.Advertising.Xaml",
+        "Microsoft.HEVCVideoExtension",
+        "Microsoft.HEIFImageExtension",
+        "Microsoft.VP9VideoExtensions",
+        "Microsoft.WebMediaExtensions",
+        "Microsoft.WebpImageExtension",
+        "Microsoft.RawImageExtension",
+        "Microsoft.AV1VideoExtension",
+        "Microsoft.AAD.BrokerPlugin",
+        "Microsoft.AccountsControl",
+        "Microsoft.Windows.CloudExperienceHost",
+        "Microsoft.Windows.ShellExperienceHost",
+        "Microsoft.Windows.StartMenuExperienceHost",
+        "Microsoft.LockApp",
+        "MicrosoftWindows.Client.CBS",
+        "MicrosoftWindows.Client.Core",
+        "MicrosoftWindows.Client.CoreAI",
+        "Microsoft.OneDriveSync",
+        "Microsoft.Windows.ParentalControls",
+    ];
+
     #[test]
     fn bundled_tweaks_are_valid() {
         let c = TweakCatalog::bundled().unwrap_or_else(|e| panic!("{e}"));
         assert!(c.tweaks.len() >= 15);
         assert!(!c.appx.is_empty());
+        let groups: Vec<&str> = c.groups.iter().map(|g| g.id.as_str()).collect();
+        let mut ids = std::collections::HashSet::new();
+        for tw in &c.tweaks {
+            assert!(groups.contains(&tw.group.as_str()), "{}: unknown group", tw.id);
+            assert!(ids.insert(tw.id.as_str()), "{}: duplicate", tw.id);
+            assert!(!tw.values.is_empty(), "{}: no values", tw.id);
+            if let Some(k) = &tw.requires_key {
+                assert!(tw.values.iter().all(|v| v.hive == Hive::LocalMachine && v.key.eq_ignore_ascii_case(k)), "{}: values outside its required key", tw.id);
+            }
+        }
+        let mut names = std::collections::HashSet::new();
+        for a in &c.appx {
+            assert!(names.insert(a.name.as_str()), "{}: duplicate app", a.name);
+            assert!(["promo", "microsoft", "xbox", "communication", "ai", "media"].contains(&a.category.as_str()), "{}: category", a.name);
+            assert!(!(a.recommended && a.opt_in), "{}: recommended and opt-in", a.name);
+            assert!(a.name.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '.' || ch == '_' || ch == '-'), "{}: bad package name", a.name);
+            // Never offer to remove what Windows needs.
+            assert!(
+                !(NEVER.iter().any(|n| n.eq_ignore_ascii_case(&a.name))
+                    || ["Microsoft.VCLibs", "Microsoft.UI.Xaml", "Microsoft.NET.Native", "Microsoft.WindowsAppRuntime"].iter().any(|p| a.name.starts_with(p))),
+                "{}: must stay",
+                a.name
+            );
+        }
+    }
+
+    #[test]
+    fn services_that_are_not_there_are_left_alone() {
+        let tw = t(
+            r#"{"id":"svc","group":"privacy","name":{"es":"a","en":"a"},"description":{"es":"a","en":"a"},"restart":"reboot","requiresKey":"SYSTEM\\CurrentControlSet\\Services\\DiagTrack",
+            "values":[{"hive":"HKLM","key":"SYSTEM\\CurrentControlSet\\Services\\DiagTrack","name":"Start","on":4,"default":2}]}"#,
+        );
+        let mut reg = MemRegistry::default();
+        assert!(!available(&tw, &reg));
+        assert!(plan(&tw, true, &reg, &mut TweakState::default()).is_empty());
+        reg.set(Hive::LocalMachine, r"SYSTEM\CurrentControlSet\Services\DiagTrack", "Start", &RegValue::Dword(2)).unwrap();
+        assert!(available(&tw, &reg));
+        assert_eq!(plan(&tw, true, &reg, &mut TweakState::default()).len(), 1);
     }
 
     #[test]

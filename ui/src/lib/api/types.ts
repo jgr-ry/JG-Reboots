@@ -154,6 +154,7 @@ export interface Tweak {
   description: Localized;
   restart: 'none' | 'explorer' | 'signOut' | 'reboot';
   minBuild?: number;
+  maxBuild?: number;
   recommended?: boolean;
   values: TweakValue[];
   on: boolean;
@@ -336,6 +337,7 @@ export interface Program {
   silent: boolean;
   bloat: string | null;
   antivirus: string | null;
+  hardware: boolean;
 }
 export type BloatCategory = 'antivirus' | 'trial' | 'oem' | 'games' | 'promo' | 'microsoft';
 export interface BloatEntry {
@@ -370,7 +372,7 @@ export interface DefenderStatus {
 export interface CleanupInfo {
   programs: Program[];
   security: { products: AntivirusProduct[]; defender: DefenderStatus | null };
-  bloat: { format: string; version: number; antivirus: AntivirusVendor[]; programs: BloatEntry[] };
+  bloat: { format: string; version: number; protect: string[]; antivirus: AntivirusVendor[]; programs: BloatEntry[] };
 }
 
 export type Theme = 'system' | 'light' | 'dark';

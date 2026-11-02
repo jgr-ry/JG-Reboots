@@ -250,6 +250,9 @@ impl SystemRunner {
             match code {
                 3010 | 1641 => reboot = true,
                 _ if gone => {}
+                // Windows Installer: "this product isn't installed" — already gone.
+                1605 => {}
+                1618 => return InstallOutcome { outcome: Outcome::Failed(ErrorKind::InUse), code: None, installer_code: Some(code as i64), command, output },
                 1223 | 1602 => return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: Some(code as i64), command, output },
                 _ => return InstallOutcome { outcome: Outcome::Failed(ErrorKind::InstallerFailed), code: None, installer_code: Some(code as i64), command, output },
             }

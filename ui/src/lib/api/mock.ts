@@ -42,7 +42,7 @@ const HKLM = 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\';
 const HKLM32 = 'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\';
 const HKCU = 'HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\';
 /** A new laptop with the usual extras. `bloat`/`antivirus` are filled from bloat.json. */
-const DEMO_PROGRAMS: Omit<Program, 'bloat' | 'antivirus'>[] = [
+const DEMO_PROGRAMS: Omit<Program, 'bloat' | 'antivirus' | 'hardware'>[] = [
   { id: HKLM + '{8C5E7F11-0A46-4B7A-9B2E-6E1C5A0F2D11}', name: 'McAfee LiveSafe', publisher: 'McAfee, LLC', version: '16.0 R148', size: 412_000_000, installDate: '20260930', machine: true, msi: false, silent: false },
   { id: HKLM32 + 'McAfee WebAdvisor', name: 'McAfee WebAdvisor', publisher: 'McAfee, LLC', version: '4.1.1.890', size: 38_000_000, installDate: '20260930', machine: true, msi: false, silent: false },
   { id: HKLM32 + 'WildTangent wildgames Master Uninstall', name: 'WildTangent Games', publisher: 'WildTangent', version: '1.1.1.83', size: 1_200_000, installDate: '20260930', machine: true, msi: false, silent: true },
@@ -170,13 +170,23 @@ export function createMockBackend(): Backend {
     },
   ] as Recipe[]);
   let tweakOn = new Set<string>(load('jgr.tweaks', ['show-extensions']));
-  const classify = (p: Omit<Program, 'bloat' | 'antivirus'>): Program => ({
-    ...p,
-    bloat: bloatCat.programs.find((b) => new RegExp(b.namePattern, 'i').test(p.name) && (!b.publisherPattern || new RegExp(b.publisherPattern, 'i').test(p.publisher)))?.id ?? null,
-    antivirus: bloatCat.antivirus.find((a) => a.namePatterns.some((r) => new RegExp(r, 'i').test(p.name)))?.vendor ?? null,
-  });
+  const classify = (p: Omit<Program, 'bloat' | 'antivirus' | 'hardware'>): Program => {
+    const hardware = bloatCat.protect.some((r) => new RegExp(r, 'i').test(p.name));
+    return {
+      ...p,
+      hardware,
+      bloat: hardware ? null : (bloatCat.programs.find((b) => new RegExp(b.namePattern, 'i').test(p.name) && (!b.publisherPattern || new RegExp(b.publisherPattern, 'i').test(p.publisher)))?.id ?? null),
+      antivirus: bloatCat.antivirus.find((a) => a.namePatterns.some((r) => new RegExp(r, 'i').test(p.name)))?.vendor ?? null,
+    };
+  };
   let programs: Program[] = DEMO_PROGRAMS.map(classify);
-  let appxInstalled = new Set<string>(['Microsoft.BingNews', 'Microsoft.BingWeather', 'Clipchamp.Clipchamp', 'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.YourPhone', 'Microsoft.GamingApp']);
+  let appxInstalled = new Set<string>([
+    'Microsoft.BingNews', 'Microsoft.BingWeather', 'Microsoft.BingSearch', 'Microsoft.Getstarted', 'Microsoft.WindowsFeedbackHub', 'Clipchamp.Clipchamp',
+    'Microsoft.MicrosoftOfficeHub', 'Microsoft.Todos', 'Microsoft.PowerAutomateDesktop', 'MicrosoftCorporationII.QuickAssist', 'Microsoft.WindowsAlarms',
+    'Microsoft.OutlookForWindows', 'MSTeams', 'Microsoft.YourPhone', 'Microsoft.Copilot', 'Microsoft.ZuneMusic', 'Microsoft.GamingApp', 'Microsoft.XboxGamingOverlay',
+    'Microsoft.MicrosoftSolitaireCollection', 'SpotifyAB.SpotifyMusic', 'king.com.CandyCrushSaga', 'BytedancePte.Ltd.TikTok', 'Disney.37853FC22B2CE',
+    'MicrosoftWindows.Client.WebExperience', 'Microsoft.StartExperiencesApp',
+  ]);
   let cache: CacheEntry[] = [
     { appId: 'vlc', version: '3.0.24', file: 'vlc-3.0.24-win64.exe', sha256: 'ab12…', size: 44_100_000, installerType: 'nullsoft', switches: ['/S'], downloadedMs: now - day * 2 },
     { appId: 'chrome', version: '156.0.8078.48', file: 'googlechromestandaloneenterprise64.msi', sha256: 'cd34…', size: 129_800_000, installerType: 'wix', switches: [], downloadedMs: now - day * 2 },

@@ -27,6 +27,22 @@
       }
     },
     {
+      "id": "ads",
+      "icon": "eyeOff",
+      "name": {
+        "es": "Anuncios y sugerencias",
+        "en": "Ads and suggestions"
+      }
+    },
+    {
+      "id": "ai",
+      "icon": "sparkle",
+      "name": {
+        "es": "IA de Windows",
+        "en": "Windows AI"
+      }
+    },
+    {
       "id": "gaming",
       "icon": "gamepad",
       "name": {
@@ -327,7 +343,8 @@
           "on": 0,
           "default": 1
         }
-      ]
+      ],
+      "recommended": true
     },
     {
       "id": "no-tailored",
@@ -349,7 +366,8 @@
           "on": 0,
           "default": 1
         }
-      ]
+      ],
+      "recommended": true
     },
     {
       "id": "no-suggestions",
@@ -420,7 +438,8 @@
           "on": 0,
           "default": 1
         }
-      ]
+      ],
+      "recommended": true
     },
     {
       "id": "no-web-search",
@@ -441,7 +460,8 @@
           "name": "DisableSearchBoxSuggestions",
           "on": 1
         }
-      ]
+      ],
+      "recommended": true
     },
     {
       "id": "telemetry-required",
@@ -662,40 +682,836 @@
           "on": 1
         }
       ]
+    },
+    {
+      "id": "no-recall",
+      "group": "ai",
+      "name": {
+        "es": "Desactivar Recall (no guardar capturas)",
+        "en": "Turn off Recall snapshots"
+      },
+      "description": {
+        "es": "Windows deja de hacer capturas de tu pantalla para Recall, la «memoria» con IA de los PC Copilot+.",
+        "en": "Windows stops taking screen snapshots for Recall, the AI 'memory' on Copilot+ PCs."
+      },
+      "restart": "reboot",
+      "minBuild": 26100,
+      "recommended": true,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Policies\\Microsoft\\Windows\\WindowsAI",
+          "name": "DisableAIDataAnalysis",
+          "on": 1
+        },
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+          "name": "DisableAIDataAnalysis",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "remove-recall",
+      "group": "ai",
+      "name": {
+        "es": "Quitar Recall del sistema",
+        "en": "Remove Recall from Windows"
+      },
+      "description": {
+        "es": "Impide que Recall esté disponible y Windows quita sus componentes al reiniciar.",
+        "en": "Makes Recall unavailable and Windows removes its components on the next restart."
+      },
+      "restart": "reboot",
+      "minBuild": 26100,
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+          "name": "AllowRecallEnablement",
+          "on": 0
+        }
+      ]
+    },
+    {
+      "id": "no-click-to-do",
+      "group": "ai",
+      "name": {
+        "es": "Desactivar «Click to Do»",
+        "en": "Turn off Click to Do"
+      },
+      "description": {
+        "es": "Quita la función de IA que analiza lo que hay en pantalla al pulsar Win + clic.",
+        "en": "Removes the AI feature that analyses what's on screen when you press Win + click."
+      },
+      "restart": "signOut",
+      "minBuild": 26100,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Policies\\Microsoft\\Windows\\WindowsAI",
+          "name": "DisableClickToDo",
+          "on": 1
+        },
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+          "name": "DisableClickToDo",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "no-paint-ai",
+      "group": "ai",
+      "name": {
+        "es": "Desactivar la IA de Paint",
+        "en": "Turn off AI in Paint"
+      },
+      "description": {
+        "es": "Quita Cocreator, Relleno generativo, Creador de imágenes y demás funciones de IA de Paint.",
+        "en": "Removes Cocreator, Generative fill, Image Creator and the other AI tools in Paint."
+      },
+      "restart": "none",
+      "minBuild": 22621,
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+          "name": "DisableCocreator",
+          "on": 1
+        },
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+          "name": "DisableGenerativeFill",
+          "on": 1
+        },
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+          "name": "DisableImageCreator",
+          "on": 1
+        },
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+          "name": "DisableGenerativeErase",
+          "on": 1
+        },
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+          "name": "DisableRemoveBackground",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "no-notepad-ai",
+      "group": "ai",
+      "name": {
+        "es": "Desactivar la IA del Bloc de notas",
+        "en": "Turn off AI in Notepad"
+      },
+      "description": {
+        "es": "Quita Copilot y las funciones de reescribir/resumir del Bloc de notas.",
+        "en": "Removes Copilot and the rewrite/summarise features from Notepad."
+      },
+      "restart": "none",
+      "minBuild": 22621,
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\WindowsNotepad",
+          "name": "DisableAIFeatures",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "hide-copilot-legacy",
+      "group": "ai",
+      "name": {
+        "es": "Ocultar y desactivar Copilot (versión antigua)",
+        "en": "Hide and disable Copilot (legacy)"
+      },
+      "description": {
+        "es": "Quita el botón de Copilot de la barra de tareas y bloquea el panel antiguo de Copilot en Windows 11 23H2 o anteriores.",
+        "en": "Removes the Copilot taskbar button and blocks the old Copilot sidebar on Windows 11 23H2 and earlier."
+      },
+      "restart": "signOut",
+      "minBuild": 22621,
+      "maxBuild": 26099,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowCopilotButton",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+          "name": "TurnOffWindowsCopilot",
+          "on": 1
+        },
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+          "name": "TurnOffWindowsCopilot",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "ai-service-manual",
+      "group": "ai",
+      "name": {
+        "es": "No arrancar el servicio de IA con Windows",
+        "en": "Don't auto-start the Windows AI service"
+      },
+      "description": {
+        "es": "El servicio de IA de Windows (WSAIFabricSvc) pasa a arrancar solo cuando haga falta en vez de al iniciar.",
+        "en": "The Windows AI service (WSAIFabricSvc) starts only on demand instead of at boot."
+      },
+      "restart": "reboot",
+      "minBuild": 26100,
+      "requiresKey": "SYSTEM\\CurrentControlSet\\Services\\WSAIFabricSvc",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Services\\WSAIFabricSvc",
+          "name": "Start",
+          "on": 3,
+          "default": 2
+        }
+      ]
+    },
+    {
+      "id": "no-start-iris",
+      "group": "ads",
+      "name": {
+        "es": "Sin recomendaciones de apps y consejos en Inicio",
+        "en": "No app and tip recommendations in Start"
+      },
+      "description": {
+        "es": "Inicio deja de recomendarte apps de la Store, consejos y atajos.",
+        "en": "Start stops recommending Store apps, tips and shortcuts."
+      },
+      "restart": "explorer",
+      "minBuild": 22621,
+      "recommended": true,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_IrisRecommendations",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-start-web-recos",
+      "group": "ads",
+      "name": {
+        "es": "Sin webs recomendadas en Inicio",
+        "en": "No website recommendations in Start"
+      },
+      "description": {
+        "es": "Inicio deja de recomendarte páginas web en la sección «Recomendado».",
+        "en": "Start stops recommending websites in the Recommended section."
+      },
+      "restart": "signOut",
+      "minBuild": 22621,
+      "recommended": true,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Policies\\Microsoft\\Windows\\Explorer",
+          "name": "HideRecommendedPersonalizedSites",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "no-start-account-notifs",
+      "group": "ads",
+      "name": {
+        "es": "Sin avisos de cuenta en Inicio",
+        "en": "No account notifications in Start"
+      },
+      "description": {
+        "es": "Quita los avisos de Microsoft 365, OneDrive o copia de seguridad que salen junto a tu foto en Inicio.",
+        "en": "Removes the Microsoft 365/OneDrive/backup nags shown next to your profile picture in Start."
+      },
+      "restart": "explorer",
+      "minBuild": 22621,
+      "recommended": true,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_AccountNotifications",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-settings-suggestions",
+      "group": "ads",
+      "name": {
+        "es": "Sin contenido sugerido en Configuración",
+        "en": "No suggested content in Settings"
+      },
+      "description": {
+        "es": "Configuración deja de mostrarte sugerencias y promociones de Microsoft.",
+        "en": "Settings stops showing you Microsoft suggestions and promotions."
+      },
+      "restart": "none",
+      "recommended": true,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338393Enabled",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353694Enabled",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353696Enabled",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353698Enabled",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-settings-notifs",
+      "group": "ads",
+      "name": {
+        "es": "Sin notificaciones en Configuración",
+        "en": "No notifications in Settings"
+      },
+      "description": {
+        "es": "Quita los avisos de cuenta y servicios que aparecen dentro de Configuración.",
+        "en": "Removes the account and service nags shown inside Settings."
+      },
+      "restart": "none",
+      "minBuild": 22621,
+      "recommended": true,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\SystemSettings\\AccountNotifications",
+          "name": "EnableAccountNotifications",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-finish-setup",
+      "group": "ads",
+      "name": {
+        "es": "Sin «Termina de configurar tu dispositivo»",
+        "en": "No 'Finish setting up your device' nag"
+      },
+      "description": {
+        "es": "Windows deja de sacarte la pantalla que te invita a configurar OneDrive, Microsoft 365 y demás.",
+        "en": "Windows stops showing the screen that pushes OneDrive, Microsoft 365 and similar."
+      },
+      "restart": "none",
+      "recommended": true,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement",
+          "name": "ScoobeSystemSettingEnabled",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-explorer-sync-ads",
+      "group": "ads",
+      "name": {
+        "es": "Sin anuncios de OneDrive en el Explorador",
+        "en": "No sync-provider ads in Explorer"
+      },
+      "description": {
+        "es": "El Explorador deja de mostrar banners promocionando OneDrive o Microsoft 365.",
+        "en": "Explorer stops showing banners promoting OneDrive or Microsoft 365."
+      },
+      "restart": "explorer",
+      "recommended": true,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowSyncProviderNotifications",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-suggested-toasts",
+      "group": "ads",
+      "name": {
+        "es": "Sin notificaciones «Sugerido»",
+        "en": "No 'Suggested' notifications"
+      },
+      "description": {
+        "es": "Quita las notificaciones emergentes con sugerencias y promos de servicios de Microsoft.",
+        "en": "Removes pop-up notifications that suggest or promote Microsoft services."
+      },
+      "restart": "none",
+      "recommended": true,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings\\Windows.SystemToast.Suggested",
+          "name": "Enabled",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-backup-reminder",
+      "group": "ads",
+      "name": {
+        "es": "Sin recordatorios de copia de seguridad",
+        "en": "No backup reminder notifications"
+      },
+      "description": {
+        "es": "Windows deja de insistirte con notificaciones para hacer copia en OneDrive.",
+        "en": "Windows stops nagging you with notifications to back up to OneDrive."
+      },
+      "restart": "none",
+      "minBuild": 22621,
+      "recommended": true,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings\\Windows.SystemToast.BackupReminder",
+          "name": "Enabled",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-phone-suggestions",
+      "group": "ads",
+      "name": {
+        "es": "Sin sugerencias de Enlace móvil",
+        "en": "No Phone Link suggestions"
+      },
+      "description": {
+        "es": "Windows deja de sugerirte conectar tu móvil y quita el panel del móvil del menú Inicio.",
+        "en": "Windows stops suggesting you link your phone and removes the phone panel from Start."
+      },
+      "restart": "explorer",
+      "minBuild": 22621,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Mobility",
+          "name": "OptedIn",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Start\\Companions\\Microsoft.YourPhone_8wekyb3d8bbwe",
+          "name": "IsEnabled",
+          "on": 0
+        }
+      ]
+    },
+    {
+      "id": "no-settings-365-ads",
+      "group": "ads",
+      "name": {
+        "es": "Sin anuncios de Microsoft 365 en Configuración",
+        "en": "No Microsoft 365 ads in Settings"
+      },
+      "description": {
+        "es": "Quita las tarjetas que promocionan Microsoft 365, Game Pass, etc. en la página Inicio de Configuración.",
+        "en": "Removes the cards promoting Microsoft 365, Game Pass etc. on the Settings Home page."
+      },
+      "restart": "none",
+      "minBuild": 22000,
+      "recommended": true,
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent",
+          "name": "DisableConsumerAccountStateContent",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "no-device-companion-apps",
+      "group": "ads",
+      "name": {
+        "es": "No instalar apps de fabricantes automáticamente",
+        "en": "Don't auto-install OEM companion apps"
+      },
+      "description": {
+        "es": "Windows deja de bajar solo las apps de marca (ratón, teclado, auriculares…) al conectar un dispositivo.",
+        "en": "Windows stops auto-downloading brand apps (mouse, keyboard, headset…) when you plug in a device."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Device Metadata",
+          "name": "PreventDeviceMetadataFromNetwork",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "no-search-highlights",
+      "group": "ads",
+      "name": {
+        "es": "Sin «destacados» en la búsqueda",
+        "en": "No search highlights"
+      },
+      "description": {
+        "es": "La búsqueda deja de mostrar ilustraciones, efemérides y contenido de Bing del día.",
+        "en": "Search stops showing daily illustrations, trivia and Bing content."
+      },
+      "restart": "explorer",
+      "minBuild": 22000,
+      "recommended": true,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsDynamicSearchBoxEnabled",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-widgets",
+      "group": "ads",
+      "name": {
+        "es": "Desactivar los widgets",
+        "en": "Turn off widgets"
+      },
+      "description": {
+        "es": "Quita el botón y el panel de widgets (noticias y tiempo) de la barra de tareas y de la pantalla de bloqueo.",
+        "en": "Removes the widgets button and board (news and weather) from the taskbar and lock screen."
+      },
+      "restart": "explorer",
+      "minBuild": 22000,
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Dsh",
+          "name": "AllowNewsAndInterests",
+          "on": 0
+        }
+      ]
+    },
+    {
+      "id": "no-diagtrack",
+      "group": "privacy",
+      "name": {
+        "es": "Desactivar el servicio de telemetría",
+        "en": "Disable the telemetry service"
+      },
+      "description": {
+        "es": "Apaga «Experiencias del usuario y telemetría asociadas» (DiagTrack), el servicio que envía datos de diagnóstico.",
+        "en": "Turns off Connected User Experiences and Telemetry (DiagTrack), the service that uploads diagnostic data."
+      },
+      "restart": "reboot",
+      "requiresKey": "SYSTEM\\CurrentControlSet\\Services\\DiagTrack",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Services\\DiagTrack",
+          "name": "Start",
+          "on": 4,
+          "default": 2
+        }
+      ]
+    },
+    {
+      "id": "no-feedback-prompts",
+      "group": "privacy",
+      "name": {
+        "es": "No pedirte opiniones",
+        "en": "Never ask for feedback"
+      },
+      "description": {
+        "es": "Windows deja de preguntarte qué te parece mientras lo usas.",
+        "en": "Windows stops asking for your feedback while you use it."
+      },
+      "restart": "none",
+      "recommended": true,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Siuf\\Rules",
+          "name": "NumberOfSIUFInPeriod",
+          "on": 0
+        }
+      ]
+    },
+    {
+      "id": "no-app-launch-tracking",
+      "group": "privacy",
+      "name": {
+        "es": "No registrar las apps que abres",
+        "en": "Don't track app launches"
+      },
+      "description": {
+        "es": "Windows deja de apuntar qué apps abres para personalizar Inicio y la búsqueda.",
+        "en": "Windows stops logging which apps you open to tailor Start and search."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_TrackProgs",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-inking-typing-data",
+      "group": "privacy",
+      "name": {
+        "es": "No enviar datos de escritura",
+        "en": "Don't collect typing and inking data"
+      },
+      "description": {
+        "es": "Windows deja de aprender de lo que escribes o dibujas y de enviarlo a Microsoft.",
+        "en": "Windows stops learning from what you type or ink and sending it to Microsoft."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\InputPersonalization",
+          "name": "RestrictImplicitInkCollection",
+          "on": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\InputPersonalization",
+          "name": "RestrictImplicitTextCollection",
+          "on": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\InputPersonalization\\TrainedDataStore",
+          "name": "HarvestContacts",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Personalization\\Settings",
+          "name": "AcceptedPrivacyPolicy",
+          "on": 0,
+          "default": 1
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Input\\TIPC",
+          "name": "Enabled",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "no-online-speech",
+      "group": "privacy",
+      "name": {
+        "es": "Sin reconocimiento de voz en la nube",
+        "en": "No online speech recognition"
+      },
+      "description": {
+        "es": "Tu voz deja de enviarse a Microsoft para reconocerla.",
+        "en": "Your voice is no longer sent to Microsoft for recognition."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy",
+          "name": "HasAccepted",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "hide-start-recommended",
+      "group": "appearance",
+      "name": {
+        "es": "Quitar la sección «Recomendado» de Inicio",
+        "en": "Remove the Recommended section from Start"
+      },
+      "description": {
+        "es": "Inicio deja de mostrar archivos recientes y recomendaciones; solo quedan tus apps.",
+        "en": "Start stops showing recent files and recommendations; only your apps remain."
+      },
+      "restart": "signOut",
+      "minBuild": 22621,
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Policies\\Microsoft\\Windows\\Explorer",
+          "name": "HideRecommendedSection",
+          "on": 1
+        }
+      ]
     }
   ],
   "appx": [
     {
       "name": "Microsoft.BingNews",
       "label": {
-        "es": "Noticias (Microsoft News)",
+        "es": "Microsoft News (Noticias)",
         "en": "Microsoft News"
       },
-      "storeId": "9WZDNCRFHVFW"
+      "storeId": "9WZDNCRFHVFW",
+      "category": "microsoft",
+      "recommended": true
     },
     {
       "name": "Microsoft.BingWeather",
       "label": {
-        "es": "El Tiempo (MSN)",
-        "en": "MSN Weather"
+        "es": "El Tiempo",
+        "en": "Weather"
       },
-      "storeId": "9WZDNCRFJ3Q2"
+      "storeId": "9WZDNCRFJ3Q2",
+      "category": "microsoft",
+      "recommended": true
+    },
+    {
+      "name": "Microsoft.BingFinance",
+      "label": {
+        "es": "Dinero",
+        "en": "Money"
+      },
+      "storeId": "9WZDNCRFHV4V",
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Solo Windows 10 / instalaciones antiguas.",
+        "en": "Windows 10 / older images only."
+      }
+    },
+    {
+      "name": "Microsoft.BingSports",
+      "label": {
+        "es": "Deportes",
+        "en": "Sports"
+      },
+      "storeId": "9WZDNCRFHVH4",
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Solo Windows 10 / instalaciones antiguas.",
+        "en": "Windows 10 / older images only."
+      }
+    },
+    {
+      "name": "Microsoft.BingTranslator",
+      "label": {
+        "es": "Traductor",
+        "en": "Translator"
+      },
+      "storeId": "9WZDNCRFJ3PG",
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "App antigua, no suele venir preinstalada.",
+        "en": "Legacy app, rarely preinstalled."
+      }
+    },
+    {
+      "name": "Microsoft.BingFoodAndDrink",
+      "label": {
+        "es": "MSN Recetas",
+        "en": "MSN Food & Drink"
+      },
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Descatalogada; solo en Windows 10 antiguos.",
+        "en": "Discontinued; old Windows 10 only."
+      }
+    },
+    {
+      "name": "Microsoft.BingHealthAndFitness",
+      "label": {
+        "es": "MSN Salud y Bienestar",
+        "en": "MSN Health & Fitness"
+      },
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Descatalogada; solo en Windows 10 antiguos.",
+        "en": "Discontinued; old Windows 10 only."
+      }
+    },
+    {
+      "name": "Microsoft.BingTravel",
+      "label": {
+        "es": "MSN Viajes",
+        "en": "MSN Travel"
+      },
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Descatalogada; solo en Windows 10 antiguos.",
+        "en": "Discontinued; old Windows 10 only."
+      }
     },
     {
       "name": "Microsoft.Getstarted",
       "label": {
-        "es": "Consejos",
+        "es": "Recomendaciones",
         "en": "Tips"
       },
-      "storeId": "9WZDNCRDTBJJ"
-    },
-    {
-      "name": "Microsoft.MicrosoftSolitaireCollection",
-      "label": {
-        "es": "Solitaire Collection",
-        "en": "Solitaire Collection"
-      },
-      "storeId": "9WZDNCRFHWD2"
+      "storeId": "9WZDNCRDTBJJ",
+      "category": "microsoft",
+      "recommended": true
     },
     {
       "name": "Microsoft.WindowsFeedbackHub",
@@ -703,23 +1519,51 @@
         "es": "Centro de opiniones",
         "en": "Feedback Hub"
       },
-      "storeId": "9NBLGGH4R32N"
+      "storeId": "9NBLGGH4R32N",
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Necesaria si participas en Windows Insider.",
+        "en": "Needed if you are a Windows Insider."
+      }
     },
     {
       "name": "Clipchamp.Clipchamp",
       "label": {
-        "es": "Clipchamp",
+        "es": "Microsoft Clipchamp",
         "en": "Microsoft Clipchamp"
       },
-      "storeId": "9P1J8S7CCWWT"
+      "storeId": "9P1J8S7CCWWT",
+      "category": "media",
+      "recommended": true
     },
     {
       "name": "Microsoft.MicrosoftOfficeHub",
       "label": {
-        "es": "Microsoft 365 (Office)",
-        "en": "Microsoft 365 (Office) hub"
+        "es": "Microsoft 365 Copilot (Office)",
+        "en": "Microsoft 365 Copilot (Office)"
       },
-      "storeId": "9WZDNCRD29V9"
+      "storeId": "9WZDNCRD29V9",
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Solo es un lanzador/promo de Microsoft 365; no desinstala Word, Excel, etc.",
+        "en": "Only a Microsoft 365 launcher/promo; does not uninstall Word, Excel, etc."
+      }
+    },
+    {
+      "name": "Microsoft.Office.OneNote",
+      "label": {
+        "es": "OneNote para Windows 10",
+        "en": "OneNote for Windows 10"
+      },
+      "storeId": "9WZDNCRFHVJL",
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Versión antigua (UWP). El OneNote actual de Microsoft 365 es otro programa y no se ve afectado.",
+        "en": "Legacy UWP version. The current Microsoft 365 OneNote is a separate program and is not affected."
+      }
     },
     {
       "name": "Microsoft.Todos",
@@ -727,7 +1571,9 @@
         "es": "Microsoft To Do",
         "en": "Microsoft To Do"
       },
-      "storeId": "9NBLGGH5R558"
+      "storeId": "9NBLGGH5R558",
+      "category": "microsoft",
+      "optIn": true
     },
     {
       "name": "Microsoft.PowerAutomateDesktop",
@@ -735,13 +1581,520 @@
         "es": "Power Automate",
         "en": "Power Automate"
       },
-      "storeId": "9NFTCH6J7FHV"
+      "storeId": "9NFTCH6J7FHV",
+      "category": "microsoft",
+      "recommended": true
+    },
+    {
+      "name": "Microsoft.MicrosoftStickyNotes",
+      "label": {
+        "es": "Notas rápidas",
+        "en": "Sticky Notes"
+      },
+      "storeId": "9NBLGGH4QGHW",
+      "category": "microsoft",
+      "optIn": true
+    },
+    {
+      "name": "MicrosoftCorporationII.MicrosoftFamily",
+      "label": {
+        "es": "Microsoft Family Safety",
+        "en": "Microsoft Family Safety"
+      },
+      "storeId": "9PDJDJS743XF",
+      "category": "microsoft",
+      "optIn": true,
+      "note": {
+        "es": "Útil solo si usas el control parental de Microsoft.",
+        "en": "Only useful if you use Microsoft parental controls."
+      }
+    },
+    {
+      "name": "MicrosoftCorporationII.QuickAssist",
+      "label": {
+        "es": "Asistencia rápida",
+        "en": "Quick Assist"
+      },
+      "storeId": "9P7BP5VNWKX5",
+      "category": "microsoft",
+      "optIn": true,
+      "note": {
+        "es": "Sirve para recibir o dar soporte remoto; muchos técnicos la usan.",
+        "en": "Used to give or receive remote help; many technicians rely on it."
+      }
+    },
+    {
+      "name": "Microsoft.Windows.DevHome",
+      "label": {
+        "es": "Dev Home",
+        "en": "Dev Home"
+      },
+      "storeId": "9N8MHTPHNGVV",
+      "category": "microsoft",
+      "optIn": true,
+      "note": {
+        "es": "Dev Home está descontinuada; la ficha de la Store con este mismo paquete ahora se llama 'Configuración avanzada de Windows'.",
+        "en": "Dev Home is discontinued; the Store listing for this same package is now called 'Windows Advanced Settings'."
+      }
     },
     {
       "name": "Microsoft.WindowsMaps",
       "label": {
         "es": "Mapas",
-        "en": "Windows Maps"
+        "en": "Maps"
+      },
+      "storeId": "9WZDNCRDTBVB",
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Microsoft la ha retirado (descontinuada).",
+        "en": "Retired by Microsoft (discontinued)."
+      }
+    },
+    {
+      "name": "Microsoft.WindowsAlarms",
+      "label": {
+        "es": "Reloj",
+        "en": "Clock"
+      },
+      "storeId": "9WZDNCRFJ3PR",
+      "category": "microsoft",
+      "optIn": true,
+      "note": {
+        "es": "Alarmas, temporizadores y sesiones de concentración.",
+        "en": "Alarms, timers and focus sessions."
+      }
+    },
+    {
+      "name": "Microsoft.WindowsSoundRecorder",
+      "label": {
+        "es": "Grabadora de sonido",
+        "en": "Sound Recorder"
+      },
+      "storeId": "9WZDNCRFHWKN",
+      "category": "media",
+      "optIn": true
+    },
+    {
+      "name": "Microsoft.People",
+      "label": {
+        "es": "Contactos",
+        "en": "People"
+      },
+      "storeId": "9NBLGGH10PG8",
+      "category": "communication",
+      "recommended": true,
+      "note": {
+        "es": "Descontinuada (iba con Correo y Calendario).",
+        "en": "Discontinued (part of Mail and Calendar)."
+      }
+    },
+    {
+      "name": "Microsoft.MixedReality.Portal",
+      "label": {
+        "es": "Portal de realidad mixta",
+        "en": "Mixed Reality Portal"
+      },
+      "storeId": "9NG1H8B3ZC7M",
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Windows Mixed Reality está retirado; solo útil con visores WMR en Windows 10/11 23H2.",
+        "en": "Windows Mixed Reality is retired; only useful with WMR headsets on Windows 10/11 23H2."
+      }
+    },
+    {
+      "name": "Microsoft.Microsoft3DViewer",
+      "label": {
+        "es": "Visor 3D",
+        "en": "3D Viewer"
+      },
+      "storeId": "9NBLGGH42THS",
+      "category": "microsoft",
+      "recommended": true
+    },
+    {
+      "name": "Microsoft.MSPaint",
+      "label": {
+        "es": "Paint 3D",
+        "en": "Paint 3D"
+      },
+      "storeId": "9NBLGGH5FV99",
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Es Paint 3D (descontinuado), NO el Paint clásico. El Paint nuevo de Windows 11 es Microsoft.Paint y no se toca.",
+        "en": "This is Paint 3D (discontinued), NOT classic Paint. Windows 11's new Paint is Microsoft.Paint and is left alone."
+      }
+    },
+    {
+      "name": "Microsoft.3DBuilder",
+      "label": {
+        "es": "3D Builder",
+        "en": "3D Builder"
+      },
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Solo Windows 10 antiguos.",
+        "en": "Old Windows 10 only."
+      }
+    },
+    {
+      "name": "Microsoft.Print3D",
+      "label": {
+        "es": "Print 3D",
+        "en": "Print 3D"
+      },
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Solo Windows 10 antiguos.",
+        "en": "Old Windows 10 only."
+      }
+    },
+    {
+      "name": "Microsoft.Wallet",
+      "label": {
+        "es": "Microsoft Pay (Wallet)",
+        "en": "Microsoft Pay (Wallet)"
+      },
+      "storeId": "9NBLGGH52CKV",
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Servicio descontinuado.",
+        "en": "Discontinued service."
+      }
+    },
+    {
+      "name": "Microsoft.MicrosoftJournal",
+      "label": {
+        "es": "Microsoft Journal",
+        "en": "Microsoft Journal"
+      },
+      "storeId": "9N318R854RHH",
+      "category": "microsoft",
+      "optIn": true,
+      "note": {
+        "es": "Útil solo con lápiz digital.",
+        "en": "Only useful with a digital pen."
+      }
+    },
+    {
+      "name": "Microsoft.NetworkSpeedTest",
+      "label": {
+        "es": "Network Speed Test",
+        "en": "Network Speed Test"
+      },
+      "storeId": "9WZDNCRFHX52",
+      "category": "microsoft",
+      "recommended": true
+    },
+    {
+      "name": "Microsoft.Office.Sway",
+      "label": {
+        "es": "Sway",
+        "en": "Sway"
+      },
+      "storeId": "9WZDNCRD2G0J",
+      "category": "microsoft",
+      "recommended": true
+    },
+    {
+      "name": "Microsoft.MicrosoftPowerBIForWindows",
+      "label": {
+        "es": "Power BI",
+        "en": "Power BI"
+      },
+      "storeId": "9NBLGGGZLXN1",
+      "category": "microsoft",
+      "recommended": true,
+      "note": {
+        "es": "Cliente antiguo de la Store (descontinuado).",
+        "en": "Old Store client (discontinued)."
+      }
+    },
+    {
+      "name": "Microsoft.Whiteboard",
+      "label": {
+        "es": "Microsoft Whiteboard",
+        "en": "Microsoft Whiteboard"
+      },
+      "storeId": "9MSPC6MP8FM4",
+      "category": "microsoft",
+      "optIn": true
+    },
+    {
+      "name": "Microsoft.MicrosoftPCManager",
+      "label": {
+        "es": "Microsoft PC Manager",
+        "en": "Microsoft PC Manager"
+      },
+      "storeId": "9PM860492SZD",
+      "category": "microsoft"
+    },
+    {
+      "name": "Microsoft.PCManager",
+      "label": {
+        "es": "Microsoft PC Manager",
+        "en": "Microsoft PC Manager"
+      },
+      "storeId": "9PM860492SZD",
+      "category": "microsoft"
+    },
+    {
+      "name": "Microsoft.M365Companions",
+      "label": {
+        "es": "Microsoft 365 Companions",
+        "en": "Microsoft 365 Companions"
+      },
+      "category": "microsoft",
+      "optIn": true,
+      "note": {
+        "es": "Solo aparece en equipos con Microsoft 365 empresa; Microsoft lo está retirando.",
+        "en": "Only on Microsoft 365 business devices; being retired by Microsoft."
+      }
+    },
+    {
+      "name": "Microsoft.Messaging",
+      "label": {
+        "es": "Mensajes (del operador)",
+        "en": "Messaging (operator messages)"
+      },
+      "category": "communication",
+      "recommended": true,
+      "note": {
+        "es": "Solo útil en PCs con SIM/LTE (SMS del operador).",
+        "en": "Only useful on PCs with a SIM/LTE (carrier SMS)."
+      }
+    },
+    {
+      "name": "Microsoft.OneConnect",
+      "label": {
+        "es": "Planes móviles",
+        "en": "Mobile Plans"
+      },
+      "category": "communication",
+      "recommended": true,
+      "note": {
+        "es": "Solo útil en PCs con SIM/LTE para contratar datos.",
+        "en": "Only useful on PCs with a SIM/LTE to buy data plans."
+      }
+    },
+    {
+      "name": "Microsoft.GetHelp",
+      "label": {
+        "es": "Obtener ayuda",
+        "en": "Get Help"
+      },
+      "storeId": "9PKDZBMV1H3T",
+      "category": "microsoft",
+      "optIn": true,
+      "note": {
+        "es": "No recomendado: en Windows 11 los solucionadores de problemas y el soporte de Microsoft dependen de esta app.",
+        "en": "Not recommended: on Windows 11 troubleshooters and Microsoft support depend on this app."
+      }
+    },
+    {
+      "name": "Microsoft.BingSearch",
+      "label": {
+        "es": "Búsqueda web de Microsoft Bing",
+        "en": "Microsoft Bing"
+      },
+      "storeId": "9NZBF4GT040C",
+      "category": "microsoft",
+      "optIn": true,
+      "note": {
+        "es": "Proveedor de búsqueda web de Bing en el buscador de Windows (sobre todo en la UE). Quitarlo no rompe la búsqueda local.",
+        "en": "Bing web-search provider for Windows Search (mainly in the EU). Removing it does not break local search."
+      }
+    },
+    {
+      "name": "MicrosoftWindows.Client.WebExperience",
+      "label": {
+        "es": "Widgets (Windows Web Experience Pack)",
+        "en": "Widgets (Windows Web Experience Pack)"
+      },
+      "storeId": "9MSSGKG348SP",
+      "category": "microsoft",
+      "optIn": true,
+      "note": {
+        "es": "RIESGO: elimina el panel de Widgets (y el tiempo/noticias de la barra de tareas y la pantalla de bloqueo). Se reinstala desde la Store. Mejor desactivar Widgets en Configuración si no estás seguro.",
+        "en": "RISK: removes the Widgets board (and taskbar/lock-screen weather & news). Reinstallable from the Store. Prefer turning Widgets off in Settings if unsure."
+      }
+    },
+    {
+      "name": "Microsoft.StartExperiencesApp",
+      "label": {
+        "es": "Aplicación Experiencias de inicio",
+        "en": "Start Experiences App"
+      },
+      "storeId": "9PC1H9VN18CM",
+      "category": "microsoft",
+      "optIn": true,
+      "note": {
+        "es": "Alimenta el feed de Widgets (MSN) en versiones recientes de Windows 11. Quitar junto con Widgets.",
+        "en": "Powers the Widgets (MSN) feed on recent Windows 11 builds. Remove together with Widgets."
+      }
+    },
+    {
+      "name": "Microsoft.OutlookForWindows",
+      "label": {
+        "es": "Outlook (nuevo)",
+        "en": "Outlook (new)"
+      },
+      "storeId": "9NRX63209R7B",
+      "category": "communication",
+      "optIn": true,
+      "note": {
+        "es": "Sustituye a Correo y Calendario; útil si usas Outlook/Hotmail.",
+        "en": "Replaces Mail and Calendar; useful if you use Outlook/Hotmail."
+      }
+    },
+    {
+      "name": "microsoft.windowscommunicationsapps",
+      "label": {
+        "es": "Correo y Calendario",
+        "en": "Mail and Calendar"
+      },
+      "storeId": "9WZDNCRFHVQM",
+      "category": "communication",
+      "recommended": true,
+      "note": {
+        "es": "Descontinuada por Microsoft (sustituida por el nuevo Outlook).",
+        "en": "Discontinued by Microsoft (replaced by new Outlook)."
+      }
+    },
+    {
+      "name": "MSTeams",
+      "label": {
+        "es": "Microsoft Teams",
+        "en": "Microsoft Teams"
+      },
+      "storeId": "XP8BT8DW290MPQ",
+      "category": "communication",
+      "note": {
+        "es": "Es el mismo cliente para uso personal y de trabajo/estudios; si lo necesitas, se reinstala desde la Store.",
+        "en": "Same client for personal and work/school use; reinstall from the Store if needed."
+      }
+    },
+    {
+      "name": "MicrosoftTeams",
+      "label": {
+        "es": "Microsoft Teams (personal, Chat)",
+        "en": "Microsoft Teams (personal, Chat)"
+      },
+      "category": "communication",
+      "recommended": true,
+      "note": {
+        "es": "Cliente antiguo de Teams personal (icono Chat de Windows 11 22H2).",
+        "en": "Old Teams personal client (Windows 11 22H2 Chat icon)."
+      }
+    },
+    {
+      "name": "Microsoft.SkypeApp",
+      "label": {
+        "es": "Skype",
+        "en": "Skype"
+      },
+      "storeId": "9WZDNCRFJ364",
+      "category": "communication",
+      "recommended": true,
+      "note": {
+        "es": "Skype cerró en mayo de 2025.",
+        "en": "Skype shut down in May 2025."
+      }
+    },
+    {
+      "name": "Microsoft.YourPhone",
+      "label": {
+        "es": "Enlace Móvil",
+        "en": "Phone Link"
+      },
+      "storeId": "9NMPJ99VJBWV",
+      "category": "communication",
+      "optIn": true,
+      "note": {
+        "es": "Conecta el móvil (notificaciones, SMS, llamadas, fotos). Mucha gente lo usa.",
+        "en": "Connects your phone (notifications, SMS, calls, photos). Widely used."
+      }
+    },
+    {
+      "name": "MicrosoftWindows.CrossDevice",
+      "label": {
+        "es": "Dispositivos móviles",
+        "en": "Mobile devices (Cross Device)"
+      },
+      "storeId": "9NTXGKQ8P7N0",
+      "category": "communication",
+      "optIn": true,
+      "note": {
+        "es": "Integra el móvil con el Explorador y la cámara; va de la mano de Enlace Móvil.",
+        "en": "Phone integration with File Explorer and camera; goes with Phone Link."
+      }
+    },
+    {
+      "name": "5319275A.WhatsAppDesktop",
+      "label": {
+        "es": "WhatsApp",
+        "en": "WhatsApp"
+      },
+      "storeId": "9NKSQGP7F2NH",
+      "category": "communication",
+      "optIn": true,
+      "note": {
+        "es": "Llega como app patrocinada, pero mucha gente la usa.",
+        "en": "Arrives as a sponsored app, but many people use it."
+      }
+    },
+    {
+      "name": "Facebook.317180B0BB486",
+      "label": {
+        "es": "Messenger",
+        "en": "Messenger"
+      },
+      "storeId": "9WZDNCRF0083",
+      "category": "communication"
+    },
+    {
+      "name": "Microsoft.Copilot",
+      "label": {
+        "es": "Copilot",
+        "en": "Copilot"
+      },
+      "storeId": "9NHT9RB2F4HD",
+      "category": "ai",
+      "optIn": true,
+      "note": {
+        "es": "En builds recientes Copilot puede ser una app Win32 (winget XP9CXNGPPJ97XX) que Get-AppxPackage no encuentra; en ese caso usar 'winget uninstall --id XP9CXNGPPJ97XX'.",
+        "en": "On recent builds Copilot can be a Win32 app (winget XP9CXNGPPJ97XX) that Get-AppxPackage won't find; then use 'winget uninstall --id XP9CXNGPPJ97XX'."
+      }
+    },
+    {
+      "name": "Microsoft.Windows.Ai.Copilot.Provider",
+      "label": {
+        "es": "Proveedor de Copilot (sistema)",
+        "en": "Copilot provider (system)"
+      },
+      "category": "ai",
+      "optIn": true,
+      "note": {
+        "es": "Paquete auxiliar de Copilot en algunas builds de Windows 11; puede no existir o no ser desinstalable. No verificado en la Store.",
+        "en": "Copilot helper package on some Windows 11 builds; may be absent or non-removable. Not verifiable in the Store."
+      }
+    },
+    {
+      "name": "Microsoft.Windows.AIHub",
+      "label": {
+        "es": "AI Hub (Copilot+ PC)",
+        "en": "AI Hub (Copilot+ PC)"
+      },
+      "category": "ai",
+      "recommended": true,
+      "note": {
+        "es": "Solo en PCs Copilot+.",
+        "en": "Copilot+ PCs only."
       }
     },
     {
@@ -749,31 +2102,56 @@
       "label": {
         "es": "Cortana",
         "en": "Cortana"
-      }
-    },
-    {
-      "name": "Microsoft.People",
-      "label": {
-        "es": "Contactos",
-        "en": "People"
-      }
-    },
-    {
-      "name": "Microsoft.YourPhone",
-      "label": {
-        "es": "Vincular al teléfono",
-        "en": "Phone Link"
       },
-      "storeId": "9NMPJ99VJBWV"
+      "storeId": "9NFFX4SZZ23L",
+      "category": "ai",
+      "recommended": true,
+      "note": {
+        "es": "Descontinuada por Microsoft.",
+        "en": "Discontinued by Microsoft."
+      }
+    },
+    {
+      "name": "Microsoft.ZuneVideo",
+      "label": {
+        "es": "Películas y TV",
+        "en": "Movies & TV"
+      },
+      "storeId": "9WZDNCRFJ3P2",
+      "category": "media",
+      "recommended": true,
+      "note": {
+        "es": "En Windows 10 es el reproductor de vídeo por defecto; tras quitarla usa Reproductor multimedia o VLC.",
+        "en": "On Windows 10 it is the default video player; use Media Player or VLC after removing it."
+      }
+    },
+    {
+      "name": "Microsoft.ZuneMusic",
+      "label": {
+        "es": "Reproductor multimedia (Groove Música en Win10)",
+        "en": "Media Player (Groove Music on Win10)"
+      },
+      "storeId": "9WZDNCRFJ3PT",
+      "category": "media",
+      "optIn": true,
+      "note": {
+        "es": "RIESGO: en Windows 11 es el nuevo Reproductor multimedia, el reproductor de audio/vídeo por defecto.",
+        "en": "RISK: on Windows 11 this is the new Media Player, the default audio/video player."
+      }
     },
     {
       "name": "Microsoft.GamingApp",
       "label": {
         "es": "Xbox",
-        "en": "Xbox app"
+        "en": "Xbox"
       },
       "storeId": "9MV0B5HZVK9Z",
-      "optIn": true
+      "category": "xbox",
+      "optIn": true,
+      "note": {
+        "es": "Necesaria para PC Game Pass y algunos juegos de PC.",
+        "en": "Needed for PC Game Pass and some PC games."
+      }
     },
     {
       "name": "Microsoft.XboxGamingOverlay",
@@ -782,13 +2160,470 @@
         "en": "Xbox Game Bar"
       },
       "storeId": "9NZKPSTSNW4P",
-      "optIn": true
+      "category": "xbox",
+      "optIn": true,
+      "note": {
+        "es": "RIESGO: Win+G, capturas y grabación; algunos juegos la requieren y en ciertos procesadores modernos (p. ej. AMD X3D) puede bajar el rendimiento.",
+        "en": "RISK: Win+G, captures and recording; some games need it and on some modern CPUs (e.g. AMD X3D) removing it can lower performance."
+      }
+    },
+    {
+      "name": "Microsoft.XboxGameOverlay",
+      "label": {
+        "es": "Complemento de Xbox Game Bar",
+        "en": "Xbox Game Bar Plugin"
+      },
+      "storeId": "9NBLGGH537C2",
+      "category": "xbox",
+      "optIn": true,
+      "note": {
+        "es": "Parte de Xbox Game Bar; algunos juegos la requieren.",
+        "en": "Part of Xbox Game Bar; some games need it."
+      }
     },
     {
       "name": "Microsoft.XboxApp",
       "label": {
-        "es": "Xbox Console Companion",
-        "en": "Xbox Console Companion (old)"
+        "es": "Compañero de la consola Xbox",
+        "en": "Xbox Console Companion"
+      },
+      "storeId": "9WZDNCRFJBD8",
+      "category": "xbox",
+      "recommended": true,
+      "note": {
+        "es": "App antigua (Windows 10), descontinuada.",
+        "en": "Old Windows 10 app, discontinued."
+      }
+    },
+    {
+      "name": "Microsoft.MicrosoftSolitaireCollection",
+      "label": {
+        "es": "Microsoft Solitaire Collection",
+        "en": "Microsoft Solitaire Collection"
+      },
+      "storeId": "9WZDNCRFHWD2",
+      "category": "xbox",
+      "recommended": true
+    },
+    {
+      "name": "SpotifyAB.SpotifyMusic",
+      "label": {
+        "es": "Spotify",
+        "en": "Spotify"
+      },
+      "storeId": "9NCBCSZSJRSB",
+      "category": "promo"
+    },
+    {
+      "name": "Disney.37853FC22B2CE",
+      "label": {
+        "es": "Disney+",
+        "en": "Disney+"
+      },
+      "storeId": "9NXQXXLFST89",
+      "category": "promo"
+    },
+    {
+      "name": "BytedancePte.Ltd.TikTok",
+      "label": {
+        "es": "TikTok",
+        "en": "TikTok"
+      },
+      "storeId": "9NH2GPH4JZS4",
+      "category": "promo"
+    },
+    {
+      "name": "Facebook.Facebook",
+      "label": {
+        "es": "Facebook",
+        "en": "Facebook"
+      },
+      "storeId": "9WZDNCRFJ2WL",
+      "category": "promo"
+    },
+    {
+      "name": "4DF9E0F8.Netflix",
+      "label": {
+        "es": "Netflix",
+        "en": "Netflix"
+      },
+      "storeId": "9WZDNCRFJ3TJ",
+      "category": "promo"
+    },
+    {
+      "name": "AmazonVideo.PrimeVideo",
+      "label": {
+        "es": "Prime Video para Windows",
+        "en": "Prime Video for Windows"
+      },
+      "storeId": "9P6RC76MSMMJ",
+      "category": "promo"
+    },
+    {
+      "name": "Amazon.com.Amazon",
+      "label": {
+        "es": "Amazon",
+        "en": "Amazon"
+      },
+      "storeId": "9WZDNCRFJ13V",
+      "category": "promo"
+    },
+    {
+      "name": "king.com.CandyCrushSaga",
+      "label": {
+        "es": "Candy Crush Saga",
+        "en": "Candy Crush Saga"
+      },
+      "storeId": "9NBLGGH18846",
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "king.com.CandyCrushSodaSaga",
+      "label": {
+        "es": "Candy Crush Soda Saga",
+        "en": "Candy Crush Soda Saga"
+      },
+      "storeId": "9NBLGGH1ZRPV",
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "king.com.CandyCrushFriends",
+      "label": {
+        "es": "Candy Crush Friends Saga",
+        "en": "Candy Crush Friends Saga"
+      },
+      "storeId": "9PL3B0VQLQQ8",
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "king.com.BubbleWitch3Saga",
+      "label": {
+        "es": "Bubble Witch 3 Saga",
+        "en": "Bubble Witch 3 Saga"
+      },
+      "storeId": "9PHNB71MKR4J",
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "king.com.FarmHeroesSaga",
+      "label": {
+        "es": "Farm Heroes Saga",
+        "en": "Farm Heroes Saga"
+      },
+      "storeId": "9NKMKXNQV2M8",
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "7EE7776C.LinkedInforWindows",
+      "label": {
+        "es": "LinkedIn",
+        "en": "LinkedIn"
+      },
+      "storeId": "9WZDNCRFJ4Q7",
+      "category": "promo"
+    },
+    {
+      "name": "22364Disney.ESPNBetaPWA",
+      "label": {
+        "es": "ESPN",
+        "en": "ESPN"
+      },
+      "storeId": "9NWD3S85MTFB",
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "9E2F88E3.Twitter",
+      "label": {
+        "es": "X (Twitter)",
+        "en": "X (Twitter)"
+      },
+      "storeId": "9WZDNCRFJ140",
+      "category": "promo"
+    },
+    {
+      "name": "2FE3CB00.PicsArt-PhotoStudio",
+      "label": {
+        "es": "Picsart Photo Editor",
+        "en": "Picsart Photo Editor"
+      },
+      "storeId": "9WZDNCRFJ10M",
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "HuluLLC.HuluPlus",
+      "label": {
+        "es": "Hulu",
+        "en": "Hulu"
+      },
+      "storeId": "9WZDNCRFJ3L1",
+      "category": "promo"
+    },
+    {
+      "name": "D5EA27B7.Duolingo-LearnLanguagesforFree",
+      "label": {
+        "es": "Duolingo",
+        "en": "Duolingo"
+      },
+      "storeId": "9WZDNCRCV5XN",
+      "category": "promo"
+    },
+    {
+      "name": "PandoraMediaInc.29680B314EFC2",
+      "label": {
+        "es": "Pandora",
+        "en": "Pandora"
+      },
+      "storeId": "9WZDNCRFJ46V",
+      "category": "promo"
+    },
+    {
+      "name": "Flipboard.Flipboard",
+      "label": {
+        "es": "Flipboard",
+        "en": "Flipboard"
+      },
+      "storeId": "9WZDNCRFJ32Q",
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "AdobeSystemsIncorporated.AdobePhotoshopExpress",
+      "label": {
+        "es": "Adobe Express Photos (Photoshop Express)",
+        "en": "Adobe Express Photos (Photoshop Express)"
+      },
+      "storeId": "9WZDNCRFJ27N",
+      "category": "promo"
+    },
+    {
+      "name": "GAMELOFTSA.Asphalt8Airborne",
+      "label": {
+        "es": "Asphalt 8: Airborne",
+        "en": "Asphalt 8: Airborne"
+      },
+      "storeId": "9WZDNCRFJ26J",
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "ShazamEntertainmentLtd.Shazam",
+      "label": {
+        "es": "Shazam",
+        "en": "Shazam"
+      },
+      "storeId": "9WZDNCRFJ0QQ",
+      "category": "promo"
+    },
+    {
+      "name": "SlingTVLLC.SlingTV",
+      "label": {
+        "es": "Sling TV",
+        "en": "Sling TV"
+      },
+      "storeId": "9NBLGGH4X7WP",
+      "category": "promo"
+    },
+    {
+      "name": "ThumbmunkeysLtd.PhototasticCollage",
+      "label": {
+        "es": "Phototastic Collage",
+        "en": "Phototastic Collage"
+      },
+      "storeId": "9WZDNCRCWFTB",
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "TuneIn.TuneInRadio",
+      "label": {
+        "es": "TuneIn Radio",
+        "en": "TuneIn Radio"
+      },
+      "storeId": "9WZDNCRFJ3SF",
+      "category": "promo"
+    },
+    {
+      "name": "ClearChannelRadioDigital.iHeartRadio",
+      "label": {
+        "es": "iHeart: Radio, Music, Podcasts",
+        "en": "iHeart: Radio, Music, Podcasts"
+      },
+      "storeId": "9WZDNCRFJ223",
+      "category": "promo"
+    },
+    {
+      "name": "WinZipComputing.WinZipUniversal",
+      "label": {
+        "es": "WinZip Universal",
+        "en": "WinZip Universal"
+      },
+      "storeId": "9NBLGGH5Q1ZL",
+      "category": "promo"
+    },
+    {
+      "name": "613EBCEA.PolarrPhotoEditorAcademicEdition",
+      "label": {
+        "es": "Polarr Pro Photo Editor",
+        "en": "Polarr Pro Photo Editor"
+      },
+      "storeId": "9NBLGGH6BGX8",
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "Drawboard.DrawboardPDF",
+      "label": {
+        "es": "Drawboard PDF",
+        "en": "Drawboard PDF"
+      },
+      "storeId": "9WZDNCRFHWQT",
+      "category": "promo"
+    },
+    {
+      "name": "ActiproSoftwareLLC.562882FEEB491",
+      "label": {
+        "es": "Code Writer",
+        "en": "Code Writer"
+      },
+      "storeId": "9WZDNCRFHZDT",
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "A278AB0D.MarchofEmpires",
+      "label": {
+        "es": "March of Empires",
+        "en": "March of Empires"
+      },
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "A278AB0D.DisneyMagicKingdoms",
+      "label": {
+        "es": "Disney Magic Kingdoms",
+        "en": "Disney Magic Kingdoms"
+      },
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "D52A8D61.FarmVille2CountryEscape",
+      "label": {
+        "es": "FarmVille 2: Country Escape",
+        "en": "FarmVille 2: Country Escape"
+      },
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "flaregamesGmbH.RoyalRevolt2",
+      "label": {
+        "es": "Royal Revolt 2",
+        "en": "Royal Revolt 2"
+      },
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "Playtika.CaesarsSlotsFreeCasino",
+      "label": {
+        "es": "Caesars Slots",
+        "en": "Caesars Slots"
+      },
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "NORDCURRENT.COOKINGFEVER",
+      "label": {
+        "es": "Cooking Fever",
+        "en": "Cooking Fever"
+      },
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "TheNewYorkTimes.NYTCrossword",
+      "label": {
+        "es": "NYT Crossword",
+        "en": "NYT Crossword"
+      },
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "DB6EA5DB.CyberLinkMediaSuiteEssentials",
+      "label": {
+        "es": "CyberLink Media Suite Essentials",
+        "en": "CyberLink Media Suite Essentials"
+      },
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "89006A2E.AutodeskSketchBook",
+      "label": {
+        "es": "Autodesk SketchBook",
+        "en": "Autodesk SketchBook"
+      },
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "46928bounde.EclipseManager",
+      "label": {
+        "es": "Eclipse Manager",
+        "en": "Eclipse Manager"
+      },
+      "category": "promo",
+      "recommended": true
+    },
+    {
+      "name": "Facebook.InstagramBeta",
+      "label": {
+        "es": "Instagram",
+        "en": "Instagram"
+      },
+      "storeId": "9NBLGGH5L9XT",
+      "category": "promo",
+      "note": {
+        "es": "Hay dos paquetes de Instagram: Facebook.InstagramBeta (ficha actual de la Store) y Facebook.Instagram (9NBLGGH5LGVK). Intentar ambos.",
+        "en": "Two Instagram packages exist: Facebook.InstagramBeta (current Store listing) and Facebook.Instagram (9NBLGGH5LGVK). Try both."
+      }
+    },
+    {
+      "name": "Facebook.Instagram",
+      "label": {
+        "es": "Instagram",
+        "en": "Instagram"
+      },
+      "storeId": "9NBLGGH5L9XT",
+      "category": "promo",
+      "note": {
+        "es": "Hay dos paquetes de Instagram: Facebook.InstagramBeta (ficha actual de la Store) y Facebook.Instagram (9NBLGGH5LGVK). Intentar ambos.",
+        "en": "Two Instagram packages exist: Facebook.InstagramBeta (current Store listing) and Facebook.Instagram (9NBLGGH5LGVK). Try both."
+      }
+    },
+    {
+      "name": "DolbyLaboratories.DolbyAccess",
+      "label": {
+        "es": "Dolby Access",
+        "en": "Dolby Access"
+      },
+      "storeId": "9N0866FS04W8",
+      "category": "promo",
+      "optIn": true,
+      "note": {
+        "es": "En portátiles con Dolby Atmos/Dolby Audio del fabricante controla el sonido; no quitar ahí.",
+        "en": "On OEM laptops with Dolby Atmos/Dolby Audio it controls the sound; keep it there."
       }
     }
   ]

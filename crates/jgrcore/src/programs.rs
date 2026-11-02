@@ -41,6 +41,8 @@ pub struct Program {
     pub bloat: Option<String>,
     /// Antivirus vendor from `bloat.json` it belongs to, if any.
     pub antivirus: Option<String>,
+    /// A driver or a utility that controls hardware: never flagged as junk.
+    pub hardware: bool,
     #[serde(skip)]
     pub uninstall: String,
     #[serde(skip)]
@@ -149,10 +151,12 @@ pub fn parse(json: &serde_json::Value, bloat: &BloatCatalog) -> Vec<Program> {
             silent: quiet.is_some() || (msi && msi_product_code(&e.name, &uninstall).is_some()),
             bloat: None,
             antivirus: None,
+            hardware: false,
             uninstall,
             quiet,
             key_name: e.name,
         };
+        p.hardware = bloat.is_protected(&p.name);
         p.bloat = bloat.match_program(&p.name, &p.publisher).map(|b| b.id.clone());
         p.antivirus = bloat.antivirus_for(&p.name).map(|a| a.vendor.clone());
         out.push(p);
@@ -297,12 +301,17 @@ pub struct AntivirusVendor {
 pub struct BloatCatalog {
     pub format: String,
     pub version: u32,
+    /// Drivers and hardware utilities (regexes on the name): never flagged.
+    #[serde(default)]
+    pub protect: Vec<String>,
     pub antivirus: Vec<AntivirusVendor>,
     pub programs: Vec<BloatEntry>,
     #[serde(skip)]
     compiled: Vec<(Regex, Option<Regex>)>,
     #[serde(skip)]
     av_compiled: Vec<Vec<Regex>>,
+    #[serde(skip)]
+    protect_compiled: Vec<Regex>,
 }
 
 fn ci(p: &str) -> std::result::Result<Regex, regex::Error> {
@@ -333,6 +342,7 @@ impl BloatCatalog {
             let v = a.name_patterns.iter().map(|p| ci(p)).collect::<std::result::Result<Vec<_>, _>>().map_err(|e| Error::Catalog(format!("{}: {e}", a.vendor)))?;
             c.av_compiled.push(v);
         }
+        c.protect_compiled = c.protect.iter().map(|p| ci(p)).collect::<std::result::Result<Vec<_>, _>>().map_err(|e| Error::Catalog(format!("protect: {e}")))?;
         Ok(c)
     }
 
@@ -344,7 +354,14 @@ impl BloatCatalog {
         self.programs.iter().find(|b| b.id == id)
     }
 
+    pub fn is_protected(&self, name: &str) -> bool {
+        self.protect_compiled.iter().any(|r| r.is_match(name))
+    }
+
     pub fn match_program(&self, name: &str, publisher: &str) -> Option<&BloatEntry> {
+        if self.is_protected(name) {
+            return None;
+        }
         self.programs.iter().zip(&self.compiled).find(|(_, (n, p))| n.is_match(name) && p.as_ref().is_none_or(|p| p.is_match(publisher))).map(|(b, _)| b)
     }
 
@@ -396,12 +413,10 @@ try { $s = Get-MpComputerStatus -ErrorAction Stop; $mp = [pscustomobject]@{ mode
 ConvertTo-Json -InputObject ([pscustomobject]@{ av = $av; defender = $mp }) -Compress -Depth 3
 "#;
 
-/// Security Center's `productState`: byte 2 says whether real-time protection is on
-/// (0x10 or 0x11), byte 1 whether signatures are out of date (0x10).
+/// Security Center's `productState` (undocumented; the community decoding): `0xF000` is
+/// the scanner state (`0x1000` = on), `0x00F0` the signatures (0 = up to date).
 pub fn decode_state(state: i64) -> (bool, bool) {
-    let on = matches!((state >> 8) & 0xff, 0x10 | 0x11);
-    let up_to_date = state & 0xff != 0x10;
-    (on, up_to_date)
+    (state & 0xF000 == 0x1000, state & 0x00F0 == 0)
 }
 
 pub fn parse_security(json: &serde_json::Value, programs: &[Program], bloat: &BloatCatalog) -> SecurityInfo {
@@ -484,6 +499,11 @@ mod tests {
             assert!(b.match_program(name, "").is_none(), "{name} must not be flagged");
         }
         assert!(b.antivirus_for("Microsoft Defender Antivirus").is_none());
+        assert_eq!(b.match_program("McAfee LiveSafe", "McAfee, LLC").map(|e| e.id.as_str()), Some("mcafee-suite"));
+        assert_eq!(b.match_program("WildTangent Games", "WildTangent").map(|e| e.id.as_str()), Some("wildtangent"));
+        assert!(b.match_program("Dropbox", "Dropbox, Inc.").is_none(), "the real Dropbox client is not junk");
+        assert_eq!(b.antivirus_for("Norton 360").map(|a| a.vendor.as_str()), Some("Norton"));
+        assert!(b.is_protected("Realtek High Definition Audio Driver"));
     }
 
     #[test]

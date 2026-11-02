@@ -48,12 +48,12 @@
   onMount(load);
 
   const build = $derived(settings.sys.build);
-  const supported = (tw: Tweak) => !tw.minBuild || !build || build >= tw.minBuild;
+  const supported = (tw: Tweak) => !build || ((!tw.minBuild || build >= tw.minBuild) && (!tw.maxBuild || build <= tw.maxBuild));
   const appx = $derived((data.tweaks?.appx ?? []).filter((a) => a.installed));
   const cleanupTweaks = $derived((data.tweaks?.tweaks ?? []).filter((tw) => (tw.group === 'ai' || tw.group === 'ads' || tw.recommended) && supported(tw)));
   const programs = $derived(info?.programs ?? []);
-  const junk = $derived(programs.filter((p) => p.bloat || p.antivirus));
-  const others = $derived(programs.filter((p) => !p.bloat && !p.antivirus));
+  const junk = $derived(programs.filter((p) => p.bloat));
+  const others = $derived(programs.filter((p) => !p.bloat));
   const bloatOf = (p: Program) => info?.bloat.programs.find((b) => b.id === p.bloat);
 
   function exists(k: string) {
@@ -76,7 +76,6 @@
   }
   function selectRecommended() {
     for (const k of recommended) sel.add(k);
-    toasts.success(t('cleanup.recommended'), undefined, t('cleanup.summary', { apps: count('appx:', recommended), programs: count('prog:', recommended), tweaks: count('tweak:', recommended) }));
   }
 
   // ── Grouping ──
@@ -142,6 +141,13 @@
     }
   }
 
+  /** Ads and AI first, then the recommended ones from other groups. */
+  const windowsGroups = $derived(
+    (data.tweaks?.groups ?? [])
+      .filter((g) => cleanupTweaks.some((tw) => tw.group === g.id))
+      .sort((a, b) => Number(!['ads', 'ai'].includes(a.id)) - Number(!['ads', 'ai'].includes(b.id))),
+  );
+
   const tabs = $derived([
     { value: 'apps' as Tab, label: `${t('cleanup.tabs.apps')} · ${appx.length}` },
     { value: 'programs' as Tab, label: `${t('cleanup.tabs.programs')} · ${junk.length}` },
@@ -174,6 +180,7 @@
     </Checkbox>
     <span class="tags">
       {#if p.antivirus}<span class="tag bad">{t('cleanup.junk.antivirus')}</span>{:else if b}<span class="tag warn">{t(`cleanup.junk.${b.category}`)}</span>{/if}
+      {#if p.hardware}<span class="tag" title={t('cleanup.hardwareHint')}>{t('cleanup.hardware')}</span>{/if}
       {#if !p.silent}<span class="tag" title={t('cleanup.programsHint')}>{t('cleanup.asks')}</span>{/if}
     </span>
   </div>
@@ -281,7 +288,7 @@
               <button type="button" class="btn sm" onclick={() => void api.openSystemPage('security')}><Icon name="open" size={13} />{t('cleanup.openSecurity')}</button>
             </div>
             <p>{t('cleanup.defenderText')}</p>
-            {#if defender?.tamperProtected}<p class="faint"><Icon name="lock" size={12} /> {t('cleanup.defenderTamper')}</p>{/if}
+            {#if defender?.tamperProtected}<p class="faint lock"><Icon name="lock" size={12} /> {t('cleanup.defenderTamper')}</p>{/if}
           </section>
           {#each thirdParty as av (av.name)}
             {@const v = vendorOf(av.vendor)}
@@ -317,7 +324,7 @@
           {/each}
         {:else}
           <p class="faint hint">{t('cleanup.windowsHint')}</p>
-          {#each data.tweaks?.groups.filter((g) => cleanupTweaks.some((tw) => tw.group === g.id)) ?? [] as g (g.id)}
+          {#each windowsGroups as g (g.id)}
             <section>
               <h2 class="group-title"><Icon name={g.icon as GlyphName} size={15} /> {l(g.name)}</h2>
               <div class="group">
@@ -440,6 +447,11 @@
   }
   .av p {
     margin: 0;
+  }
+  .lock {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
   .av-head {
     display: flex;
