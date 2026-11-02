@@ -104,8 +104,8 @@ impl SystemRunner {
             return failed(ErrorKind::DiskFull, dir.display().to_string(), e.to_string());
         }
         match &app.source {
-            Source::Winget { id: wid, .. } => {
-                let args = cache::download_args(wid, &dir);
+            Source::Winget { id: wid, installer_type, .. } => {
+                let args = cache::download_args_with(wid, installer_type.as_deref(), &dir);
                 let command = format!("winget {}", args.join(" "));
                 events(InstallEvent::Phase(Phase::Downloading));
                 let mut c = std::process::Command::new(&self.winget);

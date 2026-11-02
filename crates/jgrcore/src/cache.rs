@@ -249,7 +249,12 @@ pub fn install_command(file: &Path, e: &CacheEntry) -> Option<(String, Vec<Strin
 
 /// `winget download` arguments for one package into `dir`.
 pub fn download_args(winget_id: &str, dir: &Path) -> Vec<String> {
-    [
+    download_args_with(winget_id, None, dir)
+}
+
+/// [`download_args`] for a specific installer type.
+pub fn download_args_with(winget_id: &str, installer_type: Option<&str>, dir: &Path) -> Vec<String> {
+    let mut a: Vec<String> = [
         "download",
         "--id",
         winget_id,
@@ -264,7 +269,12 @@ pub fn download_args(winget_id: &str, dir: &Path) -> Vec<String> {
     ]
     .into_iter()
     .map(String::from)
-    .collect()
+    .collect();
+    if let Some(t) = installer_type {
+        a.push("--installer-type".into());
+        a.push(t.into());
+    }
+    a
 }
 
 #[cfg(test)]

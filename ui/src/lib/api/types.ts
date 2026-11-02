@@ -17,7 +17,7 @@ export interface Pack {
 }
 
 export type Source =
-  | { type: 'winget'; id: string; scope?: 'user' | 'machine' }
+  | { type: 'winget'; id: string; scope?: 'user' | 'machine'; installerType?: string }
   | { type: 'tauriUpdater'; manifest: string; pubkey: string; displayName: string; args: string[] }
   | { type: 'link'; url: string };
 

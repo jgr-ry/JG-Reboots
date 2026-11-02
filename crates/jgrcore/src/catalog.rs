@@ -86,6 +86,10 @@ pub enum Source {
         /// "user" or "machine" when the package must be installed with that scope.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         scope: Option<String>,
+        /// Which of the package's installers to use, when the default pick is wrong
+        /// (`exe` for DirectX, whose x64 manifest also lists a Store package without d3dx9).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        installer_type: Option<String>,
     },
     /// An app published with Tauri's updater (Astra, Astra Zip): `manifest` is its
     /// `latest.json`, and the installer must carry a valid minisign signature for `pubkey`.
@@ -175,7 +179,10 @@ impl Catalog {
                 check_localized(&mut errs, &format!("{at} note"), n);
             }
             match &a.source {
-                Source::Winget { id, scope } => {
+                Source::Winget { id, scope, installer_type } => {
+                    if installer_type.as_deref().is_some_and(|t| !crate::winget::INSTALLER_TYPES.contains(&t)) {
+                        errs.push(format!("{at}: unknown installer type"));
+                    }
                     if !crate::winget::valid_package_id(id) {
                         errs.push(format!("{at}: invalid winget id {id}"));
                     }

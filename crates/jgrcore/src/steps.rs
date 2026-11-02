@@ -106,7 +106,7 @@ impl Context<'_> {
                     return Err(format!("{} is installed from its website", a.name));
                 }
                 let (detail, winget) = match &a.source {
-                    Source::Winget { id, scope } => (format!("winget {id}{}", scope.as_ref().map(|s| format!(", {s}")).unwrap_or_default()), true),
+                    Source::Winget { id, scope, .. } => (format!("winget {id}{}", scope.as_ref().map(|s| format!(", {s}")).unwrap_or_default()), true),
                     Source::TauriUpdater { manifest, .. } => (format!("signed download, {manifest}"), false),
                     Source::Link { url } => (url.clone(), false),
                 };

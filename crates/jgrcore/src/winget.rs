@@ -14,12 +14,24 @@ use serde::{Deserialize, Serialize};
 /// Flags shared by every command so winget never stops to ask anything.
 const NON_INTERACTIVE: [&str; 2] = ["--accept-source-agreements", "--disable-interactivity"];
 
+/// The values winget accepts for `--installer-type`.
+pub const INSTALLER_TYPES: &[&str] = &["exe", "msi", "msix", "inno", "nullsoft", "wix", "burn", "portable", "zip"];
+
 /// `winget install` for one package, silent and exact.
 pub fn install_args(id: &str, scope: Option<&str>) -> Vec<String> {
+    install_args_with(id, scope, None)
+}
+
+/// [`install_args`] with a specific installer type.
+pub fn install_args_with(id: &str, scope: Option<&str>, installer_type: Option<&str>) -> Vec<String> {
     let mut a: Vec<String> = ["install", "--id", id, "--exact", "--source", "winget", "--silent", "--accept-package-agreements"].into_iter().map(String::from).collect();
     if let Some(s) = scope {
         a.push("--scope".into());
         a.push(s.into());
+    }
+    if let Some(t) = installer_type {
+        a.push("--installer-type".into());
+        a.push(t.into());
     }
     a.extend(NON_INTERACTIVE.map(String::from));
     a
