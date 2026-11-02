@@ -14,6 +14,7 @@
   import ConfirmDialog from './lib/components/dialogs/ConfirmDialog.svelte';
   import InventoryView from './lib/components/inventory/InventoryView.svelte';
   import Tweaks from './lib/components/tweaks/Tweaks.svelte';
+  import Cleanup from './lib/components/cleanup/Cleanup.svelte';
   import Recipes from './lib/components/recipes/Recipes.svelte';
   import RecipeEditor from './lib/components/recipes/RecipeEditor.svelte';
   import Scripts from './lib/components/scripts/Scripts.svelte';
@@ -128,6 +129,8 @@
       <InventoryView />
     {:else if ui.view === 'tweaks'}
       <Tweaks />
+    {:else if ui.view === 'cleanup'}
+      <Cleanup />
     {:else if ui.view === 'recipes'}
       <Recipes />
     {:else if ui.view === 'recipe'}

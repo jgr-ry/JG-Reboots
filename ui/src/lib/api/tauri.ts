@@ -75,6 +75,8 @@ export function createTauriBackend(): Backend {
 
     getInventory: (refresh) => call('getInventory', { refresh }),
     openSystemPage: (page) => call('openSystemPage', { page }),
+    cleanupInfo: () => call('cleanupInfo'),
+    getBloat: () => call('getBloat'),
 
     listScripts: () => call('listScripts'),
     saveScript: (script) => call('saveScript', { script }),

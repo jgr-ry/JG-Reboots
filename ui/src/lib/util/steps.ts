@@ -17,6 +17,10 @@ export function stepTitle(s: Step): string {
       const a = data.tweaks?.appx.find((x) => x.name === s.name);
       return a ? l(a.label) : s.name;
     }
+    case 'removeProvisioned':
+      return `${t('steps.removeProvisioned')} (${s.names.length})`;
+    case 'uninstall':
+      return s.name;
     case 'script':
       return data.scripts.find((x) => x.id === s.id)?.name ?? s.id;
     case 'restore':
@@ -28,6 +32,7 @@ export function stepTitle(s: Step): string {
 
 export function stepKindLabel(s: Step): string {
   if (s.type === 'reboot') return t('steps.rebootHint');
+  if (s.type === 'uninstall' && s.id.startsWith('bloat:')) return `${t('steps.uninstall')} · ${t('recipes.uninstallHint')}`;
   if (s.type === 'restore') return `${t('steps.restore')} · ${s.path}`;
   return t(`steps.${s.type}`);
 }

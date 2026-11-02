@@ -29,6 +29,7 @@
 
   function statusText(it: BatchItem) {
     if (it.status === 'installed') return t(`install.done.${it.kind}`);
+    if (it.status === 'alreadyInstalled' && (it.kind === 'uninstall' || it.kind === 'removeAppx')) return t('install.status.alreadyGone');
     return t(`install.status.${it.status}`);
   }
 

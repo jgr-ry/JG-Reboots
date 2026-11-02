@@ -1,0 +1,11 @@
+{
+  "format": "jgr-bloat",
+  "version": 1,
+  "antivirus": [
+    { "vendor": "McAfee", "namePatterns": ["^McAfee"], "removalTool": "McAfee Consumer Product Removal (MCPR)", "removalToolUrl": "https://www.mcafee.com/support/s/article/000001616" }
+  ],
+  "programs": [
+    { "id": "wildtangent", "label": { "es": "WildTangent Games", "en": "WildTangent Games" }, "namePattern": "WildTangent", "category": "games", "recommended": true },
+    { "id": "mcafee", "label": { "es": "McAfee", "en": "McAfee" }, "namePattern": "^McAfee", "category": "antivirus", "recommended": true }
+  ]
+}

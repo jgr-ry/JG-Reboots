@@ -57,6 +57,9 @@ pub struct Tweak {
     /// Lowest Windows build where it works (22000 = Windows 11).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_build: Option<u32>,
+    /// Part of the one-click "recommended cleanup" (ads, AI, telemetry extras).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub recommended: bool,
     pub values: Vec<TweakValue>,
 }
 
@@ -88,6 +91,19 @@ pub struct AppxApp {
     /// Not suggested by default (Xbox apps: some people use them).
     #[serde(default)]
     pub opt_in: bool,
+    /// promo | microsoft | xbox | communication | ai | media
+    #[serde(default = "default_appx_category")]
+    pub category: String,
+    /// Part of the one-click "recommended cleanup".
+    #[serde(default)]
+    pub recommended: bool,
+    /// A caveat to show next to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<Localized>,
+}
+
+fn default_appx_category() -> String {
+    "microsoft".into()
 }
 
 /// Values that only an administrator can write: HKLM, and policies even under HKCU

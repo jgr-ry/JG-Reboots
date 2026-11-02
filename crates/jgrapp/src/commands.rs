@@ -361,6 +361,7 @@ pub(crate) fn launch(app: &AppHandle, state: &AppState, steps: Vec<Step>, title:
     let runner = SystemRunner {
         catalog: state.catalog.clone(),
         tweaks: state.tweaks.clone(),
+        bloat: state.bloat.clone(),
         scripts,
         tweak_store: state.tweak_store.clone(),
         cache: state.cache.clone(),
@@ -705,7 +706,16 @@ pub async fn get_inventory(state: State<'_, AppState>, refresh: bool) -> CmdResu
 /// Opens a Windows page: deviceManager, windowsUpdate, appInstaller, restore, storage.
 #[tauri::command(rename_all = "camelCase")]
 pub fn open_system_page(page: String) -> CmdResult<()> {
+    // A Store app's page, to install again something removed: `store:<product id>`.
+    if let Some(id) = page.strip_prefix("store:") {
+        if id.is_empty() || id.len() > 20 || !id.chars().all(|c| c.is_ascii_alphanumeric()) {
+            return Err(other("bad product id"));
+        }
+        return std::process::Command::new("explorer.exe").arg(format!("ms-windows-store://pdp/?productid={id}")).spawn().map(|_| ()).map_err(other);
+    }
     let (program, arg) = match page.as_str() {
+        "security" => ("explorer.exe", "windowsdefender://threatsettings"),
+        "apps" => ("explorer.exe", "ms-settings:appsfeatures"),
         "deviceManager" => ("mmc.exe", "devmgmt.msc"),
         "windowsUpdate" => ("explorer.exe", "ms-settings:windowsupdate-optionalupdates"),
         "appInstaller" => ("explorer.exe", "ms-windows-store://pdp/?productid=9NBLGGH4NNS1"),
@@ -920,7 +930,8 @@ pub fn open_app_url(app: AppHandle, state: State<'_, AppState>, url: String) -> 
     let known = state.catalog.apps.iter().any(|a| a.homepage == url || matches!(&a.source, Source::Link { url: u } if *u == url))
         || url == inventory::INTEL_DRIVERS
         || url == inventory::AMD_DRIVERS
-        || url == "https://github.com/jgr-ry/JG-Reboots-Updates";
+        || url == "https://github.com/jgr-ry/JG-Reboots-Updates"
+        || state.bloat.antivirus.iter().any(|a| a.removal_tool_url.as_deref() == Some(url.as_str()));
     if !known || !url.starts_with("https://") {
         return Err(other("unknown link"));
     }
@@ -1015,6 +1026,34 @@ pub fn portable_info() -> serde_json::Value {
 #[tauri::command(rename_all = "camelCase")]
 pub async fn make_portable(dir: String) -> CmdResult<String> {
     blocking(move || settings::make_portable(Path::new(&dir)).map(|p| p.display().to_string()).map_err(Error::from)).await?
+}
+
+// ── Cleanup: installed programs and antivirus ─────────────────────────────
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupInfo {
+    programs: Vec<jgrcore::programs::Program>,
+    security: jgrcore::programs::SecurityInfo,
+    bloat: jgrcore::programs::BloatCatalog,
+}
+
+/// The junk list (for the recipe editor's picker).
+#[tauri::command]
+pub fn get_bloat(state: State<'_, AppState>) -> jgrcore::programs::BloatCatalog {
+    (*state.bloat).clone()
+}
+
+/// Desktop programs (with the junk flagged) and the antivirus Windows Security knows about.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn cleanup_info(state: State<'_, AppState>) -> CmdResult<CleanupInfo> {
+    let bloat = state.bloat.clone();
+    blocking(move || {
+        let programs = jgrcore::programs::list(&bloat)?;
+        let security = jgrcore::programs::security(&programs, &bloat);
+        Ok(CleanupInfo { programs, security, bloat: (*bloat).clone() })
+    })
+    .await?
 }
 
 // ── Settings ─────────────────────────────────────────────────────────────

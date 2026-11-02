@@ -22,6 +22,12 @@ pub enum Step {
     Tweak { id: String, enable: bool },
     /// Remove a preinstalled Store app.
     RemoveAppx { name: String },
+    /// Keep Windows from installing these Store apps for accounts created later (admin).
+    RemoveProvisioned { names: Vec<String> },
+    /// Uninstall a desktop program: `id` is a program id (`HKLM\...\Uninstall\X`) or
+    /// `bloat:<id>` for every installed program matching that entry of bloat.json.
+    /// `name` is what to show (the program may be gone by the time it is read).
+    Uninstall { id: String, name: String },
     /// Run one of the user's scripts.
     Script { id: String },
     /// Put back the app settings saved in a config backup.
@@ -37,6 +43,8 @@ impl Step {
             Step::Download { .. } => "download",
             Step::Tweak { .. } => "tweak",
             Step::RemoveAppx { .. } => "removeAppx",
+            Step::RemoveProvisioned { .. } => "removeProvisioned",
+            Step::Uninstall { .. } => "uninstall",
             Step::Script { .. } => "script",
             Step::Restore { .. } => "restore",
             Step::Reboot => "reboot",
@@ -48,6 +56,8 @@ impl Step {
         match self {
             Step::App { id } | Step::Download { id } | Step::Tweak { id, .. } | Step::Script { id } => id.clone(),
             Step::RemoveAppx { name } => name.clone(),
+            Step::RemoveProvisioned { names } => names.join(","),
+            Step::Uninstall { id, .. } => id.clone(),
             Step::Restore { path } => path.clone(),
             Step::Reboot => String::new(),
         }
@@ -107,6 +117,20 @@ impl Context<'_> {
             Step::RemoveAppx { name } => {
                 let label = self.tweaks.appx.iter().find(|a| &a.name == name).map(|a| self.l(&a.label)).unwrap_or_else(|| name.clone());
                 Ok(t(label, format!("Remove-AppxPackage {name}")))
+            }
+            Step::RemoveProvisioned { names } => {
+                if names.is_empty() {
+                    return Err("no apps".into());
+                }
+                let label =
+                    if self.lang == "en" { format!("Store apps for new accounts ({})", names.len()) } else { format!("Apps de Windows para cuentas nuevas ({})", names.len()) };
+                Ok(t(label, format!("Remove-AppxProvisionedPackage {}", names.join(", "))))
+            }
+            Step::Uninstall { id, name } => {
+                if !id.starts_with("bloat:") && crate::programs::key_of(id).is_none() {
+                    return Err(format!("not a program: {id}"));
+                }
+                Ok(Task { step: step.clone(), name: name.clone(), detail: format!("uninstall {id}"), interactive: false, winget: false })
             }
             Step::Script { id } => {
                 let s = self.scripts.iter().find(|s| &s.id == id).ok_or_else(|| format!("unknown script {id}"))?;

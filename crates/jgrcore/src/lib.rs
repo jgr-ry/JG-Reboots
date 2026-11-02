@@ -25,6 +25,7 @@ pub mod log;
 pub mod pending;
 pub mod proc;
 pub mod profile;
+pub mod programs;
 pub mod queue;
 pub mod recipes;
 pub mod registry;

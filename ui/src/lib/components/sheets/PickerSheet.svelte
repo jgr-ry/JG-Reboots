@@ -27,11 +27,13 @@
         .map((a) => ({ id: a.id, title: a.name, sub: l(catalog.data?.categories.find((c) => c.id === a.category)?.name), app: a }));
     else if (p.kind === 'tweak') all = (data.tweaks?.tweaks ?? []).map((tw) => ({ id: tw.id, title: l(tw.name), sub: l(tw.description) }));
     else if (p.kind === 'appx') all = (data.tweaks?.appx ?? []).map((a) => ({ id: a.name, title: l(a.label), sub: a.name }));
+    else if (p.kind === 'uninstall') all = (data.bloat?.programs ?? []).map((b) => ({ id: b.id, title: l(b.label), sub: t(`cleanup.junk.${b.category}`) }));
     else all = data.scripts.map((s) => ({ id: s.id, title: s.name, sub: s.shell === 'powerShell' ? 'PowerShell' : 'CMD' }));
     return q ? all.filter((r) => r.title.toLowerCase().includes(q) || r.sub.toLowerCase().includes(q)) : all;
   });
 
-  const TITLES = { apps: 'recipes.pickApps', tweak: 'recipes.pickTweak', appx: 'recipes.pickAppx', script: 'recipes.pickScript' } as const;
+  const TITLES = { apps: 'recipes.pickApps', tweak: 'recipes.pickTweak', appx: 'recipes.pickAppx', script: 'recipes.pickScript', uninstall: 'recipes.pickUninstall' } as const;
+  if (p.kind === 'uninstall') void data.loadBloat();
 
   function close() {
     ui.picker = null;
@@ -51,13 +53,17 @@
           return { type: 'removeAppx', name: id };
         case 'script':
           return { type: 'script', id };
+        case 'uninstall': {
+          const b = data.bloat?.programs.find((x) => x.id === id);
+          return { type: 'uninstall', id: `bloat:${id}`, name: b ? l(b.label) : id };
+        }
       }
     });
     if (steps.length) p.onpick(steps);
     close();
   }
   const sample = $derived<Step>(
-    p.kind === 'tweak' ? { type: 'tweak', id: '', enable: true } : p.kind === 'appx' ? { type: 'removeAppx', name: '' } : p.kind === 'script' ? { type: 'script', id: '' } : { type: 'app', id: '' },
+    p.kind === 'uninstall' ? { type: 'uninstall', id: '', name: '' } : p.kind === 'tweak' ? { type: 'tweak', id: '', enable: true } : p.kind === 'appx' ? { type: 'removeAppx', name: '' } : p.kind === 'script' ? { type: 'script', id: '' } : { type: 'app', id: '' },
   );
 </script>
 

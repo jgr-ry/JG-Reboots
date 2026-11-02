@@ -95,6 +95,8 @@ export type Step =
   | { type: 'download'; id: string }
   | { type: 'tweak'; id: string; enable: boolean }
   | { type: 'removeAppx'; name: string }
+  | { type: 'removeProvisioned'; names: string[] }
+  | { type: 'uninstall'; id: string; name: string }
   | { type: 'script'; id: string }
   | { type: 'restore'; path: string }
   | { type: 'reboot' };
@@ -152,6 +154,7 @@ export interface Tweak {
   description: Localized;
   restart: 'none' | 'explorer' | 'signOut' | 'reboot';
   minBuild?: number;
+  recommended?: boolean;
   values: TweakValue[];
   on: boolean;
   admin: boolean;
@@ -161,8 +164,12 @@ export interface AppxApp {
   label: Localized;
   storeId?: string | null;
   optIn?: boolean;
+  category: AppxCategory;
+  recommended: boolean;
+  note?: Localized | null;
   installed: boolean;
 }
+export type AppxCategory = 'promo' | 'microsoft' | 'xbox' | 'communication' | 'ai' | 'media';
 export interface TweaksInfo {
   groups: Category[];
   tweaks: Tweak[];
@@ -316,6 +323,56 @@ export interface UpdateAvailable {
   date: string | null;
 }
 
+// Cleanup: desktop programs and antivirus
+export interface Program {
+  id: string;
+  name: string;
+  publisher: string;
+  version: string;
+  size: number;
+  installDate: string;
+  machine: boolean;
+  msi: boolean;
+  silent: boolean;
+  bloat: string | null;
+  antivirus: string | null;
+}
+export type BloatCategory = 'antivirus' | 'trial' | 'oem' | 'games' | 'promo' | 'microsoft';
+export interface BloatEntry {
+  id: string;
+  label: Localized;
+  namePattern: string;
+  publisherPattern?: string | null;
+  category: BloatCategory;
+  recommended: boolean;
+  note?: Localized | null;
+}
+export interface AntivirusVendor {
+  vendor: string;
+  namePatterns: string[];
+  removalTool?: string | null;
+  removalToolUrl?: string | null;
+  note?: Localized | null;
+}
+export interface AntivirusProduct {
+  name: string;
+  enabled: boolean;
+  upToDate: boolean;
+  defender: boolean;
+  vendor: string | null;
+  programs: string[];
+}
+export interface DefenderStatus {
+  mode: string;
+  realTime: boolean;
+  tamperProtected: boolean;
+}
+export interface CleanupInfo {
+  programs: Program[];
+  security: { products: AntivirusProduct[]; defender: DefenderStatus | null };
+  bloat: { format: string; version: number; antivirus: AntivirusVendor[]; programs: BloatEntry[] };
+}
+
 export type Theme = 'system' | 'light' | 'dark';
 export type Language = 'system' | 'es' | 'en';
 export type Accent = 'blue' | 'purple' | 'pink' | 'red' | 'orange' | 'yellow' | 'green' | 'graphite';
@@ -400,7 +457,10 @@ export interface Backend {
   restartExplorer(): Promise<void>;
 
   getInventory(refresh: boolean): Promise<InventoryInfo>;
-  openSystemPage(page: 'deviceManager' | 'windowsUpdate' | 'appInstaller' | 'restore' | 'storage'): Promise<void>;
+  openSystemPage(page: 'deviceManager' | 'windowsUpdate' | 'appInstaller' | 'restore' | 'storage' | 'security' | 'apps' | `store:${string}`): Promise<void>;
+  /** Installed desktop programs (junk flagged) and antivirus. Takes a few seconds. */
+  cleanupInfo(): Promise<CleanupInfo>;
+  getBloat(): Promise<CleanupInfo['bloat']>;
 
   listScripts(): Promise<Script[]>;
   saveScript(script: Script): Promise<Script>;

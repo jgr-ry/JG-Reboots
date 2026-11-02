@@ -16,8 +16,9 @@ use jgrcore::{
     elevated::{self, ElevationError, Job, Op},
     install::{self, InstallEvent, InstallOutcome, Installer, Outcome, Phase, SystemInstaller},
     proc,
+    programs::{self, BloatCatalog},
     queue::CancelToken,
-    registry::WinRegistry,
+    registry::{Registry, WinRegistry},
     scripts::{self, Script},
     steps::{Step, StepRunner, Task},
     tweaks::{self, TweakCatalog, TweakStore},
@@ -30,6 +31,7 @@ use crate::settings;
 pub struct SystemRunner {
     pub catalog: Arc<Catalog>,
     pub tweaks: Arc<TweakCatalog>,
+    pub bloat: Arc<BloatCatalog>,
     pub scripts: Vec<Script>,
     pub tweak_store: Arc<Mutex<TweakStore>>,
     pub cache: Arc<Mutex<Cache>>,
@@ -52,11 +54,11 @@ fn failed(kind: ErrorKind, command: String, output: String) -> InstallOutcome {
 impl SystemRunner {
     /// Runs admin ops through one UAC prompt (with a restore point first, once per batch).
     fn elevated(&self, mut ops: Vec<Op>, with_restore_point: bool) -> Result<String, InstallOutcome> {
-        if ops.is_empty() {
-            return Ok(String::new());
-        }
         if with_restore_point && self.restore_point && !self.restore_point_done.swap(true, Ordering::SeqCst) {
             ops.insert(0, Op::RestorePoint { description: "JG Reboots".into() });
+        }
+        if ops.is_empty() {
+            return Ok(String::new());
         }
         match elevated::run_elevated(&settings::exe_path(), &Job { ops: ops.clone() }, &settings::scratch_dir()) {
             Ok(results) => {
@@ -192,6 +194,70 @@ impl SystemRunner {
         }
     }
 
+    /// Store apps for accounts created later: one elevated PowerShell for the whole list.
+    fn run_provisioned(&self, names: &[String]) -> InstallOutcome {
+        let list = names.iter().map(|n| format!("'{}'", n.replace('\'', ""))).collect::<Vec<_>>().join(",");
+        let script = format!(
+            "$names = @({list}); Get-AppxProvisionedPackage -Online | Where-Object {{ $names -contains $_.DisplayName }} | \
+             ForEach-Object {{ Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName -ErrorAction Continue | Out-Null; Write-Output $_.DisplayName }}"
+        );
+        match self.elevated(vec![Op::PowerShell { script }], true) {
+            Ok(out) => ok("Remove-AppxProvisionedPackage (administrator)".into(), out),
+            Err(o) => o,
+        }
+    }
+
+    /// Uninstalls a desktop program (or every program matching a bloat entry) with its own
+    /// uninstaller, and checks that it is really gone.
+    fn run_uninstall(&self, id: &str, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
+        events(InstallEvent::Phase(Phase::Preparing));
+        let list = match programs::list(&self.bloat) {
+            Ok(l) => l,
+            Err(e) => return failed(ErrorKind::Unknown, "list installed programs".into(), e.to_string()),
+        };
+        let targets: Vec<&programs::Program> = match id.strip_prefix("bloat:") {
+            Some(b) => list.iter().filter(|p| p.bloat.as_deref() == Some(b)).collect(),
+            None => list.iter().filter(|p| p.id.eq_ignore_ascii_case(id)).collect(),
+        };
+        if targets.is_empty() {
+            return InstallOutcome { outcome: Outcome::AlreadyInstalled, code: None, installer_code: None, command: format!("uninstall {id}"), output: "not installed".into() };
+        }
+        events(InstallEvent::Phase(Phase::Installing));
+        let mut output = String::new();
+        // A restore point before the first program goes (once per batch, if turned on).
+        // Declining that UAC prompt doesn't stop the uninstall.
+        match self.elevated(Vec::new(), true) {
+            Ok(o) if !o.is_empty() => output.push_str(&format!("{o}\n")),
+            Err(o) => output.push_str(&format!("restore point: {}\n", o.output)),
+            _ => {}
+        }
+        let mut commands = Vec::new();
+        let mut reboot = false;
+        for p in targets {
+            let plan = programs::plan(p);
+            let command = format!("{} {}", plan.program, plan.args).trim().to_string();
+            commands.push(command.clone());
+            output.push_str(&format!("{} ({})\n", p.name, if plan.silent { "silent" } else { "interactive" }));
+            let r = proc::run_streaming(proc::powershell_command(&programs::run_script(&plan)), cancel, &mut |c| output.push_str(c));
+            let code = match r {
+                Ok((Some(c), _)) => c,
+                Ok((None, _)) => return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command, output },
+                Err(proc::RunError::NotFound) => return failed(ErrorKind::Unknown, command, "PowerShell is not available".into()),
+                Err(proc::RunError::Io(e)) => return failed(ErrorKind::Unknown, command, format!("{output}{e}")),
+            };
+            let gone = !matches!(code, 1223 | 1602) && wait_gone(&p.id, cancel);
+            output.push_str(&format!("exit {code}, {}\n", if gone { "removed" } else { "still installed" }));
+            match code {
+                3010 | 1641 => reboot = true,
+                _ if gone => {}
+                1223 | 1602 => return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: Some(code as i64), command, output },
+                _ => return InstallOutcome { outcome: Outcome::Failed(ErrorKind::InstallerFailed), code: None, installer_code: Some(code as i64), command, output },
+            }
+        }
+        let outcome = if reboot { Outcome::InstalledRebootPending } else { Outcome::Installed };
+        InstallOutcome { outcome, code: None, installer_code: None, command: commands.join("\n"), output }
+    }
+
     fn run_script(&self, id: &str, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
         let Some(s) = self.scripts.iter().find(|s| s.id == id) else { return failed(ErrorKind::NotFound, id.into(), String::new()) };
         let dir = settings::scratch_dir();
@@ -236,6 +302,21 @@ impl SystemRunner {
             Err(e) => failed(ErrorKind::Unknown, path.into(), e),
         }
     }
+}
+
+/// Waits a little for an uninstaller that hands over to a copy of itself to finish.
+fn wait_gone(id: &str, cancel: &CancelToken) -> bool {
+    let Some((hive, key)) = programs::key_of(id) else { return false };
+    for _ in 0..30 {
+        if !WinRegistry.key_exists(hive, key) {
+            return true;
+        }
+        if cancel.is_cancelled() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
+    !WinRegistry.key_exists(hive, key)
 }
 
 /// Puts back app settings from a backup: files, then registry keys, then VS Code extensions.
@@ -319,6 +400,11 @@ impl StepRunner for SystemRunner {
                 events(InstallEvent::Phase(Phase::Installing));
                 self.run_appx(name)
             }
+            Step::RemoveProvisioned { names } => {
+                events(InstallEvent::Phase(Phase::Installing));
+                self.run_provisioned(names)
+            }
+            Step::Uninstall { id, .. } => self.run_uninstall(id, events, cancel),
             Step::Script { id } => self.run_script(id, events, cancel),
             Step::Restore { path } => {
                 events(InstallEvent::Phase(Phase::Installing));
