@@ -8,6 +8,10 @@
   import { catalog, searchApps } from '../../stores/catalog.svelte';
   import { settings } from '../../stores/settings.svelte';
   import type { App } from '../../api';
+  import { locations } from '../../stores/locations.svelte';
+
+  /** Pseudo-category: the catalog apps already on this PC. */
+  const MINE = 'installed';
 
   let searchEl: HTMLInputElement | undefined = $state();
 
@@ -16,17 +20,25 @@
   const searching = $derived(ui.search.trim().length > 0);
 
   /** Search covers every category; otherwise the chosen one (or all). */
-  const base = $derived(searching || !ui.category ? catalog.apps : catalog.apps.filter((a) => a.category === ui.category));
+  const mine = $derived(ui.category === MINE && !searching);
+  const installedIds = $derived(catalog.detection?.installed ?? []);
+  const base = $derived(
+    mine ? catalog.apps.filter((a) => catalog.isInstalled(a.id)) : searching || !ui.category ? catalog.apps : catalog.apps.filter((a) => a.category === ui.category),
+  );
   const matched = $derived(searchApps(base, ui.search, catName));
-  const hidden = $derived(settings.value.showInstalled ? [] : matched.filter((a) => catalog.isInstalled(a.id)));
+  const hidden = $derived(settings.value.showInstalled || mine ? [] : matched.filter((a) => catalog.isInstalled(a.id)));
+  // Where the installed apps are, for their Open / Folder buttons.
+  $effect(() => {
+    if (installedIds.length) void locations.load(installedIds);
+  });
   const visible = $derived(hidden.length ? matched.filter((a) => !catalog.isInstalled(a.id)) : matched);
   const selectable = $derived(visible.filter((a) => catalog.installable(a) && !catalog.isInstalled(a.id)));
   const allSelected = $derived(selectable.length > 0 && selectable.every((a) => catalog.selected.has(a.id)));
 
   /** Grouped by category when showing everything. */
   const groups = $derived(
-    ui.category && !searching
-      ? [{ id: ui.category, apps: visible }]
+    mine || (ui.category && !searching)
+      ? [{ id: ui.category ?? '', apps: visible }]
       : cats.map((c) => ({ id: c.id, apps: visible.filter((a) => a.category === c.id) })).filter((g) => g.apps.length),
   );
 
@@ -77,6 +89,9 @@
         <div class="head-title">
           {#if searching}
             <h1>{t('catalog.searchResults', { count: visible.length })}</h1>
+          {:else if mine}
+            <span class="chip"><Icon name="checkCircle" size={20} /></span>
+            <h1>{t('apps.mine')}</h1>
           {:else if current}
             <span class="chip"><Icon name={current.icon as GlyphName} size={20} /></span>
             <h1>{l(current.name)}</h1>
@@ -92,6 +107,9 @@
         {/if}
       </header>
 
+      {#if mine}
+        <p class="hint">{installedIds.length ? t('apps.mineHint') : t('apps.mineNone')}</p>
+      {/if}
       {#if hidden.length}
         <p class="hint">{t('catalog.hiddenInstalled', { count: hidden.length })}</p>
       {/if}

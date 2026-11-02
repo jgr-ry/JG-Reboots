@@ -21,6 +21,7 @@ import type {
   HistoryEntry,
   ImportedFile,
   InventoryInfo,
+  AppLocation,
   DiskHealth,
   Health,
   HealthAdmin,
@@ -639,6 +640,23 @@ export function createMockBackend(): Backend {
     async getInventory(refresh) {
       await sleep(refresh ? 1500 : 700);
       return structuredClone(INVENTORY);
+    },
+    async locateApps(ids) {
+      await sleep(500);
+      return ids
+        .map((id) => catalog.apps.find((a) => a.id === id))
+        .filter((a) => !!a)
+        .map((a): AppLocation => {
+          const user = /discord|spotify|vscode|zen|github-desktop/.test(a.id);
+          const folder = user ? `C:\\Users\\Jose\\AppData\\Local\\Programs\\${a.name}` : `C:\\Program Files\\${a.publisher.split(/[ ,]/)[0]}\\${a.name}`;
+          return { id: a.id, folder, exe: `${folder}\\${a.id.replace(/-/g, '')}.exe`, appId: a.id, shortcut: null };
+        });
+    },
+    openApp: async () => sleep(200),
+    revealApp: async () => sleep(150),
+    async appDesktopShortcut(id) {
+      await sleep(300);
+      return `C:\\Users\\Jose\\Desktop\\${catalog.apps.find((a) => a.id === id)?.name ?? id}.lnk`;
     },
     async getHealth(refresh) {
       await sleep(refresh ? 2200 : 1200);

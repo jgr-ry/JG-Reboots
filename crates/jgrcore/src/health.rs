@@ -414,7 +414,9 @@ mod tests {
 
     #[test]
     fn healthy_nvme_is_good() {
-        let d = disk(json!({"deviceId":"0","busType":17,"mediaType":4,"healthStatus":0,"nvme":{"criticalWarning":0,"availableSparePct":100,"availableSpareThresholdPct":10,"percentageUsed":3,"mediaErrors":0,"temperatureC":41}}));
+        let d = disk(
+            json!({"deviceId":"0","busType":17,"mediaType":4,"healthStatus":0,"nvme":{"criticalWarning":0,"availableSparePct":100,"availableSpareThresholdPct":10,"percentageUsed":3,"mediaErrors":0,"temperatureC":41}}),
+        );
         let h = build(json!({"disk":{"physical":[d]}}), None);
         let d = &h.disks[0];
         assert_eq!(d.life_remaining_pct, Some(97.0));
@@ -436,7 +438,9 @@ mod tests {
 
     #[test]
     fn worn_and_failing_disks() {
-        let hdd = disk(json!({"deviceId":"0","mediaType":3,"spindleSpeed":7200,"healthStatus":0,"ata":{"reallocatedSectors":8,"pendingSectors":0,"belowThreshold":[]},"temperatureC":52}));
+        let hdd = disk(
+            json!({"deviceId":"0","mediaType":3,"spindleSpeed":7200,"healthStatus":0,"ata":{"reallocatedSectors":8,"pendingSectors":0,"belowThreshold":[]},"temperatureC":52}),
+        );
         let v = verdict(&hdd);
         assert_eq!(v.level, Level::Warning);
         assert_eq!(v.reasons, ["reallocated_sectors", "temperature_high"]);

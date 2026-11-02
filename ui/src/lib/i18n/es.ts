@@ -281,6 +281,24 @@ const es = {
     restorePoints: 'Puntos de restauración',
     addToRecipe: 'Añadir a una receta',
   },
+  apps: {
+    mine: 'Instaladas',
+    mineHint: 'Las apps del catálogo que ya tienes. Ábrelas o mira dónde están.',
+    mineNone: 'Aún no hay ninguna app del catálogo instalada.',
+    open: 'Abrir',
+    folder: 'Carpeta',
+    opening: 'Abriendo {name}…',
+    openError: 'No se pudo abrir {name}',
+    revealTitle: 'Mostrar en el Explorador: {path}',
+    revealError: 'No se pudo mostrar la carpeta de {name}',
+    shortcut: 'Acceso directo en el escritorio',
+    shortcutDone: 'Acceso directo de {name} en el escritorio',
+    shortcutError: 'No se pudo crear el acceso directo de {name}',
+    whereHint: 'Tus apps ya están en el menú Inicio. Ábrelas desde aquí o pulsa la carpeta para ver dónde se instalaron.',
+    inStart: 'En el menú Inicio',
+    finding: 'Buscando dónde está…',
+    notFound: 'Instalada; Windows no dice dónde.',
+  },
   inventory: {
     title: 'Equipo y drivers',
     subtitle: 'Lo que tiene tu PC, cómo están sus discos y los drivers que le faltan.',
@@ -695,7 +713,7 @@ const es = {
     title: 'Novedades de JG Reboots {version}',
     ok: 'Entendido',
     v1_2_0:
-      'Nueva pantalla «Optimizar»: libera espacio (temporales, Windows Update, cachés, Windows.old) viendo antes cuánto, repara Windows con DISM y SFC, revisa el disco y hace TRIM en los SSD.\nElige qué programas se abren al encender el PC, el plan de energía y si quieres hibernación.\nEquipo y drivers ahora te dice cómo están tus discos: vida útil, temperatura, horas encendido, TB escritos y SMART, con un veredicto claro.\nTambién TPM, Secure Boot, BitLocker, activación, la RAM por ranura (y si XMP está apagado), si tu pantalla va a menos Hz de los que admite, la red y la batería.\n125 apps más en el catálogo: ofimática, comunicación, seguridad, diseño y runtimes para juegos, con 5 packs nuevos.\n8 ajustes nuevos con efecto real (transparencias, animaciones, Sensor de almacenamiento, Integridad de memoria…).',
+      'Nueva pantalla «Optimizar»: libera espacio (temporales, Windows Update, cachés, Windows.old) viendo antes cuánto, repara Windows con DISM y SFC, revisa el disco y hace TRIM en los SSD.\nElige qué programas se abren al encender el PC, el plan de energía y si quieres hibernación.\nEquipo y drivers ahora te dice cómo están tus discos: vida útil, temperatura, horas encendido, TB escritos y SMART, con un veredicto claro.\nTambién TPM, Secure Boot, BitLocker, activación, la RAM por ranura (y si XMP está apagado), si tu pantalla va a menos Hz de los que admite, la red y la batería.\n125 apps más en el catálogo: ofimática, comunicación, seguridad, diseño y runtimes para juegos, con 5 packs nuevos.\n8 ajustes nuevos con efecto real (transparencias, animaciones, Sensor de almacenamiento, Integridad de memoria…).\nAl terminar de instalar ves dónde quedó cada app: ábrela, ve a su carpeta o ponle un acceso directo en el escritorio. «Instaladas» reúne las que ya tienes.',
     v1_1_0:
       'Nueva pantalla «Limpiar Windows»: una limpieza recomendada con un clic, revisada antes de aplicarla.\nQuita más de 100 apps preinstaladas de la Store (publicidad, juegos patrocinados, extras de Microsoft), también para las cuentas nuevas.\nDesinstala programas de prueba y del fabricante (McAfee, Norton, WildTangent, ExpressVPN…) con su propio desinstalador; los drivers nunca se tocan.\nAntivirus: ves cuál está activo, quitas los de prueba y tienes a mano la herramienta oficial de cada marca. Microsoft Defender vuelve solo.\n30 ajustes nuevos: anuncios, sugerencias, Recall y otras funciones de IA de Windows 11, y desactivar las tareas de telemetría.\nOneDrive se quita del todo (proceso, entrada del Explorador, tareas y arranque), sin borrar tu carpeta con archivos.\nLas recetas pueden desinstalar programas basura si están en el PC.',
     v1_0_0:

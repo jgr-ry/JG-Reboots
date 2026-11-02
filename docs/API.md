@@ -25,6 +25,8 @@ Los comandos se llaman en camelCase desde la UI y se registran en snake_case en 
 | `getInventory(refresh)` | `{ inventory, hints }` | Hardware por WMI/CIM; `hints`: driver de gráfica, chipset o dispositivos sin driver. |
 | `getHealth(refresh)` | `Health` | `{ disks, user, admin }`: salud de cada disco ya juzgada (`verdict: { level, reasons, partial, temperatureLimitC }`) y lo que leyó el script de usuario (`system`, `platform`, `cpuRamGpu`, `monitors`, `network`, `battery`, `temperatures`). Unos segundos. |
 | `getHealthAdmin()` | `Health` | El análisis completo como administrador (un UAC): contadores de fiabilidad, SMART, TPM, BitLocker y batería en `admin`; sus discos sustituyen a los del usuario. |
+| `locateApps(ids)` | `AppLocation[]` | `{ id, folder, exe, appId, shortcut }` de apps del catálogo instaladas: menú Inicio (`Get-StartApps` y sus accesos directos), la lista de programas (`InstallLocation`, `DisplayIcon`) y la carpeta de paquetes portables de winget. |
+| `openApp(id)` / `revealApp(id)` / `appDesktopShortcut(id)` | — / — / ruta | Abrir como desde el menú Inicio, mostrar su carpeta con el programa seleccionado, acceso directo en el escritorio. Solo apps que `locateApps` ya encontró. |
 | `openSystemPage(page)` | — | `deviceManager`, `windowsUpdate`, `updates`, `appInstaller`, `restore`, `storage`, `security` (Seguridad de Windows), `deviceSecurity`, `apps` (Aplicaciones instaladas), `display`, `activation`, `power` o `store:<id>` (la ficha de una app en la Store). |
 
 ## Perfiles y recetas
