@@ -47,6 +47,7 @@
 - [x] 8 ajustes con efecto medido: transparencias, animaciones, submenús, repetición de teclas, Sensor de almacenamiento, apps de la Store en segundo plano, frenado de programas en segundo plano, Integridad de memoria (opcional, con aviso).
 - [x] Equipo y drivers: salud de cada disco (vida útil, temperatura, horas, TB escritos, SMART, registro de salud NVMe) con veredicto Bueno / Atención / Mal, análisis completo como administrador, TPM, Secure Boot, BitLocker, activación, RAM por ranura con aviso de XMP, pantallas y su frecuencia máxima, red, batería, última actualización.
 - [x] Las recetas pueden incluir mantenimiento (solo lo que no borra para siempre ni corta la red).
+- [x] Al terminar de instalar, cada app dice dónde quedó y se abre, se muestra su carpeta o se le crea un acceso directo en el escritorio; «Instaladas» en el catálogo.
 - [ ] Probar los scripts de salud en PCs reales: NVMe, SATA, HDD, USB, RAID Intel RST y portátil.
 - [ ] Juntar las tareas de administrador de un mismo mantenimiento en un solo aviso de UAC (hoy, uno por tarea) y poder cancelarlas.
 

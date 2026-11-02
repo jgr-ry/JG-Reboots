@@ -55,6 +55,8 @@ pub struct AppState {
     pub inventory: Mutex<Option<Inventory>>,
     /// The last health reading: as the user, and as administrator when it was asked for.
     pub health: Arc<Mutex<(Option<serde_json::Value>, Option<serde_json::Value>)>>,
+    /// Where installed catalog apps are, as last found.
+    pub locations: Arc<Mutex<std::collections::HashMap<String, jgrcore::locate::AppLocation>>>,
     /// Started with --resume (after a restart).
     pub resume: bool,
     /// Icon lookups in flight.
@@ -138,6 +140,7 @@ pub fn run() {
             mica: Mutex::new(false),
             inventory: Mutex::new(None),
             health: Default::default(),
+            locations: Default::default(),
             resume,
             icons_busy: Mutex::new(Default::default()),
         })
@@ -191,6 +194,10 @@ pub fn run() {
             commands::set_startup,
             commands::get_health,
             commands::get_health_admin,
+            commands::locate_apps,
+            commands::open_app,
+            commands::reveal_app,
+            commands::app_desktop_shortcut,
             commands::list_scripts,
             commands::save_script,
             commands::delete_script,

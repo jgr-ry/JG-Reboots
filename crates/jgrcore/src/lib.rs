@@ -22,6 +22,7 @@ pub mod history;
 pub mod icons;
 pub mod install;
 pub mod inventory;
+pub mod locate;
 pub mod log;
 pub mod maintenance;
 pub mod pending;

@@ -136,9 +136,7 @@ pub fn measure_all_script(c: &MaintenanceCatalog) -> String {
 
 /// Reads what [`measure_all_script`] printed.
 pub fn parse_measures(v: &serde_json::Value) -> std::collections::BTreeMap<String, u64> {
-    v.as_object()
-        .map(|o| o.iter().filter_map(|(k, v)| v.as_f64().filter(|n| n.is_finite() && *n >= 0.0).map(|n| (k.clone(), n as u64))).collect())
-        .unwrap_or_default()
+    v.as_object().map(|o| o.iter().filter_map(|(k, v)| v.as_f64().filter(|n| n.is_finite() && *n >= 0.0).map(|n| (k.clone(), n as u64))).collect()).unwrap_or_default()
 }
 
 /// The bytes an action reports as freed (`freed=<n>` on its last line that has one).

@@ -423,6 +423,16 @@ export interface StartupItem {
   path: string;
 }
 
+/** Where an installed catalog app is. */
+export interface AppLocation {
+  id: string;
+  folder: string | null;
+  exe: string | null;
+  /** Start menu id: opens the app like the Start menu does. */
+  appId: string | null;
+  shortcut: string | null;
+}
+
 export type HealthLevel = 'good' | 'warning' | 'bad' | 'unknown';
 export interface DiskHealth {
   deviceId: string;
@@ -647,6 +657,12 @@ export interface Backend {
   getHealth(refresh: boolean): Promise<Health>;
   /** The full check as administrator (one UAC prompt). */
   getHealthAdmin(): Promise<Health>;
+  /** Where these installed apps are (folder, program, Start menu entry). */
+  locateApps(ids: string[]): Promise<AppLocation[]>;
+  openApp(id: string): Promise<void>;
+  revealApp(id: string): Promise<void>;
+  /** Puts a shortcut on the desktop; returns its path. */
+  appDesktopShortcut(id: string): Promise<string>;
   openSystemPage(page: 'deviceManager' | 'windowsUpdate' | 'appInstaller' | 'restore' | 'storage' | 'security' | 'apps' | 'display' | 'activation' | 'power' | 'updates' | 'deviceSecurity' | `store:${string}`): Promise<void>;
   /** Installed desktop programs (junk flagged) and antivirus. Takes a few seconds. */
   cleanupInfo(): Promise<CleanupInfo>;

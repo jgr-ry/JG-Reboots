@@ -9,6 +9,7 @@
   import { ui } from '../../stores/ui.svelte';
   import { askCancelBatch, retryFailed, rebootNow } from '../../stores/actions';
   import type { BatchItem } from '../../api';
+  import { locations, shortPath } from '../../stores/locations.svelte';
 
   const b = $derived(batch.current);
   const s = $derived(b ? summarize(b) : null);
@@ -17,6 +18,18 @@
   /** Installing apps, or other work (a cleanup, tweaks, scripts)? */
   const installing = $derived(!!b?.items.some((i) => i.kind === 'app'));
   const awaiting = $derived(b?.state === 'awaitingReboot');
+  /** Apps that are on the PC now: once the run is over, find where they are. */
+  const placed = (it: BatchItem) => it.kind === 'app' && (it.status === 'installed' || it.status === 'alreadyInstalled' || it.status === 'rebootPending');
+  const placedIds = $derived(b && b.state !== 'running' ? b.items.filter(placed).map((i) => i.refId) : []);
+  const placedKey = $derived(placedIds.join(','));
+  let lookedUp = '';
+  $effect(() => {
+    // Once per finished run (fresh: the app may have just moved in).
+    if (placedKey && placedKey !== lookedUp) {
+      lookedUp = placedKey;
+      void locations.load(placedKey.split(','), true);
+    }
+  });
   const remaining = $derived(b ? b.items.filter((i) => i.status === 'queued').length : 0);
   /** The steps left are saved (or there are none), so restarting now loses nothing. */
   const safeToRestart = $derived(!!b && (remaining === 0 || batch.pending?.fromBatch === b.id));
@@ -102,6 +115,7 @@
               </div>
               {#if awaiting}<p class="hint">{remaining ? t('install.rebootText', { count: remaining }) : t('install.rebootLast')}</p>{/if}
               {#if s.failed === 0 && b.state === 'finished'}<p class="hint">{t('install.allGood')}</p>{/if}
+              {#if placedIds.length}<p class="hint"><Icon name="folder" size={14} />{t('apps.whereHint')}</p>{/if}
               {#if s.reboot}<p class="hint warn"><Icon name="restart" size={14} />{t('install.rebootNote')}</p>{/if}
             {/if}
             <div class="actions">
@@ -153,6 +167,27 @@
                   <div class="progress" class:indeterminate={it.progress == null}>
                     <span style:width={it.progress != null ? `${it.progress * 100}%` : undefined}></span>
                   </div>
+                {:else if b.state !== 'running' && placed(it)}
+                  {@const loc = locations.get(it.refId)}
+                  {#if loc}
+                    <div class="where">
+                      {#if loc.folder || loc.exe}
+                        <button type="button" class="path" title={t('apps.revealTitle', { path: loc.folder ?? loc.exe ?? '' })} onclick={() => void locations.reveal(it.refId, it.name)}>
+                          <Icon name="folder" size={13} /><span class="truncate">{shortPath(loc.folder ?? loc.exe ?? '', 3)}</span>
+                        </button>
+                      {:else}
+                        <span class="path faint"><Icon name="windows" size={13} />{t('apps.inStart')}</span>
+                      {/if}
+                      <span class="acts">
+                        <button type="button" class="btn sm" onclick={() => void locations.open(it.refId, it.name)}><Icon name="play" size={12} />{t('apps.open')}</button>
+                        <button type="button" class="btn sm plain" title={t('apps.shortcut')} aria-label={t('apps.shortcut')} onclick={() => void locations.shortcut(it.refId, it.name)}><Icon name="link" size={13} /></button>
+                      </span>
+                    </div>
+                  {:else if loc === undefined && locations.loading}
+                    <span class="where faint"><span class="spinner sm"></span>{t('apps.finding')}</span>
+                  {:else if loc === null}
+                    <span class="where faint">{t('apps.notFound')}</span>
+                  {/if}
                 {:else if it.status === 'failed' && it.error}
                   <p class="err">
                     {t(`install.errors.${it.error}`)}
@@ -386,6 +421,43 @@
     to {
       transform: translateX(300%);
     }
+  }
+  .where {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    font-size: var(--fs-sm);
+  }
+  .where.faint {
+    color: var(--text-3);
+    gap: 6px;
+  }
+  .path {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  button.path:hover {
+    color: var(--accent);
+  }
+  .path :global(svg) {
+    flex: none;
+    color: var(--accent);
+  }
+  .acts {
+    display: flex;
+    gap: 4px;
+    flex: none;
   }
   .err {
     margin: 0;

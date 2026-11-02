@@ -5,12 +5,14 @@
   import { t, l } from '../../i18n/index.svelte';
   import { catalog } from '../../stores/catalog.svelte';
   import { api } from '../../api';
+  import { locations } from '../../stores/locations.svelte';
 
   let { app }: { app: App } = $props();
 
   const link = $derived(app.source.type === 'link');
   const selected = $derived(catalog.selected.has(app.id));
   const installed = $derived(catalog.isInstalled(app.id));
+  const loc = $derived(installed ? locations.get(app.id) : undefined);
 
   function activate() {
     if (link && app.source.type === 'link') void api.openAppUrl(app.source.url);
@@ -70,9 +72,24 @@
       <span class="note">{l(app.note)}</span>
     {/if}
   </div>
+  {#if loc}
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="installed-acts" onclick={(e) => e.stopPropagation()}>
+      <button type="button" class="btn sm" onclick={() => void locations.open(app.id, app.name)}><Icon name="play" size={12} />{t('apps.open')}</button>
+      {#if loc.folder || loc.exe}
+        <button type="button" class="btn sm plain" title={t('apps.revealTitle', { path: loc.folder ?? loc.exe ?? '' })} onclick={() => void locations.reveal(app.id, app.name)}><Icon name="folder" size={13} />{t('apps.folder')}</button>
+      {/if}
+    </div>
+  {/if}
 </div>
 
 <style>
+  .installed-acts {
+    display: flex;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 2px;
+  }
   .card {
     position: relative;
     display: flex;
