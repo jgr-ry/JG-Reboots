@@ -74,6 +74,8 @@ export function createTauriBackend(): Backend {
     restartExplorer: () => call('restartExplorer'),
 
     getInventory: (refresh) => call('getInventory', { refresh }),
+    getHealth: (refresh) => call('getHealth', { refresh }),
+    getHealthAdmin: () => call('getHealthAdmin'),
     openSystemPage: (page) => call('openSystemPage', { page }),
     cleanupInfo: () => call('cleanupInfo'),
     getBloat: () => call('getBloat'),

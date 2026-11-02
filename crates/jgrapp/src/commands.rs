@@ -764,6 +764,11 @@ pub fn open_system_page(page: String) -> CmdResult<()> {
         "appInstaller" => ("explorer.exe", "ms-windows-store://pdp/?productid=9NBLGGH4NNS1"),
         "restore" => ("rstrui.exe", ""),
         "storage" => ("explorer.exe", "ms-settings:storagesense"),
+        "display" => ("explorer.exe", "ms-settings:display-advanced"),
+        "activation" => ("explorer.exe", "ms-settings:activation"),
+        "power" => ("explorer.exe", "ms-settings:powersleep"),
+        "updates" => ("explorer.exe", "ms-settings:windowsupdate"),
+        "deviceSecurity" => ("explorer.exe", "windowsdefender://devicesecurity"),
         _ => return Err(other("unknown page")),
     };
     let mut c = std::process::Command::new(program);

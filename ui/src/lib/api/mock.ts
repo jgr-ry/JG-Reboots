@@ -21,6 +21,10 @@ import type {
   HistoryEntry,
   ImportedFile,
   InventoryInfo,
+  DiskHealth,
+  Health,
+  HealthAdmin,
+  HealthUser,
   MaintenanceCatalog,
   PowerInfo,
   StartupItem,
@@ -141,6 +145,111 @@ const INVENTORY: InventoryInfo = {
     { kind: 'missing', vendor: '', target: 'Controlador Ethernet', appId: null, url: null },
   ],
 };
+
+
+const NVME_DISK: DiskHealth = {
+  deviceId: '0',
+  model: 'Samsung SSD 990 PRO 2TB',
+  serial: '***********0412',
+  firmware: '4B2QJXD7',
+  sizeBytes: 2000398934016,
+  mediaType: 4,
+  busType: 17,
+  spindleSpeed: 0,
+  healthStatus: 0,
+  operationalStatus: [2],
+  lifeRemainingPct: 97,
+  lifeSource: 'nvme_log',
+  temperatureC: 41,
+  powerOnHours: 1874,
+  tbWritten: 18.42,
+  nvme: { criticalWarning: 0, availableSparePct: 100, availableSpareThresholdPct: 10, percentageUsed: 3, tbRead: 26.9, tbWritten: 18.42, powerCycles: 412, powerOnHours: 1874, unsafeShutdowns: 9, mediaErrors: 0 },
+  counters: null,
+  ata: null,
+  ataPredictFailure: null,
+  detailed: false,
+  verdict: { level: 'good', reasons: [], partial: false, temperatureLimitC: 70 },
+};
+const HDD_USER: DiskHealth = {
+  deviceId: '1',
+  model: 'WDC WD40EZAZ-00SF3B0',
+  serial: '********7K2X',
+  firmware: '80.00A80',
+  sizeBytes: 4000787030016,
+  mediaType: 3,
+  busType: 11,
+  spindleSpeed: 5400,
+  healthStatus: 0,
+  operationalStatus: [2],
+  lifeRemainingPct: null,
+  lifeSource: '',
+  temperatureC: null,
+  powerOnHours: null,
+  tbWritten: null,
+  nvme: null,
+  counters: null,
+  ata: null,
+  ataPredictFailure: null,
+  detailed: false,
+  verdict: { level: 'good', reasons: [], partial: true, temperatureLimitC: 50 },
+};
+const HDD_ADMIN: DiskHealth = {
+  ...HDD_USER,
+  temperatureC: 38,
+  powerOnHours: 21940,
+  counters: { wearPct: 0, readErrorsUncorrected: 0, writeErrorsUncorrected: 0, startStopCycleCount: 3120 },
+  ata: { reallocatedSectors: 8, pendingSectors: 0, offlineUncorrectable: 0, powerCyclesRaw: 3120, lifeAttrId: '', belowThreshold: [] },
+  ataPredictFailure: false,
+  detailed: true,
+  verdict: { level: 'warning', reasons: ['reallocated_sectors'], partial: false, temperatureLimitC: 50 },
+};
+const HEALTH_USER: HealthUser = {
+  system: { caption: 'Microsoft Windows 11 Pro', editionId: 'Professional', displayVersion: '25H2', build: 26200, ubr: 6899, isWindows11: true, uptimeHours: 52.4, fastStartupEnabled: false, lastUpdateInstalled: '2026-10-28T19:02:11', daysSinceLastUpdate: 5, pcSystemType: 1 },
+  platform: {
+    firmwareType: 'UEFI',
+    secureBootEnabled: true,
+    tpm: { present: true, version: '2.0' },
+    virtualization: { firmwareEnabled: true, hypervisorPresent: true },
+    deviceGuard: { vbsStatus: 2, servicesRunning: [2] },
+    bitlockerShell: [{ drive: 'C:', shellProtection: 2 }],
+    activation: { licenseStatus: 1, name: 'Windows(R), Professional edition', description: 'Windows(R) Operating System, RETAIL channel', channel: 'Retail' },
+  },
+  cpuRamGpu: {
+    cpus: [{ name: 'AMD Ryzen 7 7800X3D 8-Core Processor', socket: 'AM5', cores: 8, threads: 16, baseClockMHz: 4201, l2CacheKB: 8192, l3CacheKB: 98304, loadPct: 6 }],
+    ram: {
+      totalVisibleBytes: 33454870528,
+      freeBytes: 21474836480,
+      slotsTotal: 4,
+      slotsUsed: 2,
+      maxCapacityBytes: 206158430208,
+      modules: [
+        { slot: 'DIMM_A2', capacityBytes: 17179869184, manufacturer: 'Kingston', partNumber: 'KF560C36-16', speedMTs: 4800, configuredMTs: 4800, ratedFromPartNumberMTs: 6000, xmpLikelyOff: true, smbiosMemoryType: 34 },
+        { slot: 'DIMM_B2', capacityBytes: 17179869184, manufacturer: 'Kingston', partNumber: 'KF560C36-16', speedMTs: 4800, configuredMTs: 4800, ratedFromPartNumberMTs: 6000, xmpLikelyOff: true, smbiosMemoryType: 34 },
+      ],
+    },
+    gpus: [{ name: 'NVIDIA GeForce RTX 4070 SUPER', vramBytes: 12884901888, driverAgeDays: 62, currentWidth: 2560, currentHeight: 1440, currentRefreshHz: 60 }],
+  },
+  monitors: {
+    monitors: [{ name: 'LG ULTRAGEAR', manufacturerCode: 'GSM', diagonalInchesApprox: 27, year: 2024, width: 2560, height: 1440, refreshHz: 60, maxRefreshHzAtThisResolution: 165, primary: true, videoOutputTechnology: 10 }],
+  },
+  network: {
+    adapters: [
+      { name: 'Wi-Fi', description: 'Intel(R) Wi-Fi 6E AX211 160MHz', status: 'Up', ndisPhysicalMedium: 9, linkSpeed: '1.2 Gbps', ipv4: ['192.168.1.42/24'], gateway: '192.168.1.1', dns: ['192.168.1.1'], networkName: 'MOVISTAR_PLUS_5G', ipv4Connectivity: 'Internet' },
+      { name: 'Ethernet', description: 'Realtek PCIe 2.5GbE Family Controller', status: 'Disconnected', ndisPhysicalMedium: 14, linkSpeed: '0 bps', ipv4: [], gateway: '', dns: [], networkName: null, ipv4Connectivity: null },
+    ],
+  },
+  battery: { present: false },
+  temperatures: { nvidia: [{ name: 'NVIDIA GeForce RTX 4070 SUPER', temperatureC: 38, utilizationPct: 3, fanPct: 0, powerW: 14.6 }] },
+};
+const HEALTH_ADMIN: HealthAdmin = {
+  battery: { present: false },
+  platform: {
+    tpm: { present: true, ready: true, specVersion: '2.0', manufacturer: 'AMD' },
+    secureBoot: { supported: true, enabled: true },
+    bitlocker: [{ mountPoint: 'C:', protectionStatus: 'On', volumeStatus: 'FullyEncrypted', encryptionPercentage: 100 }],
+  },
+};
+let healthAdmin = false;
 
 export function createMockBackend(): Backend {
   const listeners = new Map<string, Set<(p: unknown) => void>>();
@@ -530,6 +639,16 @@ export function createMockBackend(): Backend {
     async getInventory(refresh) {
       await sleep(refresh ? 1500 : 700);
       return structuredClone(INVENTORY);
+    },
+    async getHealth(refresh) {
+      await sleep(refresh ? 2200 : 1200);
+      const h: Health = { disks: [NVME_DISK, healthAdmin ? HDD_ADMIN : HDD_USER], user: HEALTH_USER, admin: healthAdmin ? HEALTH_ADMIN : null };
+      return structuredClone(h);
+    },
+    async getHealthAdmin() {
+      await sleep(2500);
+      healthAdmin = true;
+      return structuredClone({ disks: [{ ...NVME_DISK, detailed: true }, HDD_ADMIN], user: HEALTH_USER, admin: HEALTH_ADMIN });
     },
     openSystemPage: async () => {},
     getBloat: async () => structuredClone(bloatCat),
