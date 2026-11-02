@@ -29,6 +29,9 @@ pub enum Op {
     /// A PowerShell snippet.
     #[serde(rename_all = "camelCase")]
     PowerShell { script: String },
+    /// A PowerShell snippet that may take long (DISM, SFC): its own time limit.
+    #[serde(rename_all = "camelCase")]
+    PowerShellTimed { script: String, timeout_secs: u64 },
     /// A Windows restore point (needs System Protection on for C:).
     #[serde(rename_all = "camelCase")]
     RestorePoint { description: String },
@@ -102,6 +105,7 @@ fn execute_op(op: &Op, reg: &mut dyn Registry) -> OpResult {
             }
         }
         Op::PowerShell { script } => run_ps(script, Duration::from_secs(600)),
+        Op::PowerShellTimed { script, timeout_secs } => run_ps(script, Duration::from_secs((*timeout_secs).clamp(10, 4 * 3600))),
         Op::ScheduledTask { path, enable } => {
             if !safe_task_path(path) {
                 return OpResult::err(format!("bad task path: {path}"));

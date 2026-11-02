@@ -118,6 +118,32 @@ pub fn powershell_json(script: &str, timeout: Duration) -> Result<serde_json::Va
     }
 }
 
+/// Runs a PowerShell script to the end (or until `timeout` or `cancel`): its exit code and
+/// everything it printed.
+pub fn powershell_output(script: &str, timeout: Duration, cancel: &CancelToken) -> Result<(i32, String), String> {
+    let own = CancelToken::new();
+    let (c2, parent) = (own.clone(), cancel.clone());
+    let started = Instant::now();
+    let watchdog = thread::spawn(move || {
+        while started.elapsed() < timeout && !c2.is_cancelled() && !parent.is_cancelled() {
+            thread::sleep(Duration::from_millis(150));
+        }
+        c2.cancel();
+    });
+    let r = run_streaming(powershell_command(script), &own, &mut |_| {});
+    let stopped = own.is_cancelled();
+    own.cancel();
+    let _ = watchdog.join();
+    match r {
+        Ok((Some(c), out)) => Ok((c, out)),
+        Ok((None, _)) if cancel.is_cancelled() => Err("cancelled".into()),
+        Ok((None, _)) if stopped => Err("timed out".into()),
+        Ok((None, out)) => Err(out),
+        Err(RunError::NotFound) => Err("PowerShell is not available".into()),
+        Err(RunError::Io(e)) => Err(e),
+    }
+}
+
 /// The JSON in a script's output: the last line that parses (PowerShell sometimes prints
 /// warnings first).
 pub fn parse_json_output(out: &str) -> Result<serde_json::Value, String> {

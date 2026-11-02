@@ -22,6 +22,7 @@ pub mod icons;
 pub mod install;
 pub mod inventory;
 pub mod log;
+pub mod maintenance;
 pub mod pending;
 pub mod proc;
 pub mod profile;

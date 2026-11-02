@@ -1,0 +1,15 @@
+{
+  "format": "jgr-maintenance",
+  "version": 1,
+  "groups": [{ "id": "network", "icon": "globe", "name": { "es": "Red", "en": "Network" } }],
+  "actions": [
+    {
+      "id": "flush-dns",
+      "group": "network",
+      "name": { "es": "Vaciar la caché DNS", "en": "Flush the DNS cache" },
+      "description": { "es": "x", "en": "x" },
+      "script": "ipconfig /flushdns | Out-Null",
+      "timeoutSecs": 60
+    }
+  ]
+}

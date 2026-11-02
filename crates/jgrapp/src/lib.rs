@@ -38,6 +38,7 @@ pub struct AppState {
     pub catalog: Arc<Catalog>,
     pub tweaks: Arc<TweakCatalog>,
     pub bloat: Arc<jgrcore::programs::BloatCatalog>,
+    pub maintenance: Arc<jgrcore::maintenance::MaintenanceCatalog>,
     pub configs: Arc<ConfigCatalog>,
     pub profiles: Mutex<ProfileStore>,
     pub recipes: Mutex<RecipeStore>,
@@ -107,6 +108,7 @@ pub fn run() {
     let catalog = Arc::new(Catalog::bundled().expect("the bundled catalog is validated by the tests"));
     let tweaks = Arc::new(TweakCatalog::bundled().expect("the bundled tweaks are validated by the tests"));
     let bloat = Arc::new(jgrcore::programs::BloatCatalog::bundled().expect("the bundled bloat list is validated by the tests"));
+    let maintenance = Arc::new(jgrcore::maintenance::MaintenanceCatalog::bundled().expect("the bundled maintenance list is validated by the tests"));
     let configs = Arc::new(ConfigCatalog::bundled().expect("the bundled configs are validated by the tests"));
     let (profiles, warning) = ProfileStore::open(&settings::sub("profiles.json"));
 
@@ -119,6 +121,7 @@ pub fn run() {
             catalog,
             tweaks,
             bloat,
+            maintenance,
             configs,
             profiles: Mutex::new(profiles),
             recipes: Mutex::new(RecipeStore::open(settings::sub("recipes.json"))),

@@ -212,8 +212,9 @@ pub fn import_file(state: State<'_, AppState>, path: String) -> CmdResult<Import
 fn step_checker(state: &AppState) -> impl Fn(&Step) -> bool {
     let catalog = state.catalog.clone();
     let tw = state.tweaks.clone();
+    let m = state.maintenance.clone();
     let scripts = state.scripts.lock().list().to_vec();
-    move |s: &Step| Context { catalog: &catalog, tweaks: &tw, scripts: &scripts, lang: "es" }.task(s).is_ok()
+    move |s: &Step| Context { catalog: &catalog, tweaks: &tw, scripts: &scripts, maintenance: &m, lang: "es" }.task(s).is_ok()
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -371,7 +372,7 @@ pub(crate) fn launch(app: &AppHandle, state: &AppState, steps: Vec<Step>, title:
     let settings_now = state.settings.lock().clone();
     let lang = lang(&settings_now.language);
     let scripts = state.scripts.lock().list().to_vec();
-    let ctx = Context { catalog: &state.catalog, tweaks: &state.tweaks, scripts: &scripts, lang: &lang };
+    let ctx = Context { catalog: &state.catalog, tweaks: &state.tweaks, scripts: &scripts, maintenance: &state.maintenance, lang: &lang };
     let mut tasks = Vec::new();
     for s in &steps {
         // Steps that can't run here (an app from a newer catalog…) are left out, not fatal.
@@ -397,6 +398,7 @@ pub(crate) fn launch(app: &AppHandle, state: &AppState, steps: Vec<Step>, title:
         catalog: state.catalog.clone(),
         tweaks: state.tweaks.clone(),
         bloat: state.bloat.clone(),
+        maintenance: state.maintenance.clone(),
         scripts,
         tweak_store: state.tweak_store.clone(),
         cache: state.cache.clone(),

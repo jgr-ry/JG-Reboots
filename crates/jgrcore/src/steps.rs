@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     catalog::{Catalog, Source},
     install::{InstallEvent, InstallOutcome},
+    maintenance::MaintenanceCatalog,
     queue::CancelToken,
     scripts::Script,
     tweaks::TweakCatalog,
@@ -28,6 +29,8 @@ pub enum Step {
     /// `bloat:<id>` for every installed program matching that entry of bloat.json.
     /// `name` is what to show (the program may be gone by the time it is read).
     Uninstall { id: String, name: String },
+    /// Run one of the bundled upkeep actions (`maintenance.json`).
+    Maintenance { id: String },
     /// Run one of the user's scripts.
     Script { id: String },
     /// Put back the app settings saved in a config backup.
@@ -45,6 +48,7 @@ impl Step {
             Step::RemoveAppx { .. } => "removeAppx",
             Step::RemoveProvisioned { .. } => "removeProvisioned",
             Step::Uninstall { .. } => "uninstall",
+            Step::Maintenance { .. } => "maintenance",
             Step::Script { .. } => "script",
             Step::Restore { .. } => "restore",
             Step::Reboot => "reboot",
@@ -54,7 +58,7 @@ impl Step {
     /// The id it refers to ("" for a restart).
     pub fn ref_id(&self) -> String {
         match self {
-            Step::App { id } | Step::Download { id } | Step::Tweak { id, .. } | Step::Script { id } => id.clone(),
+            Step::App { id } | Step::Download { id } | Step::Tweak { id, .. } | Step::Script { id } | Step::Maintenance { id } => id.clone(),
             Step::RemoveAppx { name } => name.clone(),
             Step::RemoveProvisioned { names } => names.join(","),
             Step::Uninstall { id, .. } => id.clone(),
@@ -82,6 +86,7 @@ pub struct Context<'a> {
     pub catalog: &'a Catalog,
     pub tweaks: &'a TweakCatalog,
     pub scripts: &'a [Script],
+    pub maintenance: &'a MaintenanceCatalog,
     /// "es" or "en", for tweak names.
     pub lang: &'a str,
 }
@@ -136,6 +141,10 @@ impl Context<'_> {
                 }
                 Ok(Task { step: step.clone(), name: name.clone(), detail: format!("uninstall {id}"), interactive: false, winget: false })
             }
+            Step::Maintenance { id } => {
+                let a = self.maintenance.action(id).ok_or_else(|| format!("unknown maintenance action {id}"))?;
+                Ok(t(self.l(&a.name), format!("maintenance {id}{}", if a.admin { ", as administrator" } else { "" })))
+            }
             Step::Script { id } => {
                 let s = self.scripts.iter().find(|s| &s.id == id).ok_or_else(|| format!("unknown script {id}"))?;
                 Ok(t(s.name.clone(), format!("{:?} script{}", s.shell, if s.admin { ", as administrator" } else { "" })))
@@ -177,7 +186,8 @@ mod tests {
     fn resolves_against_the_catalogs() {
         let c = Catalog::bundled().unwrap();
         let tw = TweakCatalog::bundled().unwrap();
-        let ctx = Context { catalog: &c, tweaks: &tw, scripts: &[], lang: "es" };
+        let m = MaintenanceCatalog::bundled().unwrap();
+        let ctx = Context { catalog: &c, tweaks: &tw, scripts: &[], maintenance: &m, lang: "es" };
         let t = ctx.task(&Step::App { id: "chrome".into() }).unwrap();
         assert!(t.winget && t.detail.starts_with("winget Google.Chrome"));
         assert!(ctx.task(&Step::App { id: "nvidia-app".into() }).is_err());

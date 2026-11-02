@@ -15,6 +15,7 @@ use jgrcore::{
     catalog::{Catalog, Source},
     elevated::{self, ElevationError, Job, Op},
     install::{self, InstallEvent, InstallOutcome, Installer, Outcome, Phase, SystemInstaller},
+    maintenance::MaintenanceCatalog,
     proc,
     programs::{self, BloatCatalog},
     queue::CancelToken,
@@ -32,6 +33,7 @@ pub struct SystemRunner {
     pub catalog: Arc<Catalog>,
     pub tweaks: Arc<TweakCatalog>,
     pub bloat: Arc<BloatCatalog>,
+    pub maintenance: Arc<MaintenanceCatalog>,
     pub scripts: Vec<Script>,
     pub tweak_store: Arc<Mutex<TweakStore>>,
     pub cache: Arc<Mutex<Cache>>,
@@ -357,6 +359,25 @@ impl SystemRunner {
         }
     }
 
+    fn run_maintenance(&self, id: &str, cancel: &CancelToken) -> InstallOutcome {
+        let Some(a) = self.maintenance.action(id) else { return failed(ErrorKind::NotFound, id.into(), String::new()) };
+        let command = format!("maintenance {id}");
+        if a.admin {
+            // Repairs and caches of the whole PC: a restore point isn't needed (nothing is changed
+            // that one would bring back).
+            return match self.elevated(vec![Op::PowerShellTimed { script: a.script.clone(), timeout_secs: a.timeout_secs }], false) {
+                Ok(out) => ok(command, strip_marks(&out)),
+                Err(o) => o,
+            };
+        }
+        match proc::powershell_output(&a.script, std::time::Duration::from_secs(a.timeout_secs), cancel) {
+            Ok((0, out)) => ok(command, out),
+            Ok((code, out)) => InstallOutcome { code: Some(code), ..failed(ErrorKind::InstallerFailed, command, out) },
+            Err(e) if cancel.is_cancelled() => InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command, output: e },
+            Err(e) => failed(ErrorKind::Unknown, command, e),
+        }
+    }
+
     fn run_restore(&self, path: &str) -> InstallOutcome {
         let p = PathBuf::from(path);
         let m = match backup::read_manifest(&p) {
@@ -382,6 +403,12 @@ impl SystemRunner {
             Err(e) => failed(ErrorKind::Unknown, path.into(), e),
         }
     }
+}
+
+/// The elevated runner prefixes each op's output with ✓/✗: the action's own lines are what
+/// the item note is taken from.
+fn strip_marks(out: &str) -> String {
+    out.lines().map(|l| l.trim_start_matches(['✓', '✗']).trim_start()).collect::<Vec<_>>().join("\n")
 }
 
 /// Waits a little for an uninstaller that hands over to a copy of itself to finish.
@@ -485,6 +512,10 @@ impl StepRunner for SystemRunner {
                 self.run_provisioned(names)
             }
             Step::Uninstall { id, .. } => self.run_uninstall(id, events, cancel),
+            Step::Maintenance { id } => {
+                events(InstallEvent::Phase(Phase::Installing));
+                self.run_maintenance(id, cancel)
+            }
             Step::Script { id } => self.run_script(id, events, cancel),
             Step::Restore { path } => {
                 events(InstallEvent::Phase(Phase::Installing));
