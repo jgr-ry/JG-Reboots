@@ -1,7 +1,7 @@
 {
   "format": "jgr-catalog",
   "version": 1,
-  "updated": "2026-10-23",
+  "updated": "2026-11-02",
   "categories": [
     {
       "id": "browsers",
@@ -9,6 +9,22 @@
       "name": {
         "es": "Navegadores",
         "en": "Browsers"
+      }
+    },
+    {
+      "id": "productivity",
+      "icon": "doc",
+      "name": {
+        "es": "Productividad",
+        "en": "Productivity"
+      }
+    },
+    {
+      "id": "communication",
+      "icon": "comment",
+      "name": {
+        "es": "Comunicación",
+        "en": "Communication"
       }
     },
     {
@@ -20,11 +36,35 @@
       }
     },
     {
+      "id": "media",
+      "icon": "play",
+      "name": {
+        "es": "Vídeo y audio",
+        "en": "Video & audio"
+      }
+    },
+    {
+      "id": "design",
+      "icon": "paint",
+      "name": {
+        "es": "Diseño",
+        "en": "Design"
+      }
+    },
+    {
       "id": "gaming",
       "icon": "gamepad",
       "name": {
         "es": "Gaming",
         "en": "Gaming"
+      }
+    },
+    {
+      "id": "runtimes",
+      "icon": "layers",
+      "name": {
+        "es": "Runtimes",
+        "en": "Runtimes"
       }
     },
     {
@@ -36,19 +76,19 @@
       }
     },
     {
+      "id": "security",
+      "icon": "shield",
+      "name": {
+        "es": "Seguridad",
+        "en": "Security"
+      }
+    },
+    {
       "id": "hardware",
       "icon": "cpu",
       "name": {
         "es": "Drivers y hardware",
         "en": "Drivers & hardware"
-      }
-    },
-    {
-      "id": "media",
-      "icon": "play",
-      "name": {
-        "es": "Vídeo y audio",
-        "en": "Video & audio"
       }
     },
     {
@@ -96,6 +136,8 @@
         "discord",
         "steam",
         "epic",
+        "playnite",
+        "msi-afterburner",
         "hwinfo",
         "obs"
       ]
@@ -133,12 +175,130 @@
         "en": "Record, edit and play video and audio."
       },
       "apps": [
-        "vlc",
         "obs",
+        "kdenlive",
         "audacity",
+        "gimp",
         "handbrake",
-        "spotify",
-        "sharex"
+        "screentogif",
+        "sharex",
+        "spotify"
+      ]
+    },
+    {
+      "id": "office",
+      "icon": "doc",
+      "name": {
+        "es": "Oficina",
+        "en": "Office"
+      },
+      "description": {
+        "es": "Lo básico para trabajar: documentos, correo, PDF y videollamadas.",
+        "en": "Work essentials: documents, email, PDFs and video calls."
+      },
+      "apps": [
+        "libreoffice",
+        "thunderbird",
+        "sumatrapdf",
+        "pdf24",
+        "zoom",
+        "teams",
+        "7zip",
+        "greenshot"
+      ]
+    },
+    {
+      "id": "student",
+      "icon": "bookmark",
+      "name": {
+        "es": "Estudiante",
+        "en": "Student"
+      },
+      "description": {
+        "es": "Apuntes, citas, tarjetas de estudio y clases online.",
+        "en": "Notes, citations, flashcards and online classes."
+      },
+      "apps": [
+        "libreoffice",
+        "obsidian",
+        "notion",
+        "zotero",
+        "anki",
+        "sumatrapdf",
+        "zoom",
+        "google-drive"
+      ]
+    },
+    {
+      "id": "security",
+      "icon": "shield",
+      "name": {
+        "es": "Seguridad y privacidad",
+        "en": "Security & privacy"
+      },
+      "description": {
+        "es": "Contraseñas, 2FA, VPN y limpieza de malware.",
+        "en": "Passwords, 2FA, VPN and malware cleanup."
+      },
+      "apps": [
+        "bitwarden",
+        "ente-auth",
+        "proton-vpn",
+        "malwarebytes",
+        "adwcleaner",
+        "veracrypt",
+        "brave"
+      ]
+    },
+    {
+      "id": "design",
+      "icon": "paint",
+      "name": {
+        "es": "Diseño",
+        "en": "Design"
+      },
+      "description": {
+        "es": "Foto, ilustración, vectores y 3D sin pagar licencias.",
+        "en": "Photo, illustration, vector and 3D without paid licences."
+      },
+      "apps": [
+        "gimp",
+        "krita",
+        "inkscape",
+        "blender",
+        "paint-net",
+        "darktable",
+        "figma",
+        "affinity"
+      ]
+    },
+    {
+      "id": "game-runtimes",
+      "icon": "layers",
+      "name": {
+        "es": "Compatibilidad para juegos",
+        "en": "Game compatibility"
+      },
+      "description": {
+        "es": "Todas las librerías que piden los juegos y programas: Visual C++, .NET, DirectX, XNA y Java.",
+        "en": "Every library games and apps ask for: Visual C++, .NET, DirectX, XNA and Java."
+      },
+      "apps": [
+        "vcredist-2015-x64",
+        "vcredist-2015-x86",
+        "vcredist-2013-x64",
+        "vcredist-2013-x86",
+        "vcredist-2012-x64",
+        "vcredist-2012-x86",
+        "vcredist-2010-x64",
+        "vcredist-2010-x86",
+        "vcredist-2008-x64",
+        "vcredist-2008-x86",
+        "dotnet-desktop-8",
+        "dotnet-desktop-10",
+        "directx-legacy",
+        "xna-redist",
+        "temurin-21-jre"
       ]
     }
   ],
@@ -1009,6 +1169,2311 @@
       },
       "color": "#2d8cf0",
       "tags": []
+    },
+    {
+      "id": "libreoffice",
+      "name": "LibreOffice",
+      "publisher": "The Document Foundation",
+      "category": "productivity",
+      "homepage": "https://www.libreoffice.org/",
+      "description": {
+        "es": "Suite ofimática libre: textos, hojas de cálculo y presentaciones compatibles con Office.",
+        "en": "Free office suite: documents, spreadsheets and slides compatible with Office."
+      },
+      "source": {
+        "type": "winget",
+        "id": "TheDocumentFoundation.LibreOffice"
+      },
+      "color": "#18A303",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "onlyoffice",
+      "name": "ONLYOFFICE",
+      "publisher": "Ascensio System SIA",
+      "category": "productivity",
+      "homepage": "https://www.onlyoffice.com/desktop.aspx",
+      "description": {
+        "es": "Editores de documentos con un aspecto muy parecido a Microsoft Office.",
+        "en": "Document editors that look and feel very close to Microsoft Office."
+      },
+      "source": {
+        "type": "winget",
+        "id": "ONLYOFFICE.DesktopEditors"
+      },
+      "color": "#FF6F3D",
+      "tags": []
+    },
+    {
+      "id": "obsidian",
+      "name": "Obsidian",
+      "publisher": "Obsidian",
+      "category": "productivity",
+      "homepage": "https://obsidian.md/",
+      "description": {
+        "es": "Notas en Markdown enlazadas entre sí, guardadas en tu propio disco.",
+        "en": "Linked Markdown notes stored on your own disk."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Obsidian.Obsidian"
+      },
+      "color": "#7C3AED",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "publisher": "Notion Labs",
+      "category": "productivity",
+      "homepage": "https://www.notion.com/",
+      "description": {
+        "es": "Notas, tareas y wikis en un mismo espacio de trabajo en la nube.",
+        "en": "Notes, tasks and wikis in one cloud workspace."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Notion.Notion"
+      },
+      "color": "#191919",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "thunderbird",
+      "name": "Thunderbird",
+      "publisher": "Mozilla",
+      "category": "productivity",
+      "homepage": "https://www.thunderbird.net/",
+      "description": {
+        "es": "Cliente de correo gratuito para todas tus cuentas, con calendario incluido.",
+        "en": "Free email client for all your accounts, calendar included."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Mozilla.Thunderbird"
+      },
+      "color": "#0A84FF",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "sumatrapdf",
+      "name": "SumatraPDF",
+      "publisher": "Krzysztof Kowalczyk",
+      "category": "productivity",
+      "homepage": "https://www.sumatrapdfreader.org/",
+      "description": {
+        "es": "Lector de PDF, ePub y cómics ultraligero que abre al instante.",
+        "en": "Ultra-light PDF, ePub and comic reader that opens instantly."
+      },
+      "source": {
+        "type": "winget",
+        "id": "SumatraPDF.SumatraPDF"
+      },
+      "color": "#F5B800",
+      "tags": []
+    },
+    {
+      "id": "acrobat-reader",
+      "name": "Adobe Acrobat Reader",
+      "publisher": "Adobe",
+      "category": "productivity",
+      "homepage": "https://get.adobe.com/reader/",
+      "description": {
+        "es": "El lector de PDF de Adobe para leer, firmar y rellenar formularios.",
+        "en": "Adobe's PDF reader to view, sign and fill in forms."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Adobe.Acrobat.Reader.64-bit"
+      },
+      "color": "#FA0F00",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "pdf24",
+      "name": "PDF24 Creator",
+      "publisher": "geek software GmbH",
+      "category": "productivity",
+      "homepage": "https://tools.pdf24.org/",
+      "description": {
+        "es": "Caja de herramientas PDF gratis: unir, comprimir, convertir y crear PDF.",
+        "en": "Free PDF toolbox: merge, compress, convert and create PDFs."
+      },
+      "source": {
+        "type": "winget",
+        "id": "geeksoftwareGmbH.PDF24Creator"
+      },
+      "color": "#D92D2D",
+      "tags": []
+    },
+    {
+      "id": "zotero",
+      "name": "Zotero",
+      "publisher": "Corporation for Digital Scholarship",
+      "category": "productivity",
+      "homepage": "https://www.zotero.org/",
+      "description": {
+        "es": "Organiza tus fuentes y genera citas y bibliografía en segundos.",
+        "en": "Organise your sources and generate citations and bibliographies in seconds."
+      },
+      "source": {
+        "type": "winget",
+        "id": "DigitalScholar.Zotero"
+      },
+      "color": "#CC2936",
+      "tags": []
+    },
+    {
+      "id": "anki",
+      "name": "Anki",
+      "publisher": "Anki",
+      "category": "productivity",
+      "homepage": "https://apps.ankiweb.net/",
+      "description": {
+        "es": "Tarjetas de estudio con repetición espaciada para memorizar lo que sea.",
+        "en": "Spaced-repetition flashcards to memorise anything."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Anki.Anki"
+      },
+      "color": "#2E6FD8",
+      "tags": []
+    },
+    {
+      "id": "telegram",
+      "name": "Telegram",
+      "publisher": "Telegram FZ-LLC",
+      "category": "communication",
+      "homepage": "https://desktop.telegram.org/",
+      "description": {
+        "es": "Mensajería rápida en la nube, con grupos, canales y archivos grandes.",
+        "en": "Fast cloud messaging with groups, channels and big file transfers."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Telegram.TelegramDesktop"
+      },
+      "color": "#26A5E4",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "signal",
+      "name": "Signal",
+      "publisher": "Signal Messenger",
+      "category": "communication",
+      "homepage": "https://signal.org/",
+      "description": {
+        "es": "Mensajería con cifrado de extremo a extremo; se vincula con tu móvil.",
+        "en": "End-to-end encrypted messaging; links to your phone."
+      },
+      "source": {
+        "type": "winget",
+        "id": "OpenWhisperSystems.Signal"
+      },
+      "color": "#3A76F0",
+      "tags": []
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "publisher": "Zoom",
+      "category": "communication",
+      "homepage": "https://zoom.us/",
+      "description": {
+        "es": "Videollamadas y reuniones online, para clase o para trabajar.",
+        "en": "Video calls and online meetings for school or work."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Zoom.Zoom"
+      },
+      "color": "#0B5CFF",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "slack",
+      "name": "Slack",
+      "publisher": "Slack Technologies",
+      "category": "communication",
+      "homepage": "https://slack.com/",
+      "description": {
+        "es": "Chat de equipo por canales, con llamadas e integraciones.",
+        "en": "Team chat in channels, with calls and integrations."
+      },
+      "source": {
+        "type": "winget",
+        "id": "SlackTechnologies.Slack"
+      },
+      "color": "#4A154B",
+      "tags": []
+    },
+    {
+      "id": "teams",
+      "name": "Microsoft Teams",
+      "publisher": "Microsoft",
+      "category": "communication",
+      "homepage": "https://www.microsoft.com/microsoft-teams",
+      "description": {
+        "es": "Chat, reuniones y llamadas de Microsoft para clase y trabajo.",
+        "en": "Microsoft's chat, meetings and calls for school and work."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.Teams"
+      },
+      "color": "#5059C9",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "element",
+      "name": "Element",
+      "publisher": "Element",
+      "category": "communication",
+      "homepage": "https://element.io/",
+      "description": {
+        "es": "Chat seguro y descentralizado sobre la red abierta Matrix.",
+        "en": "Secure, decentralised chat on the open Matrix network."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Element.Element"
+      },
+      "color": "#0DBD8B",
+      "tags": []
+    },
+    {
+      "id": "bitwarden",
+      "name": "Bitwarden",
+      "publisher": "Bitwarden",
+      "category": "security",
+      "homepage": "https://bitwarden.com/",
+      "description": {
+        "es": "Gestor de contraseñas de código abierto, gratis y sincronizado.",
+        "en": "Open-source password manager, free and synced everywhere."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Bitwarden.Bitwarden"
+      },
+      "color": "#175DDC",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "keepassxc",
+      "name": "KeePassXC",
+      "publisher": "KeePassXC Team",
+      "category": "security",
+      "homepage": "https://keepassxc.org/",
+      "description": {
+        "es": "Gestor de contraseñas sin nube: tu base de datos cifrada en local.",
+        "en": "Offline password manager: your encrypted vault stays local."
+      },
+      "source": {
+        "type": "winget",
+        "id": "KeePassXCTeam.KeePassXC"
+      },
+      "color": "#6CAC4D",
+      "tags": []
+    },
+    {
+      "id": "proton-pass",
+      "name": "Proton Pass",
+      "publisher": "Proton AG",
+      "category": "security",
+      "homepage": "https://proton.me/pass",
+      "description": {
+        "es": "Contraseñas, alias de correo y 2FA cifrados por Proton.",
+        "en": "Passwords, email aliases and 2FA, encrypted by Proton."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Proton.ProtonPass"
+      },
+      "color": "#6D4AFF",
+      "tags": []
+    },
+    {
+      "id": "proton-vpn",
+      "name": "Proton VPN",
+      "publisher": "Proton AG",
+      "category": "security",
+      "homepage": "https://protonvpn.com/",
+      "description": {
+        "es": "VPN suiza con plan gratuito sin límite de datos.",
+        "en": "Swiss VPN with a free plan and no data cap."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Proton.ProtonVPN"
+      },
+      "color": "#8A6EFF",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "mullvad-vpn",
+      "name": "Mullvad VPN",
+      "publisher": "Mullvad VPN AB",
+      "category": "security",
+      "homepage": "https://mullvad.net/",
+      "description": {
+        "es": "VPN de pago centrada en la privacidad, sin cuenta con email.",
+        "en": "Paid privacy-first VPN, no email account needed."
+      },
+      "source": {
+        "type": "winget",
+        "id": "MullvadVPN.MullvadVPN"
+      },
+      "color": "#294D73",
+      "tags": [],
+      "note": {
+        "es": "Es de pago (5 €/mes); sin suscripción no conecta.",
+        "en": "Paid service (€5/month); it won't connect without time on the account."
+      }
+    },
+    {
+      "id": "malwarebytes",
+      "name": "Malwarebytes",
+      "publisher": "Malwarebytes",
+      "category": "security",
+      "homepage": "https://www.malwarebytes.com/",
+      "description": {
+        "es": "Escáner antimalware para limpiar el PC cuando algo va raro.",
+        "en": "Anti-malware scanner to clean up your PC when something feels off."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Malwarebytes.Malwarebytes"
+      },
+      "color": "#0D3ECC",
+      "tags": [
+        "popular"
+      ],
+      "note": {
+        "es": "Empieza con 14 días de Premium; después queda la versión gratis de escaneo manual.",
+        "en": "Starts with a 14-day Premium trial, then falls back to the free on-demand scanner."
+      }
+    },
+    {
+      "id": "adwcleaner",
+      "name": "AdwCleaner",
+      "publisher": "Malwarebytes",
+      "category": "security",
+      "homepage": "https://www.malwarebytes.com/adwcleaner",
+      "description": {
+        "es": "Elimina adware, barras de herramientas y programas no deseados.",
+        "en": "Removes adware, toolbars and potentially unwanted programs."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Malwarebytes.AdwCleaner"
+      },
+      "color": "#1F8FFF",
+      "tags": [],
+      "note": {
+        "es": "Es portable: no aparece en el menú Inicio. Se abre escribiendo su nombre en la terminal.",
+        "en": "Portable: it doesn't appear in the Start menu. Open it by typing its name in a terminal."
+      }
+    },
+    {
+      "id": "ente-auth",
+      "name": "Ente Auth",
+      "publisher": "Ente",
+      "category": "security",
+      "homepage": "https://ente.io/auth/",
+      "description": {
+        "es": "Códigos 2FA de código abierto con copia cifrada y sincronizada.",
+        "en": "Open-source 2FA codes with encrypted, synced backups."
+      },
+      "source": {
+        "type": "winget",
+        "id": "ente-io.auth-desktop"
+      },
+      "color": "#1DB954",
+      "tags": []
+    },
+    {
+      "id": "veracrypt",
+      "name": "VeraCrypt",
+      "publisher": "IDRIX",
+      "category": "security",
+      "homepage": "https://veracrypt.io/",
+      "description": {
+        "es": "Cifra discos, USB o crea volúmenes ocultos protegidos con contraseña.",
+        "en": "Encrypt drives and USB sticks or create password-protected volumes."
+      },
+      "source": {
+        "type": "winget",
+        "id": "IDRIX.VeraCrypt"
+      },
+      "color": "#1C5BA6",
+      "tags": [],
+      "note": {
+        "es": "Instala un controlador; puede pedir reiniciar.",
+        "en": "Installs a driver; may ask for a restart."
+      }
+    },
+    {
+      "id": "gimp",
+      "name": "GIMP",
+      "publisher": "The GIMP Team",
+      "category": "design",
+      "homepage": "https://www.gimp.org/",
+      "description": {
+        "es": "Editor de imágenes libre y potente, la alternativa gratis a Photoshop.",
+        "en": "Powerful free image editor, the no-cost alternative to Photoshop."
+      },
+      "source": {
+        "type": "winget",
+        "id": "GIMP.GIMP.3"
+      },
+      "color": "#5C5543",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "krita",
+      "name": "Krita",
+      "publisher": "Krita Foundation",
+      "category": "design",
+      "homepage": "https://krita.org/",
+      "description": {
+        "es": "Programa de pintura digital e ilustración hecho por artistas.",
+        "en": "Digital painting and illustration app made by artists."
+      },
+      "source": {
+        "type": "winget",
+        "id": "KDE.Krita"
+      },
+      "color": "#3BABFF",
+      "tags": []
+    },
+    {
+      "id": "inkscape",
+      "name": "Inkscape",
+      "publisher": "Inkscape",
+      "category": "design",
+      "homepage": "https://inkscape.org/",
+      "description": {
+        "es": "Diseño vectorial libre para logos, iconos e ilustraciones SVG.",
+        "en": "Free vector design for logos, icons and SVG illustrations."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Inkscape.Inkscape"
+      },
+      "color": "#1A1A1A",
+      "tags": []
+    },
+    {
+      "id": "blender",
+      "name": "Blender",
+      "publisher": "Blender Foundation",
+      "category": "design",
+      "homepage": "https://www.blender.org/",
+      "description": {
+        "es": "Modelado 3D, animación, render y edición de vídeo, todo gratis.",
+        "en": "3D modelling, animation, rendering and video editing, all free."
+      },
+      "source": {
+        "type": "winget",
+        "id": "BlenderFoundation.Blender"
+      },
+      "color": "#E87D0D",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "paint-net",
+      "name": "Paint.NET",
+      "publisher": "dotPDN",
+      "category": "design",
+      "homepage": "https://www.getpaint.net/",
+      "description": {
+        "es": "Editor de fotos sencillo con capas y efectos, mucho más que Paint.",
+        "en": "Simple photo editor with layers and effects, far beyond Paint."
+      },
+      "source": {
+        "type": "winget",
+        "id": "dotPDN.PaintDotNet"
+      },
+      "color": "#2A6EBB",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "darktable",
+      "name": "darktable",
+      "publisher": "darktable team",
+      "category": "design",
+      "homepage": "https://www.darktable.org/",
+      "description": {
+        "es": "Revelado RAW y gestión de fotos, una alternativa libre a Lightroom.",
+        "en": "RAW development and photo management, a free Lightroom alternative."
+      },
+      "source": {
+        "type": "winget",
+        "id": "darktable.darktable"
+      },
+      "color": "#3B3B3B",
+      "tags": []
+    },
+    {
+      "id": "figma",
+      "name": "Figma",
+      "publisher": "Figma",
+      "category": "design",
+      "homepage": "https://www.figma.com/",
+      "description": {
+        "es": "Diseño de interfaces y prototipos en equipo, ahora en escritorio.",
+        "en": "Collaborative UI design and prototyping, on the desktop."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Figma.Figma"
+      },
+      "color": "#F24E1E",
+      "tags": []
+    },
+    {
+      "id": "affinity",
+      "name": "Affinity",
+      "publisher": "Canva",
+      "category": "design",
+      "homepage": "https://www.affinity.studio/",
+      "description": {
+        "es": "Foto, vectores y maquetación profesional en una sola app gratuita.",
+        "en": "Pro photo, vector and layout tools in one free app."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Canva.Affinity"
+      },
+      "color": "#1E1E1E",
+      "tags": [],
+      "note": {
+        "es": "Gratis, pero pide iniciar sesión con una cuenta de Canva.",
+        "en": "Free, but requires signing in with a Canva account."
+      }
+    },
+    {
+      "id": "foobar2000",
+      "name": "foobar2000",
+      "publisher": "Peter Pawlowski",
+      "category": "media",
+      "homepage": "https://www.foobar2000.org/",
+      "description": {
+        "es": "Reproductor de música ligero y muy personalizable para tu biblioteca local.",
+        "en": "Lightweight, highly customisable player for your local music library."
+      },
+      "source": {
+        "type": "winget",
+        "id": "PeterPawlowski.foobar2000"
+      },
+      "color": "#2B2B2B",
+      "tags": []
+    },
+    {
+      "id": "mpc-hc",
+      "name": "MPC-HC",
+      "publisher": "clsid2",
+      "category": "media",
+      "homepage": "https://github.com/clsid2/mpc-hc",
+      "description": {
+        "es": "Reproductor de vídeo clásico, ligero y sin anuncios (versión mantenida).",
+        "en": "Classic, lightweight, ad-free video player (maintained fork)."
+      },
+      "source": {
+        "type": "winget",
+        "id": "clsid2.mpc-hc"
+      },
+      "color": "#1D3B5B",
+      "tags": []
+    },
+    {
+      "id": "kdenlive",
+      "name": "Kdenlive",
+      "publisher": "KDE",
+      "category": "media",
+      "homepage": "https://kdenlive.org/",
+      "description": {
+        "es": "Editor de vídeo libre con línea de tiempo multipista y efectos.",
+        "en": "Free video editor with a multitrack timeline and effects."
+      },
+      "source": {
+        "type": "winget",
+        "id": "KDE.Kdenlive"
+      },
+      "color": "#527EB2",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "shotcut",
+      "name": "Shotcut",
+      "publisher": "Meltytech",
+      "category": "media",
+      "homepage": "https://shotcut.org/",
+      "description": {
+        "es": "Editor de vídeo gratuito y sencillo para cortar, montar y exportar.",
+        "en": "Simple free video editor to cut, edit and export."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Meltytech.Shotcut"
+      },
+      "color": "#115C77",
+      "tags": []
+    },
+    {
+      "id": "irfanview",
+      "name": "IrfanView",
+      "publisher": "Irfan Skiljan",
+      "category": "media",
+      "homepage": "https://www.irfanview.com/",
+      "description": {
+        "es": "Visor de imágenes rapidísimo con conversión y retoques por lotes.",
+        "en": "Lightning-fast image viewer with batch conversion and edits."
+      },
+      "source": {
+        "type": "winget",
+        "id": "IrfanSkiljan.IrfanView"
+      },
+      "color": "#D32F2F",
+      "tags": [],
+      "note": {
+        "es": "Gratis solo para uso personal y no comercial.",
+        "en": "Free for private, non-commercial use only."
+      }
+    },
+    {
+      "id": "imageglass",
+      "name": "ImageGlass",
+      "publisher": "Duong Dieu Phap",
+      "category": "media",
+      "homepage": "https://imageglass.org/",
+      "description": {
+        "es": "Visor de fotos moderno y limpio que abre casi cualquier formato.",
+        "en": "Clean, modern photo viewer that opens almost any format."
+      },
+      "source": {
+        "type": "winget",
+        "id": "DuongDieuPhap.ImageGlass"
+      },
+      "color": "#3D8CF0",
+      "tags": []
+    },
+    {
+      "id": "mkvtoolnix",
+      "name": "MKVToolNix",
+      "publisher": "Moritz Bunkus",
+      "category": "media",
+      "homepage": "https://mkvtoolnix.download/",
+      "description": {
+        "es": "Junta, separa y edita pistas de vídeo, audio y subtítulos en MKV.",
+        "en": "Merge, split and edit video, audio and subtitle tracks in MKV files."
+      },
+      "source": {
+        "type": "winget",
+        "id": "MoritzBunkus.MKVToolNix"
+      },
+      "color": "#4C7A34",
+      "tags": []
+    },
+    {
+      "id": "screentogif",
+      "name": "ScreenToGif",
+      "publisher": "Nicke Manarin",
+      "category": "media",
+      "homepage": "https://www.screentogif.com/",
+      "description": {
+        "es": "Graba la pantalla o la webcam y crea GIFs con editor incluido.",
+        "en": "Record your screen or webcam and make GIFs with a built-in editor."
+      },
+      "source": {
+        "type": "winget",
+        "id": "NickeManarin.ScreenToGif"
+      },
+      "color": "#26A69A",
+      "tags": []
+    },
+    {
+      "id": "playnite",
+      "name": "Playnite",
+      "publisher": "Josef Nemec",
+      "category": "gaming",
+      "homepage": "https://playnite.link/",
+      "description": {
+        "es": "Junta todos tus juegos de Steam, Epic, GOG y más en una sola biblioteca.",
+        "en": "All your Steam, Epic, GOG and other games in one library."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Playnite.Playnite"
+      },
+      "color": "#5E4B9C",
+      "tags": [
+        "gaming",
+        "popular"
+      ]
+    },
+    {
+      "id": "heroic",
+      "name": "Heroic Games Launcher",
+      "publisher": "Heroic Games Launcher",
+      "category": "gaming",
+      "homepage": "https://heroicgameslauncher.com/",
+      "description": {
+        "es": "Launcher libre y ligero para tus juegos de Epic, GOG y Amazon.",
+        "en": "Light open-source launcher for your Epic, GOG and Amazon games."
+      },
+      "source": {
+        "type": "winget",
+        "id": "HeroicGamesLauncher.HeroicGamesLauncher"
+      },
+      "color": "#2B79D1",
+      "tags": [
+        "gaming"
+      ]
+    },
+    {
+      "id": "prism-launcher",
+      "name": "Prism Launcher",
+      "publisher": "Prism Launcher Contributors",
+      "category": "gaming",
+      "homepage": "https://prismlauncher.org/",
+      "description": {
+        "es": "Launcher de Minecraft Java con varias instancias y mods fáciles.",
+        "en": "Minecraft Java launcher with multiple instances and easy mods."
+      },
+      "source": {
+        "type": "winget",
+        "id": "PrismLauncher.PrismLauncher"
+      },
+      "color": "#4CAF50",
+      "tags": [
+        "gaming"
+      ],
+      "note": {
+        "es": "Necesitas una cuenta de Minecraft (Microsoft) con el juego comprado.",
+        "en": "Requires a Microsoft account that owns Minecraft."
+      }
+    },
+    {
+      "id": "parsec",
+      "name": "Parsec",
+      "publisher": "Parsec Cloud",
+      "category": "gaming",
+      "homepage": "https://parsec.app/",
+      "description": {
+        "es": "Juega o controla tu PC a distancia con muy poca latencia.",
+        "en": "Play on or control your PC remotely with very low latency."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Parsec.Parsec"
+      },
+      "color": "#5F54F5",
+      "tags": [
+        "gaming"
+      ]
+    },
+    {
+      "id": "moonlight",
+      "name": "Moonlight",
+      "publisher": "Moonlight Game Streaming Project",
+      "category": "gaming",
+      "homepage": "https://moonlight-stream.org/",
+      "description": {
+        "es": "Recibe en streaming los juegos de tu PC en otro equipo de casa.",
+        "en": "Stream games from your gaming PC to another device at home."
+      },
+      "source": {
+        "type": "winget",
+        "id": "MoonlightGameStreamingProject.Moonlight"
+      },
+      "color": "#3C3C66",
+      "tags": [
+        "gaming"
+      ]
+    },
+    {
+      "id": "rockstar",
+      "name": "Rockstar Games Launcher",
+      "publisher": "Rockstar Games",
+      "category": "gaming",
+      "homepage": "https://www.rockstargames.com/",
+      "description": {
+        "es": "El launcher oficial para GTA V, Red Dead Redemption 2 y más.",
+        "en": "The official launcher for GTA V, Red Dead Redemption 2 and more."
+      },
+      "source": {
+        "type": "winget",
+        "id": "RockstarGames.Launcher"
+      },
+      "color": "#FCAF17",
+      "tags": [
+        "gaming"
+      ]
+    },
+    {
+      "id": "geforce-now",
+      "name": "GeForce NOW",
+      "publisher": "NVIDIA",
+      "category": "gaming",
+      "homepage": "https://www.nvidia.com/geforce-now/",
+      "description": {
+        "es": "Juego en la nube de NVIDIA: tus juegos con gráficos altos en cualquier PC.",
+        "en": "NVIDIA cloud gaming: your games at high settings on any PC."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Nvidia.GeForceNow"
+      },
+      "color": "#76B900",
+      "tags": [
+        "gaming"
+      ]
+    },
+    {
+      "id": "jetbrains-toolbox",
+      "name": "JetBrains Toolbox",
+      "publisher": "JetBrains",
+      "category": "dev",
+      "homepage": "https://www.jetbrains.com/toolbox-app/",
+      "description": {
+        "es": "Instala y actualiza IntelliJ, PyCharm, WebStorm y el resto de IDEs de JetBrains.",
+        "en": "Install and update IntelliJ, PyCharm, WebStorm and other JetBrains IDEs."
+      },
+      "source": {
+        "type": "winget",
+        "id": "JetBrains.Toolbox"
+      },
+      "color": "#FE2857",
+      "tags": []
+    },
+    {
+      "id": "postman",
+      "name": "Postman",
+      "publisher": "Postman",
+      "category": "dev",
+      "homepage": "https://www.postman.com/",
+      "description": {
+        "es": "Prueba y documenta APIs REST y GraphQL con colecciones.",
+        "en": "Test and document REST and GraphQL APIs with collections."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Postman.Postman"
+      },
+      "color": "#FF6C37",
+      "tags": []
+    },
+    {
+      "id": "bruno",
+      "name": "Bruno",
+      "publisher": "Bruno",
+      "category": "dev",
+      "homepage": "https://www.usebruno.com/",
+      "description": {
+        "es": "Cliente de APIs libre y sin nube: tus colecciones van en Git.",
+        "en": "Open-source, offline API client: collections live in Git."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Bruno.Bruno"
+      },
+      "color": "#F4AA41",
+      "tags": []
+    },
+    {
+      "id": "winscp",
+      "name": "WinSCP",
+      "publisher": "Martin Prikryl",
+      "category": "dev",
+      "homepage": "https://winscp.net/",
+      "description": {
+        "es": "Transfiere archivos por SFTP, FTP y SCP con dos paneles.",
+        "en": "Two-pane file transfers over SFTP, FTP and SCP."
+      },
+      "source": {
+        "type": "winget",
+        "id": "WinSCP.WinSCP"
+      },
+      "color": "#3B7DD8",
+      "tags": []
+    },
+    {
+      "id": "putty",
+      "name": "PuTTY",
+      "publisher": "Simon Tatham",
+      "category": "dev",
+      "homepage": "https://www.chiark.greenend.org.uk/~sgtatham/putty/",
+      "description": {
+        "es": "El cliente SSH y Telnet clásico de Windows.",
+        "en": "The classic SSH and Telnet client for Windows."
+      },
+      "source": {
+        "type": "winget",
+        "id": "PuTTY.PuTTY"
+      },
+      "color": "#1F4E79",
+      "tags": []
+    },
+    {
+      "id": "dbeaver",
+      "name": "DBeaver Community",
+      "publisher": "DBeaver Corp",
+      "category": "dev",
+      "homepage": "https://dbeaver.io/",
+      "description": {
+        "es": "Gestor universal de bases de datos: MySQL, PostgreSQL, SQLite y más.",
+        "en": "Universal database tool: MySQL, PostgreSQL, SQLite and more."
+      },
+      "source": {
+        "type": "winget",
+        "id": "DBeaver.DBeaver.Community"
+      },
+      "color": "#382923",
+      "tags": []
+    },
+    {
+      "id": "sublime-text",
+      "name": "Sublime Text",
+      "publisher": "Sublime HQ",
+      "category": "dev",
+      "homepage": "https://www.sublimetext.com/",
+      "description": {
+        "es": "Editor de código rapidísimo y minimalista.",
+        "en": "Blazing-fast, minimalist code editor."
+      },
+      "source": {
+        "type": "winget",
+        "id": "SublimeHQ.SublimeText.4"
+      },
+      "color": "#FF9800",
+      "tags": [],
+      "note": {
+        "es": "Evaluación gratis sin límite, pero muestra avisos para comprar licencia.",
+        "en": "Unlimited free evaluation, but it shows purchase reminders."
+      }
+    },
+    {
+      "id": "temurin-21-jdk",
+      "name": "Eclipse Temurin JDK 21",
+      "publisher": "Eclipse Adoptium",
+      "category": "dev",
+      "homepage": "https://adoptium.net/",
+      "description": {
+        "es": "JDK de Java 21 LTS libre para compilar y programar en Java.",
+        "en": "Free Java 21 LTS JDK for building and coding in Java."
+      },
+      "source": {
+        "type": "winget",
+        "id": "EclipseAdoptium.Temurin.21.JDK"
+      },
+      "color": "#FF1464",
+      "tags": []
+    },
+    {
+      "id": "visual-studio-community",
+      "name": "Visual Studio Community",
+      "publisher": "Microsoft",
+      "category": "dev",
+      "homepage": "https://visualstudio.microsoft.com/vs/community/",
+      "description": {
+        "es": "El IDE completo de Microsoft para C#, C++ y .NET, gratis para particulares.",
+        "en": "Microsoft's full IDE for C#, C++ and .NET, free for individuals."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.VisualStudio.Community"
+      },
+      "color": "#5C2D91",
+      "tags": [],
+      "note": {
+        "es": "Instala la versión actual (2026) solo con el núcleo; las cargas de trabajo se añaden luego en Visual Studio Installer. Descarga pesada.",
+        "en": "Installs the current release (2026) with the core editor only; add workloads later in Visual Studio Installer. Large download."
+      }
+    },
+    {
+      "id": "android-studio",
+      "name": "Android Studio",
+      "publisher": "Google",
+      "category": "dev",
+      "homepage": "https://developer.android.com/studio",
+      "description": {
+        "es": "El IDE oficial para crear apps Android, con emulador incluido.",
+        "en": "The official IDE for building Android apps, emulator included."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Google.AndroidStudio"
+      },
+      "color": "#3DDC84",
+      "tags": [],
+      "note": {
+        "es": "El SDK de Android se descarga al abrirlo por primera vez (varios GB).",
+        "en": "The Android SDK downloads on first launch (several GB)."
+      }
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "publisher": "Anysphere",
+      "category": "dev",
+      "homepage": "https://cursor.com/",
+      "description": {
+        "es": "Editor de código basado en VS Code con IA integrada.",
+        "en": "VS Code-based code editor with built-in AI."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Anysphere.Cursor"
+      },
+      "color": "#111111",
+      "tags": [],
+      "note": {
+        "es": "Plan gratuito limitado; el uso intensivo de IA es de pago.",
+        "en": "Limited free plan; heavy AI use requires a subscription."
+      }
+    },
+    {
+      "id": "rufus",
+      "name": "Rufus",
+      "publisher": "Pete Batard",
+      "category": "utilities",
+      "homepage": "https://rufus.ie/",
+      "description": {
+        "es": "Crea USB de arranque de Windows o Linux en un par de clics.",
+        "en": "Create bootable Windows or Linux USB drives in a couple of clicks."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Rufus.Rufus"
+      },
+      "color": "#3C8DBC",
+      "tags": [
+        "popular"
+      ],
+      "note": {
+        "es": "Es portable: no aparece en el menú Inicio. Se abre escribiendo su nombre en la terminal.",
+        "en": "Portable: it doesn't appear in the Start menu. Open it by typing its name in a terminal."
+      }
+    },
+    {
+      "id": "ventoy",
+      "name": "Ventoy",
+      "publisher": "Ventoy",
+      "category": "utilities",
+      "homepage": "https://www.ventoy.net/",
+      "description": {
+        "es": "Un USB con varias ISO a la vez: copias la ISO y arrancas.",
+        "en": "One USB stick with many ISOs: copy the ISO and boot."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Ventoy.Ventoy"
+      },
+      "color": "#2E7D32",
+      "tags": [],
+      "note": {
+        "es": "Es portable: no aparece en el menú Inicio. Se abre escribiendo su nombre en la terminal.",
+        "en": "Portable: it doesn't appear in the Start menu. Open it by typing its name in a terminal."
+      }
+    },
+    {
+      "id": "qbittorrent",
+      "name": "qBittorrent",
+      "publisher": "The qBittorrent project",
+      "category": "utilities",
+      "homepage": "https://www.qbittorrent.org/",
+      "description": {
+        "es": "Cliente BitTorrent libre, sin anuncios y con buscador integrado.",
+        "en": "Free, ad-free BitTorrent client with a built-in search."
+      },
+      "source": {
+        "type": "winget",
+        "id": "qBittorrent.qBittorrent"
+      },
+      "color": "#2F67BA",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "wiztree",
+      "name": "WizTree",
+      "publisher": "Antibody Software",
+      "category": "utilities",
+      "homepage": "https://diskanalyzer.com/",
+      "description": {
+        "es": "Descubre en segundos qué archivos y carpetas llenan tu disco.",
+        "en": "Find out in seconds which files and folders fill your drive."
+      },
+      "source": {
+        "type": "winget",
+        "id": "AntibodySoftware.WizTree"
+      },
+      "color": "#2E7D32",
+      "tags": [],
+      "note": {
+        "es": "Gratis para uso personal.",
+        "en": "Free for personal use."
+      }
+    },
+    {
+      "id": "revo-uninstaller",
+      "name": "Revo Uninstaller Free",
+      "publisher": "VS Revo Group",
+      "category": "utilities",
+      "homepage": "https://www.revouninstaller.com/",
+      "description": {
+        "es": "Desinstala programas y borra los restos que dejan en disco y registro.",
+        "en": "Uninstall programs and wipe the leftovers they leave behind."
+      },
+      "source": {
+        "type": "winget",
+        "id": "RevoUninstaller.RevoUninstaller"
+      },
+      "color": "#E53935",
+      "tags": []
+    },
+    {
+      "id": "autohotkey",
+      "name": "AutoHotkey",
+      "publisher": "AutoHotkey Foundation",
+      "category": "utilities",
+      "homepage": "https://www.autohotkey.com/",
+      "description": {
+        "es": "Crea atajos de teclado y automatiza tareas con scripts sencillos.",
+        "en": "Create hotkeys and automate tasks with simple scripts."
+      },
+      "source": {
+        "type": "winget",
+        "id": "AutoHotkey.AutoHotkey"
+      },
+      "color": "#3F7E3F",
+      "tags": []
+    },
+    {
+      "id": "greenshot",
+      "name": "Greenshot",
+      "publisher": "Greenshot",
+      "category": "utilities",
+      "homepage": "https://getgreenshot.org/",
+      "description": {
+        "es": "Capturas de pantalla rápidas con anotaciones y desenfoque.",
+        "en": "Quick screenshots with annotations and blurring."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Greenshot.Greenshot"
+      },
+      "color": "#30A64A",
+      "tags": []
+    },
+    {
+      "id": "flow-launcher",
+      "name": "Flow Launcher",
+      "publisher": "Flow-Launcher Team",
+      "category": "utilities",
+      "homepage": "https://www.flowlauncher.com/",
+      "description": {
+        "es": "Lanzador rápido: abre apps, archivos y webs con un atajo de teclado.",
+        "en": "Quick launcher: open apps, files and websites with one hotkey."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Flow-Launcher.Flow-Launcher"
+      },
+      "color": "#3C6CE0",
+      "tags": []
+    },
+    {
+      "id": "unigetui",
+      "name": "UniGetUI",
+      "publisher": "Devolutions",
+      "category": "utilities",
+      "homepage": "https://devolutions.net/unigetui/",
+      "description": {
+        "es": "Interfaz gráfica para winget, Scoop y Chocolatey: actualiza todo de golpe.",
+        "en": "Graphical front-end for winget, Scoop and Chocolatey: update everything at once."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Devolutions.UniGetUI"
+      },
+      "color": "#0078D4",
+      "tags": []
+    },
+    {
+      "id": "eartrumpet",
+      "name": "EarTrumpet",
+      "publisher": "File-New-Project",
+      "category": "utilities",
+      "homepage": "https://eartrumpet.app/",
+      "description": {
+        "es": "Control de volumen por app desde la bandeja del sistema.",
+        "en": "Per-app volume control right from the system tray."
+      },
+      "source": {
+        "type": "winget",
+        "id": "File-New-Project.EarTrumpet"
+      },
+      "color": "#0063B1",
+      "tags": []
+    },
+    {
+      "id": "translucenttb",
+      "name": "TranslucentTB",
+      "publisher": "Charles Milette",
+      "category": "utilities",
+      "homepage": "https://github.com/TranslucentTB/TranslucentTB",
+      "description": {
+        "es": "Haz transparente o difuminada la barra de tareas de Windows.",
+        "en": "Make the Windows taskbar transparent or blurred."
+      },
+      "source": {
+        "type": "winget",
+        "id": "CharlesMilette.TranslucentTB"
+      },
+      "color": "#6A5ACD",
+      "tags": []
+    },
+    {
+      "id": "bleachbit",
+      "name": "BleachBit",
+      "publisher": "BleachBit",
+      "category": "utilities",
+      "homepage": "https://www.bleachbit.org/",
+      "description": {
+        "es": "Libera espacio borrando cachés, temporales y rastros de navegación.",
+        "en": "Free up space by clearing caches, temp files and browsing traces."
+      },
+      "source": {
+        "type": "winget",
+        "id": "BleachBit.BleachBit"
+      },
+      "color": "#E0412C",
+      "tags": []
+    },
+    {
+      "id": "localsend",
+      "name": "LocalSend",
+      "publisher": "Tien Do Nam",
+      "category": "utilities",
+      "homepage": "https://localsend.org/",
+      "description": {
+        "es": "Pasa archivos entre PC y móvil por tu wifi, sin cables ni nube.",
+        "en": "Send files between PC and phone over your Wi-Fi, no cables or cloud."
+      },
+      "source": {
+        "type": "winget",
+        "id": "LocalSend.LocalSend"
+      },
+      "color": "#009688",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "anydesk",
+      "name": "AnyDesk",
+      "publisher": "AnyDesk Software",
+      "category": "utilities",
+      "homepage": "https://anydesk.com/",
+      "description": {
+        "es": "Escritorio remoto rápido para ayudar o conectarte a otro PC.",
+        "en": "Fast remote desktop to help someone or reach another PC."
+      },
+      "source": {
+        "type": "winget",
+        "id": "AnyDesk.AnyDesk"
+      },
+      "color": "#EF443B",
+      "tags": [],
+      "note": {
+        "es": "Gratis solo para uso personal.",
+        "en": "Free for personal use only."
+      }
+    },
+    {
+      "id": "teamviewer",
+      "name": "TeamViewer",
+      "publisher": "TeamViewer",
+      "category": "utilities",
+      "homepage": "https://www.teamviewer.com/",
+      "description": {
+        "es": "Control remoto y soporte a distancia, el de toda la vida.",
+        "en": "The long-standing remote control and support tool."
+      },
+      "source": {
+        "type": "winget",
+        "id": "TeamViewer.TeamViewer"
+      },
+      "color": "#0E8EE9",
+      "tags": [],
+      "note": {
+        "es": "Gratis solo para uso personal; puede bloquear sesiones si detecta uso comercial.",
+        "en": "Free for personal use only; may block sessions it flags as commercial."
+      }
+    },
+    {
+      "id": "google-drive",
+      "name": "Google Drive",
+      "publisher": "Google",
+      "category": "utilities",
+      "homepage": "https://workspace.google.com/products/drive/",
+      "description": {
+        "es": "Sincroniza tu Google Drive como una unidad más en el Explorador.",
+        "en": "Sync your Google Drive as another drive in File Explorer."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Google.GoogleDrive"
+      },
+      "color": "#1FA463",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "hwmonitor",
+      "name": "HWMonitor",
+      "publisher": "CPUID",
+      "category": "hardware",
+      "homepage": "https://www.cpuid.com/softwares/hwmonitor.html",
+      "description": {
+        "es": "Temperaturas, voltajes y ventiladores de tu PC de un vistazo.",
+        "en": "Your PC's temperatures, voltages and fans at a glance."
+      },
+      "source": {
+        "type": "winget",
+        "id": "CPUID.HWMonitor"
+      },
+      "color": "#C62828",
+      "tags": []
+    },
+    {
+      "id": "coretemp",
+      "name": "Core Temp",
+      "publisher": "ALCPU",
+      "category": "hardware",
+      "homepage": "https://www.alcpu.com/CoreTemp/",
+      "description": {
+        "es": "Muestra la temperatura de cada núcleo del procesador en la bandeja.",
+        "en": "Shows each CPU core's temperature in the system tray."
+      },
+      "source": {
+        "type": "winget",
+        "id": "ALCPU.CoreTemp"
+      },
+      "color": "#F57C00",
+      "tags": []
+    },
+    {
+      "id": "intel-dsa",
+      "name": "Intel Driver & Support Assistant",
+      "publisher": "Intel",
+      "category": "hardware",
+      "homepage": "https://www.intel.com/content/www/us/en/support/intel-driver-support-assistant.html",
+      "description": {
+        "es": "Busca e instala drivers actualizados para tu hardware Intel.",
+        "en": "Finds and installs updated drivers for your Intel hardware."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Intel.IntelDriverAndSupportAssistant"
+      },
+      "color": "#0071C5",
+      "tags": [
+        "driver"
+      ],
+      "note": {
+        "es": "Solo útil si tu PC tiene procesador, gráfica o wifi de Intel.",
+        "en": "Only useful if your PC has an Intel CPU, GPU or Wi-Fi."
+      }
+    },
+    {
+      "id": "ddu",
+      "name": "Display Driver Uninstaller",
+      "publisher": "Wagnardsoft",
+      "category": "hardware",
+      "homepage": "https://www.wagnardsoft.com/display-driver-uninstaller-ddu",
+      "description": {
+        "es": "Borra por completo los drivers de la gráfica para instalarlos limpios.",
+        "en": "Completely removes graphics drivers for a clean reinstall."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Wagnardsoft.DisplayDriverUninstaller"
+      },
+      "color": "#1565C0",
+      "tags": [
+        "driver"
+      ],
+      "note": {
+        "es": "Úsalo en modo seguro y con internet desconectado; reinicia el PC al terminar.",
+        "en": "Run it in Safe Mode with the internet off; the PC restarts when done."
+      }
+    },
+    {
+      "id": "msi-afterburner",
+      "name": "MSI Afterburner",
+      "publisher": "MSI",
+      "category": "hardware",
+      "homepage": "https://www.msi.com/Landing/afterburner/graphics-cards",
+      "description": {
+        "es": "Overclock, curva de ventiladores y FPS en pantalla para tu gráfica.",
+        "en": "Overclocking, fan curves and on-screen FPS for your graphics card."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Guru3D.Afterburner"
+      },
+      "color": "#E21E26",
+      "tags": [
+        "gaming",
+        "popular"
+      ]
+    },
+    {
+      "id": "logitech-ghub",
+      "name": "Logitech G HUB",
+      "publisher": "Logitech",
+      "category": "hardware",
+      "homepage": "https://www.logitechg.com/innovation/g-hub.html",
+      "description": {
+        "es": "Configura ratones, teclados y cascos Logitech G: DPI, macros y RGB.",
+        "en": "Configure Logitech G mice, keyboards and headsets: DPI, macros and RGB."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Logitech.GHUB"
+      },
+      "color": "#00B8FC",
+      "tags": [
+        "gaming",
+        "driver"
+      ],
+      "note": {
+        "es": "Descarga el resto de componentes la primera vez que se abre.",
+        "en": "Downloads its remaining components on first launch."
+      }
+    },
+    {
+      "id": "razer-synapse",
+      "name": "Razer Synapse 4",
+      "publisher": "Razer",
+      "category": "hardware",
+      "homepage": "https://www.razer.com/synapse-4",
+      "description": {
+        "es": "Configura tus periféricos Razer: macros, sensibilidad e iluminación Chroma.",
+        "en": "Configure your Razer peripherals: macros, sensitivity and Chroma lighting."
+      },
+      "source": {
+        "type": "winget",
+        "id": "RazerInc.RazerInstaller.Synapse4"
+      },
+      "color": "#44D62C",
+      "tags": [
+        "gaming",
+        "driver"
+      ],
+      "interactive": true,
+      "note": {
+        "es": "Abre el instalador de Razer: tendrás que pulsar instalar tú.",
+        "en": "Opens Razer's own installer; you have to click through it."
+      }
+    },
+    {
+      "id": "vcredist-2015-x64",
+      "name": "Visual C++ 2015-2022 (x64)",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+      "description": {
+        "es": "Librerías de Visual C++ 2015-2022 (x64) que piden muchos juegos y programas.",
+        "en": "Visual C++ 2015-2022 (x64) libraries many games and apps need."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.VCRedist.2015+.x64"
+      },
+      "color": "#68217A",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "vcredist-2015-x86",
+      "name": "Visual C++ 2015-2022 (x86)",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+      "description": {
+        "es": "Librerías de Visual C++ 2015-2022 (x86) que piden muchos juegos y programas.",
+        "en": "Visual C++ 2015-2022 (x86) libraries many games and apps need."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.VCRedist.2015+.x86"
+      },
+      "color": "#68217A",
+      "tags": []
+    },
+    {
+      "id": "vcredist-2013-x64",
+      "name": "Visual C++ 2013 (x64)",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+      "description": {
+        "es": "Librerías de Visual C++ 2013 (x64) que piden muchos juegos y programas.",
+        "en": "Visual C++ 2013 (x64) libraries many games and apps need."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.VCRedist.2013.x64"
+      },
+      "color": "#68217A",
+      "tags": []
+    },
+    {
+      "id": "vcredist-2013-x86",
+      "name": "Visual C++ 2013 (x86)",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+      "description": {
+        "es": "Librerías de Visual C++ 2013 (x86) que piden muchos juegos y programas.",
+        "en": "Visual C++ 2013 (x86) libraries many games and apps need."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.VCRedist.2013.x86"
+      },
+      "color": "#68217A",
+      "tags": []
+    },
+    {
+      "id": "vcredist-2012-x64",
+      "name": "Visual C++ 2012 (x64)",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+      "description": {
+        "es": "Librerías de Visual C++ 2012 (x64) que piden muchos juegos y programas.",
+        "en": "Visual C++ 2012 (x64) libraries many games and apps need."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.VCRedist.2012.x64"
+      },
+      "color": "#68217A",
+      "tags": []
+    },
+    {
+      "id": "vcredist-2012-x86",
+      "name": "Visual C++ 2012 (x86)",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+      "description": {
+        "es": "Librerías de Visual C++ 2012 (x86) que piden muchos juegos y programas.",
+        "en": "Visual C++ 2012 (x86) libraries many games and apps need."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.VCRedist.2012.x86"
+      },
+      "color": "#68217A",
+      "tags": []
+    },
+    {
+      "id": "vcredist-2010-x64",
+      "name": "Visual C++ 2010 (x64)",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+      "description": {
+        "es": "Librerías de Visual C++ 2010 (x64) que piden muchos juegos y programas.",
+        "en": "Visual C++ 2010 (x64) libraries many games and apps need."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.VCRedist.2010.x64"
+      },
+      "color": "#68217A",
+      "tags": []
+    },
+    {
+      "id": "vcredist-2010-x86",
+      "name": "Visual C++ 2010 (x86)",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+      "description": {
+        "es": "Librerías de Visual C++ 2010 (x86) que piden muchos juegos y programas.",
+        "en": "Visual C++ 2010 (x86) libraries many games and apps need."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.VCRedist.2010.x86"
+      },
+      "color": "#68217A",
+      "tags": []
+    },
+    {
+      "id": "vcredist-2008-x64",
+      "name": "Visual C++ 2008 (x64)",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+      "description": {
+        "es": "Librerías de Visual C++ 2008 (x64) que piden muchos juegos y programas.",
+        "en": "Visual C++ 2008 (x64) libraries many games and apps need."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.VCRedist.2008.x64"
+      },
+      "color": "#68217A",
+      "tags": []
+    },
+    {
+      "id": "vcredist-2008-x86",
+      "name": "Visual C++ 2008 (x86)",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+      "description": {
+        "es": "Librerías de Visual C++ 2008 (x86) que piden muchos juegos y programas.",
+        "en": "Visual C++ 2008 (x86) libraries many games and apps need."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.VCRedist.2008.x86"
+      },
+      "color": "#68217A",
+      "tags": []
+    },
+    {
+      "id": "dotnet-desktop-8",
+      "name": ".NET Desktop Runtime 8",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://dotnet.microsoft.com/download/dotnet/8.0",
+      "description": {
+        "es": "Runtime de .NET 8 (LTS) que necesitan muchas apps de escritorio modernas.",
+        "en": ".NET 8 (LTS) runtime many modern desktop apps need."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.DotNet.DesktopRuntime.8"
+      },
+      "color": "#512BD4",
+      "tags": [
+        "popular"
+      ]
+    },
+    {
+      "id": "dotnet-desktop-10",
+      "name": ".NET Desktop Runtime 10",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://dotnet.microsoft.com/download/dotnet/10.0",
+      "description": {
+        "es": "Runtime de .NET 10 (LTS) para las apps de escritorio más recientes.",
+        "en": ".NET 10 (LTS) runtime for the newest desktop apps."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.DotNet.DesktopRuntime.10"
+      },
+      "color": "#512BD4",
+      "tags": []
+    },
+    {
+      "id": "temurin-21-jre",
+      "name": "Java 21 (Temurin JRE)",
+      "publisher": "Eclipse Adoptium",
+      "category": "runtimes",
+      "homepage": "https://adoptium.net/",
+      "description": {
+        "es": "Java 21 para ejecutar programas y juegos hechos en Java.",
+        "en": "Java 21 to run programs and games built in Java."
+      },
+      "source": {
+        "type": "winget",
+        "id": "EclipseAdoptium.Temurin.21.JRE"
+      },
+      "color": "#FF1464",
+      "tags": []
+    },
+    {
+      "id": "directx-legacy",
+      "name": "DirectX (runtime clásico)",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://www.microsoft.com/download/details.aspx?id=35",
+      "description": {
+        "es": "Componentes de DirectX 9-11 (d3dx9, XAudio…) que piden los juegos antiguos.",
+        "en": "DirectX 9-11 components (d3dx9, XAudio…) older games ask for."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.DirectX",
+        "installerType": "exe"
+      },
+      "color": "#107C10",
+      "tags": [
+        "gaming"
+      ],
+      "note": {
+        "es": "Descarga sus archivos durante la instalación; hace falta internet.",
+        "en": "Downloads its files during setup; needs internet."
+      }
+    },
+    {
+      "id": "xna-redist",
+      "name": "XNA Framework 4.0",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://www.microsoft.com/download/details.aspx?id=20914",
+      "description": {
+        "es": "Runtime XNA que necesitan algunos juegos indie clásicos (Terraria, Stardew antiguos…).",
+        "en": "XNA runtime some classic indie games need (older Terraria, Stardew…)."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.XNARedist"
+      },
+      "color": "#E1251B",
+      "tags": [
+        "gaming"
+      ]
+    },
+    {
+      "id": "joplin",
+      "name": "Joplin",
+      "publisher": "Laurent Cozic",
+      "category": "productivity",
+      "homepage": "https://joplinapp.org/",
+      "description": {
+        "es": "Notas y listas libres con sincronización cifrada.",
+        "en": "Free notes and to-dos with encrypted sync."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Joplin.Joplin"
+      },
+      "color": "#1071D3",
+      "tags": []
+    },
+    {
+      "id": "calibre",
+      "name": "calibre",
+      "publisher": "Kovid Goyal",
+      "category": "productivity",
+      "homepage": "https://calibre-ebook.com/",
+      "description": {
+        "es": "Organiza, convierte y pasa libros electrónicos a tu lector.",
+        "en": "Organise, convert and send e-books to your reader."
+      },
+      "source": {
+        "type": "winget",
+        "id": "calibre.calibre"
+      },
+      "color": "#6B4F2A",
+      "tags": []
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "publisher": "OpenAI",
+      "category": "productivity",
+      "homepage": "https://chatgpt.com/",
+      "description": {
+        "es": "La app de escritorio de ChatGPT con atajo rápido.",
+        "en": "The ChatGPT desktop app with a quick shortcut."
+      },
+      "source": {
+        "type": "winget",
+        "id": "OpenAI.ChatGPT"
+      },
+      "color": "#10A37F",
+      "tags": []
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "publisher": "Anthropic",
+      "category": "productivity",
+      "homepage": "https://claude.ai/download",
+      "description": {
+        "es": "La app de escritorio de Claude, el asistente de IA de Anthropic.",
+        "en": "The desktop app for Claude, Anthropic's AI assistant."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Anthropic.Claude"
+      },
+      "color": "#D97757",
+      "tags": []
+    },
+    {
+      "id": "mumble",
+      "name": "Mumble",
+      "publisher": "Mumble VoIP",
+      "category": "communication",
+      "homepage": "https://www.mumble.info/",
+      "description": {
+        "es": "Chat de voz libre y de baja latencia para jugar en grupo.",
+        "en": "Free, low-latency voice chat for gaming groups."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Mumble.Mumble.Client"
+      },
+      "color": "#2D2D2D",
+      "tags": []
+    },
+    {
+      "id": "cryptomator",
+      "name": "Cryptomator",
+      "publisher": "Skymatic",
+      "category": "security",
+      "homepage": "https://cryptomator.org/",
+      "description": {
+        "es": "Cifra tus archivos antes de subirlos a cualquier nube.",
+        "en": "Encrypts your files before they reach any cloud."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Cryptomator.Cryptomator"
+      },
+      "color": "#49B04A",
+      "tags": []
+    },
+    {
+      "id": "upscayl",
+      "name": "Upscayl",
+      "publisher": "Upscayl",
+      "category": "design",
+      "homepage": "https://upscayl.org/",
+      "description": {
+        "es": "Amplía y mejora imágenes con IA en tu propio PC.",
+        "en": "Upscale and enhance images with AI on your own PC."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Upscayl.Upscayl"
+      },
+      "color": "#6366F1",
+      "tags": []
+    },
+    {
+      "id": "rtss",
+      "name": "RivaTuner Statistics Server",
+      "publisher": "Unwinder",
+      "category": "gaming",
+      "homepage": "https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download/",
+      "description": {
+        "es": "Muestra FPS en pantalla y limita los fotogramas; va de la mano de Afterburner.",
+        "en": "On-screen FPS and frame limiting; pairs with Afterburner."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Guru3D.RTSS"
+      },
+      "color": "#3C3C3C",
+      "tags": [
+        "gaming"
+      ]
+    },
+    {
+      "id": "sunshine",
+      "name": "Sunshine",
+      "publisher": "LizardByte",
+      "category": "gaming",
+      "homepage": "https://app.lizardbyte.dev/Sunshine/",
+      "description": {
+        "es": "Servidor de streaming para jugar en otros equipos con Moonlight.",
+        "en": "Game-streaming host to play on other devices with Moonlight."
+      },
+      "source": {
+        "type": "winget",
+        "id": "LizardByte.Sunshine"
+      },
+      "color": "#F5A623",
+      "tags": [
+        "gaming"
+      ]
+    },
+    {
+      "id": "amazon-games",
+      "name": "Amazon Games",
+      "publisher": "Amazon",
+      "category": "gaming",
+      "homepage": "https://gaming.amazon.com/",
+      "description": {
+        "es": "Launcher para los juegos gratis de Prime Gaming.",
+        "en": "Launcher for your free Prime Gaming titles."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Amazon.Games"
+      },
+      "color": "#FF9900",
+      "tags": [
+        "gaming"
+      ]
+    },
+    {
+      "id": "itch",
+      "name": "itch",
+      "publisher": "itch corp.",
+      "category": "gaming",
+      "homepage": "https://itch.io/app",
+      "description": {
+        "es": "La app de itch.io para descargar y jugar juegos indie.",
+        "en": "The itch.io app to download and play indie games."
+      },
+      "source": {
+        "type": "winget",
+        "id": "ItchIo.Itch"
+      },
+      "color": "#FA5C5C",
+      "tags": [
+        "gaming"
+      ]
+    },
+    {
+      "id": "neovim",
+      "name": "Neovim",
+      "publisher": "Neovim",
+      "category": "dev",
+      "homepage": "https://neovim.io/",
+      "description": {
+        "es": "Editor de texto modal, el Vim moderno y extensible.",
+        "en": "Modal text editor, the modern and extensible Vim."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Neovim.Neovim"
+      },
+      "color": "#57A143",
+      "tags": []
+    },
+    {
+      "id": "go",
+      "name": "Go",
+      "publisher": "Google",
+      "category": "dev",
+      "homepage": "https://go.dev/",
+      "description": {
+        "es": "El lenguaje de programación Go con su compilador y herramientas.",
+        "en": "The Go programming language with its compiler and tools."
+      },
+      "source": {
+        "type": "winget",
+        "id": "GoLang.Go"
+      },
+      "color": "#00ADD8",
+      "tags": []
+    },
+    {
+      "id": "rustup",
+      "name": "Rust (rustup)",
+      "publisher": "The Rust Project",
+      "category": "dev",
+      "homepage": "https://rustup.rs/",
+      "description": {
+        "es": "Instalador oficial de Rust y su toolchain.",
+        "en": "Official installer for Rust and its toolchain."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Rustlang.Rustup"
+      },
+      "color": "#DEA584",
+      "tags": [],
+      "note": {
+        "es": "Rust necesita las Build Tools de Visual Studio (C++) para compilar en Windows.",
+        "en": "Rust needs the Visual Studio C++ Build Tools to compile on Windows."
+      }
+    },
+    {
+      "id": "heidisql",
+      "name": "HeidiSQL",
+      "publisher": "Ansgar Becker",
+      "category": "dev",
+      "homepage": "https://www.heidisql.com/",
+      "description": {
+        "es": "Cliente ligero para MySQL, MariaDB, PostgreSQL y SQL Server.",
+        "en": "Lightweight client for MySQL, MariaDB, PostgreSQL and SQL Server."
+      },
+      "source": {
+        "type": "winget",
+        "id": "HeidiSQL.HeidiSQL"
+      },
+      "color": "#4AA0D5",
+      "tags": []
+    },
+    {
+      "id": "unity-hub",
+      "name": "Unity Hub",
+      "publisher": "Unity Technologies",
+      "category": "dev",
+      "homepage": "https://unity.com/unity-hub",
+      "description": {
+        "es": "Gestiona versiones del motor Unity y tus proyectos de juegos.",
+        "en": "Manage Unity engine versions and your game projects."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Unity.UnityHub"
+      },
+      "color": "#222C37",
+      "tags": []
+    },
+    {
+      "id": "bcuninstaller",
+      "name": "Bulk Crap Uninstaller",
+      "publisher": "Marcin Szeniak",
+      "category": "utilities",
+      "homepage": "https://www.bcuninstaller.com/",
+      "description": {
+        "es": "Desinstala muchos programas de golpe y limpia restos.",
+        "en": "Remove many programs at once and clean up leftovers."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Klocman.BulkCrapUninstaller"
+      },
+      "color": "#607D8B",
+      "tags": []
+    },
+    {
+      "id": "ditto",
+      "name": "Ditto",
+      "publisher": "Scott Brogden",
+      "category": "utilities",
+      "homepage": "https://ditto-cp.sourceforge.io/",
+      "description": {
+        "es": "Historial del portapapeles con búsqueda.",
+        "en": "Searchable clipboard history."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Ditto.Ditto"
+      },
+      "color": "#4F8FD4",
+      "tags": []
+    },
+    {
+      "id": "twinkle-tray",
+      "name": "Twinkle Tray",
+      "publisher": "Xander Frangos",
+      "category": "utilities",
+      "homepage": "https://twinkletray.com/",
+      "description": {
+        "es": "Ajusta el brillo de tus monitores externos desde la bandeja.",
+        "en": "Adjust external monitor brightness from the tray."
+      },
+      "source": {
+        "type": "winget",
+        "id": "xanderfrangos.twinkletray"
+      },
+      "color": "#EC6EA1",
+      "tags": []
+    },
+    {
+      "id": "windhawk",
+      "name": "Windhawk",
+      "publisher": "Ramen Software",
+      "category": "utilities",
+      "homepage": "https://windhawk.net/",
+      "description": {
+        "es": "Mods para personalizar Windows y sus programas.",
+        "en": "Mods to customise Windows and its programs."
+      },
+      "source": {
+        "type": "winget",
+        "id": "RamenSoftware.Windhawk"
+      },
+      "color": "#2A9D8F",
+      "tags": []
+    },
+    {
+      "id": "dropbox",
+      "name": "Dropbox",
+      "publisher": "Dropbox",
+      "category": "utilities",
+      "homepage": "https://www.dropbox.com/",
+      "description": {
+        "es": "Sincroniza tus archivos de Dropbox con el PC.",
+        "en": "Sync your Dropbox files with your PC."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Dropbox.Dropbox"
+      },
+      "color": "#0061FF",
+      "tags": []
+    },
+    {
+      "id": "proton-drive",
+      "name": "Proton Drive",
+      "publisher": "Proton AG",
+      "category": "utilities",
+      "homepage": "https://proton.me/drive",
+      "description": {
+        "es": "Nube cifrada de Proton sincronizada con tu PC.",
+        "en": "Proton's encrypted cloud synced with your PC."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Proton.ProtonDrive"
+      },
+      "color": "#6D4AFF",
+      "tags": []
+    },
+    {
+      "id": "tailscale",
+      "name": "Tailscale",
+      "publisher": "Tailscale",
+      "category": "utilities",
+      "homepage": "https://tailscale.com/",
+      "description": {
+        "es": "Une tus dispositivos en una red privada segura sin abrir puertos.",
+        "en": "Joins your devices in a secure private network, no port forwarding."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Tailscale.Tailscale"
+      },
+      "color": "#242424",
+      "tags": []
+    },
+    {
+      "id": "treesize-free",
+      "name": "TreeSize Free",
+      "publisher": "JAM Software",
+      "category": "utilities",
+      "homepage": "https://www.jam-software.com/treesize_free",
+      "description": {
+        "es": "Analiza qué ocupa espacio en tu disco.",
+        "en": "See what's taking up space on your drive."
+      },
+      "source": {
+        "type": "winget",
+        "id": "JAMSoftware.TreeSize.Free"
+      },
+      "color": "#2E7D32",
+      "tags": []
+    },
+    {
+      "id": "corsair-icue",
+      "name": "Corsair iCUE",
+      "publisher": "Corsair",
+      "category": "hardware",
+      "homepage": "https://www.corsair.com/icue",
+      "description": {
+        "es": "Controla RGB, ventiladores y periféricos Corsair.",
+        "en": "Control Corsair RGB, fans and peripherals."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Corsair.iCUE.5"
+      },
+      "color": "#FFD100",
+      "tags": [
+        "gaming",
+        "driver"
+      ]
+    },
+    {
+      "id": "steelseries-gg",
+      "name": "SteelSeries GG",
+      "publisher": "SteelSeries",
+      "category": "hardware",
+      "homepage": "https://steelseries.com/gg",
+      "description": {
+        "es": "Configura tus periféricos SteelSeries y su audio Sonar.",
+        "en": "Configure SteelSeries gear and Sonar audio."
+      },
+      "source": {
+        "type": "winget",
+        "id": "SteelSeries.GG"
+      },
+      "color": "#FF5200",
+      "tags": [
+        "gaming",
+        "driver"
+      ]
+    },
+    {
+      "id": "dotnet-desktop-9",
+      "name": ".NET Desktop Runtime 9",
+      "publisher": "Microsoft",
+      "category": "runtimes",
+      "homepage": "https://dotnet.microsoft.com/download/dotnet/9.0",
+      "description": {
+        "es": "Runtime de .NET 9 (STS) para apps que lo piden.",
+        "en": ".NET 9 (STS) runtime for apps that require it."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.DotNet.DesktopRuntime.9"
+      },
+      "color": "#512BD4",
+      "tags": []
+    },
+    {
+      "id": "openal",
+      "name": "OpenAL",
+      "publisher": "Creative Technology",
+      "category": "runtimes",
+      "homepage": "https://www.openal.org/",
+      "description": {
+        "es": "Librería de audio 3D que piden algunos juegos antiguos.",
+        "en": "3D audio library some older games need."
+      },
+      "source": {
+        "type": "winget",
+        "id": "CreativeTechnology.OpenAL"
+      },
+      "color": "#333333",
+      "tags": [
+        "gaming"
+      ]
     }
   ]
 }

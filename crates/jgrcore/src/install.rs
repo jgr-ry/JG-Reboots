@@ -85,7 +85,7 @@ impl SystemInstaller {
 impl Installer for SystemInstaller {
     fn install(&self, app: &App, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
         match &app.source {
-            Source::Winget { id, scope } => install_winget(&self.winget, id, scope.as_deref(), events, cancel),
+            Source::Winget { id, scope, installer_type } => install_winget(&self.winget, id, scope.as_deref(), installer_type.as_deref(), events, cancel),
             Source::TauriUpdater { manifest, pubkey, args, .. } => install_tauri(&self.download_dir, &app.id, manifest, pubkey, args, events, cancel),
             Source::Link { url } => InstallOutcome::failed(ErrorKind::NoApplicableInstaller, format!("open {url}"), String::new()),
         }
@@ -94,8 +94,8 @@ impl Installer for SystemInstaller {
 
 // ── winget ───────────────────────────────────────────────────────────────
 
-fn install_winget(winget: &Path, id: &str, scope: Option<&str>, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
-    let args = winget::install_args(id, scope);
+fn install_winget(winget: &Path, id: &str, scope: Option<&str>, installer_type: Option<&str>, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
+    let args = winget::install_args_with(id, scope, installer_type);
     let command = format!("winget {}", args.join(" "));
     events(InstallEvent::Phase(Phase::Preparing));
     events(InstallEvent::Progress(None));

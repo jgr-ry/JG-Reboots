@@ -39,6 +39,17 @@
 - [x] Recetas que desinstalan programas basura si están.
 - [ ] Probar en un portátil nuevo de HP, Dell, Lenovo y Acer (los nombres de su software vienen de fuentes públicas).
 
+**1.2 — Optimizar y salud del equipo**
+- [x] Catálogo de 172 apps en 12 categorías (productividad, comunicación, seguridad, diseño, runtimes nuevas) y 9 packs; cada ID comprobado en `winget-pkgs`. `installerType` para paquetes con varios instaladores (DirectX).
+- [x] Pantalla «Optimizar»: 17 tareas de mantenimiento (temporales, Windows Update, Optimización de entrega, miniaturas, informes de errores, papelera, sombreadores, WinSxS normal y /ResetBase, Windows.old, DISM + SFC, chkdsk /scan, TRIM o desfragmentar según el disco, DNS, red, Store), con el espacio que liberaría cada una.
+- [x] Inicio de Windows: apagar y encender programas como el Administrador de tareas (`StartupApproved`), también los de todos los usuarios.
+- [x] Energía: elegir plan, activar Alto y Máximo rendimiento sin duplicarlos, hibernación.
+- [x] 8 ajustes con efecto medido: transparencias, animaciones, submenús, repetición de teclas, Sensor de almacenamiento, apps de la Store en segundo plano, frenado de programas en segundo plano, Integridad de memoria (opcional, con aviso).
+- [x] Equipo y drivers: salud de cada disco (vida útil, temperatura, horas, TB escritos, SMART, registro de salud NVMe) con veredicto Bueno / Atención / Mal, análisis completo como administrador, TPM, Secure Boot, BitLocker, activación, RAM por ranura con aviso de XMP, pantallas y su frecuencia máxima, red, batería, última actualización.
+- [x] Las recetas pueden incluir mantenimiento (solo lo que no borra para siempre ni corta la red).
+- [ ] Probar los scripts de salud en PCs reales: NVMe, SATA, HDD, USB, RAID Intel RST y portátil.
+- [ ] Juntar las tareas de administrador de un mismo mantenimiento en un solo aviso de UAC (hoy, uno por tarea) y poder cancelarlas.
+
 ## Arquitectura
 
 ```
@@ -46,7 +57,7 @@ crates/jgrcore   el motor, sin ventana: catálogo, perfiles, winget, descargas f
                  ajustes del registro, copias, caché, historial, informes, inventario, diagnóstico
 crates/jgrapp    la app Tauri 2: comandos, eventos, ajustes, elevación, actualizaciones, Mica
 ui/              Svelte 5 + TypeScript; npm run dev = navegador con un PC de ejemplo
-catalog/         catalog.json, tweaks.json, bloat.json, configs.json
+catalog/         catalog.json, tweaks.json, bloat.json, maintenance.json, configs.json
 tools/release    clave de actualizaciones y publicación
 docs/API.md      el contrato UI ↔ motor
 ```
@@ -63,6 +74,10 @@ docs/API.md      el contrato UI ↔ motor
 - **Desinstalar programas sin ser administrador**: cada programa se quita con su propio desinstalador lanzado con `Start-Process`, que pide permiso (UAC) él mismo si lo necesita; los MSI van con `msiexec /x {GUID} /passive` para que Windows Installer pueda pedirlo. Se da por desinstalado cuando su clave de `Uninstall` desaparece, no por el código de salida (muchos desinstaladores se copian y salen al momento).
 - **Nunca tocar lo que Windows necesita**: un test impide que la Store, winget, la identidad de Xbox, los códecs o los frameworks entren en la lista de apps; los drivers y utilidades de hardware coinciden con `protect` en `bloat.json` y nunca se marcan como basura.
 - **Defender, con honestidad**: no se puede desinstalar ni apagar desde un programa (protección contra alteraciones). JG Reboots lo explica, quita el antivirus de prueba y Windows reactiva Defender solo.
+- **Optimizar sin placebo**: solo ajustes con efecto documentado o medido. Se descartan, con su motivo en la investigación, `SystemResponsiveness` (Windows lo recorta), `NetworkThrottlingIndex`, «GPU Priority», `disablelastaccess` (ya viene así), Nagle/`TcpAckFrequency`, `LargeSystemCache` y `DisablePagingExecutive`. El mantenimiento nunca sigue uniones ni enlaces simbólicos al borrar, se salta lo que está en uso, nunca desfragmenta un SSD y lo irreversible (papelera, /ResetBase, Windows.old) se pide aparte.
+- **Salud de los discos como CrystalDiskInfo**, sin instalar nada: `MSFT_PhysicalDisk`, `Get-StorageReliabilityCounter`, los SMART de `MSStorageDriver_FailurePredictData` y el registro de salud NVMe con `IOCTL_STORAGE_QUERY_PROPERTY`. Los umbrales de «Atención» y «Mal» son los de CrystalDiskInfo (los sectores reasignados solo cuentan en discos duros; la temperatura sola nunca da «Mal»). Los números de serie salen enmascarados.
+- **El trabajo de administrador no se puede cambiar por el camino**: el proceso elevado recibe el SHA-256 del archivo de trabajo en su línea de comandos y no ejecuta nada si el archivo ya no coincide. La limpieza como administrador en carpetas donde un usuario puede escribir (`C:\Windows\Temp`, informes de errores) la hace el Liberador de espacio de Windows, no un recorrido propio que un enlace plantado podría desviar.
+- **Scripts largos**: Windows limita la línea de comandos a 32 767 caracteres; los scripts que no caben van en variables de entorno del proceso hijo (nunca en un archivo que otro proceso pudiera cambiar antes de ejecutarse como administrador).
 - **Drivers de NVIDIA y AMD** no están en winget: abren la web oficial, que elige el driver correcto. El inventario dice cuál hace falta.
 - **Iconos**: se descargan una vez de la web oficial de cada app (o de su repositorio) y se guardan en el PC; los que vienen con mucho margen (iconos de tienda) se recortan. Si no se pueden bajar, se ve un monograma.
 - **Registro**: un `.log` de texto por instalación, con el comando, el código de winget, el del instalador y la salida limpia. Se guardan los últimos 30 (ajustable).

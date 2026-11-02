@@ -17,6 +17,7 @@
   const MY_PC: NavItem[] = [
     { view: 'inventory', icon: 'cpu', key: 'sidebar.inventory' },
     { view: 'cleanup', icon: 'sparkle', key: 'sidebar.cleanup' },
+    { view: 'optimize', icon: 'bolt', key: 'sidebar.optimize' },
     { view: 'tweaks', icon: 'sliders', key: 'sidebar.tweaks' },
   ];
   const AUTOMATE: NavItem[] = [

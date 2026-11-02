@@ -15,6 +15,7 @@ use jgrcore::{
     catalog::{Catalog, Source},
     elevated::{self, ElevationError, Job, Op},
     install::{self, InstallEvent, InstallOutcome, Installer, Outcome, Phase, SystemInstaller},
+    maintenance::MaintenanceCatalog,
     proc,
     programs::{self, BloatCatalog},
     queue::CancelToken,
@@ -32,6 +33,7 @@ pub struct SystemRunner {
     pub catalog: Arc<Catalog>,
     pub tweaks: Arc<TweakCatalog>,
     pub bloat: Arc<BloatCatalog>,
+    pub maintenance: Arc<MaintenanceCatalog>,
     pub scripts: Vec<Script>,
     pub tweak_store: Arc<Mutex<TweakStore>>,
     pub cache: Arc<Mutex<Cache>>,
@@ -102,8 +104,8 @@ impl SystemRunner {
             return failed(ErrorKind::DiskFull, dir.display().to_string(), e.to_string());
         }
         match &app.source {
-            Source::Winget { id: wid, .. } => {
-                let args = cache::download_args(wid, &dir);
+            Source::Winget { id: wid, installer_type, .. } => {
+                let args = cache::download_args_with(wid, installer_type.as_deref(), &dir);
                 let command = format!("winget {}", args.join(" "));
                 events(InstallEvent::Phase(Phase::Downloading));
                 let mut c = std::process::Command::new(&self.winget);
@@ -357,6 +359,36 @@ impl SystemRunner {
         }
     }
 
+    fn run_maintenance(&self, id: &str, cancel: &CancelToken) -> InstallOutcome {
+        let Some(a) = self.maintenance.action(id) else { return failed(ErrorKind::NotFound, id.into(), String::new()) };
+        let command = format!("maintenance {id}");
+        let (code, out) = if a.admin {
+            // Repairs and caches of the whole PC: nothing a restore point would bring back.
+            let job = Job { ops: vec![Op::PowerShellTimed { script: a.script.clone(), timeout_secs: a.timeout_secs }] };
+            match elevated::run_elevated(&settings::exe_path(), &job, &settings::scratch_dir()) {
+                Ok(r) => match r.into_iter().next() {
+                    Some(x) if x.ok => (0, x.message),
+                    // The script ran and failed (DISM error, time limit…): not a permission problem.
+                    Some(x) => (1, x.message),
+                    None => return failed(ErrorKind::Unknown, command, "no result".into()),
+                },
+                Err(ElevationError::Declined) => return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command, output: "UAC declined".into() },
+                Err(ElevationError::Failed(e)) => return failed(ErrorKind::Blocked, command, e),
+            }
+        } else {
+            match proc::powershell_output(&a.script, std::time::Duration::from_secs(a.timeout_secs), cancel) {
+                Ok(r) => r,
+                Err(e) if cancel.is_cancelled() => return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command, output: e },
+                Err(e) => return failed(ErrorKind::Unknown, command, e),
+            }
+        };
+        if code != 0 {
+            return InstallOutcome { code: Some(code), ..failed(ErrorKind::InstallerFailed, command, out) };
+        }
+        let restart = a.reboot || jgrcore::maintenance::wants_reboot(&out);
+        InstallOutcome { outcome: if restart { Outcome::InstalledRebootPending } else { Outcome::Installed }, code: None, installer_code: None, command, output: out }
+    }
+
     fn run_restore(&self, path: &str) -> InstallOutcome {
         let p = PathBuf::from(path);
         let m = match backup::read_manifest(&p) {
@@ -485,6 +517,10 @@ impl StepRunner for SystemRunner {
                 self.run_provisioned(names)
             }
             Step::Uninstall { id, .. } => self.run_uninstall(id, events, cancel),
+            Step::Maintenance { id } => {
+                events(InstallEvent::Phase(Phase::Installing));
+                self.run_maintenance(id, cancel)
+            }
             Step::Script { id } => self.run_script(id, events, cancel),
             Step::Restore { path } => {
                 events(InstallEvent::Phase(Phase::Installing));

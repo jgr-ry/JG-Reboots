@@ -1,0 +1,371 @@
+{
+  "format": "jgr-maintenance",
+  "version": 1,
+  "groups": [
+    {
+      "id": "clean",
+      "icon": "sparkle",
+      "name": {
+        "es": "Liberar espacio",
+        "en": "Free up space"
+      }
+    },
+    {
+      "id": "repair",
+      "icon": "wrench",
+      "name": {
+        "es": "Reparar Windows",
+        "en": "Repair Windows"
+      }
+    },
+    {
+      "id": "drives",
+      "icon": "archive",
+      "name": {
+        "es": "Unidades",
+        "en": "Drives"
+      }
+    },
+    {
+      "id": "network",
+      "icon": "globe",
+      "name": {
+        "es": "Red y Store",
+        "en": "Network and Store"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "temp-user",
+      "group": "clean",
+      "recommended": true,
+      "admin": false,
+      "name": {
+        "es": "Archivos temporales",
+        "en": "Temporary files"
+      },
+      "description": {
+        "es": "Lo que los programas dejan en tu carpeta temporal. Se salta lo que esté en uso y lo de las últimas 24 horas.",
+        "en": "What programs leave in your temp folder. Skips files in use and anything from the last 24 hours."
+      },
+      "script": "$t = [IO.Path]::GetFullPath(\"$env:TEMP\").TrimEnd('\\')\n$bad = @([IO.Path]::GetPathRoot($t).TrimEnd('\\'), \"$env:USERPROFILE\".TrimEnd('\\'), \"$env:SystemRoot\".TrimEnd('\\'), \"$env:SystemDrive\")\nif (-not ((Split-Path -Leaf $t) -match '^(Temp|Tmp)$') -or ($bad -contains $t)) { 'result=nothing'; exit 0 }\n$script:freed = [int64]0\nfunction JgrSize([string]$dir) { $t = [int64]0; foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { $t += JgrSize $i.FullName } else { $t += $i.Length } }; $t }\nfunction JgrClean([string]$dir, [datetime]$before) { foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { JgrClean $i.FullName $before; if (-not @(Get-ChildItem -LiteralPath $i.FullName -Force -ErrorAction SilentlyContinue).Count -and $i.LastWriteTime -lt $before) { try { [IO.Directory]::Delete($i.FullName, $false) } catch {} } } elseif ($i.LastWriteTime -lt $before) { try { Remove-Item -LiteralPath $i.FullName -Force -ErrorAction Stop; $script:freed += $i.Length } catch {} } } }\n$cut = (Get-Date).AddDays(-1)\nforeach ($d in @(\"$env:TEMP\")) { if (Test-Path -LiteralPath $d) { JgrClean $d $cut } }\n\"freed=$script:freed\"",
+      "measure": "$script:freed = [int64]0\nfunction JgrSize([string]$dir) { $t = [int64]0; foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { $t += JgrSize $i.FullName } else { $t += $i.Length } }; $t }\nfunction JgrClean([string]$dir, [datetime]$before) { foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { JgrClean $i.FullName $before; if (-not @(Get-ChildItem -LiteralPath $i.FullName -Force -ErrorAction SilentlyContinue).Count -and $i.LastWriteTime -lt $before) { try { [IO.Directory]::Delete($i.FullName, $false) } catch {} } } elseif ($i.LastWriteTime -lt $before) { try { Remove-Item -LiteralPath $i.FullName -Force -ErrorAction Stop; $script:freed += $i.Length } catch {} } } }\nfunction JgrOld([string]$dir, [datetime]$b) { $t = [int64]0; foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { $t += JgrOld $i.FullName $b } elseif ($i.LastWriteTime -lt $b) { $t += $i.Length } }; $t }\n$s = [int64]0; foreach ($d in @(\"$env:TEMP\")) { if (Test-Path -LiteralPath $d) { $s += JgrOld $d (Get-Date).AddDays(-1) } }; $s",
+      "minutes": "<1",
+      "timeoutSecs": 900
+    },
+    {
+      "id": "temp-windows",
+      "group": "clean",
+      "recommended": true,
+      "admin": true,
+      "name": {
+        "es": "Temporales de Windows",
+        "en": "Windows temporary files"
+      },
+      "description": {
+        "es": "Los temporales de Windows y de todos los usuarios que llevan días sin usarse, con el Liberador de espacio de Windows.",
+        "en": "Windows' and every user's temporary files unused for days, with Windows' own Disk Cleanup."
+      },
+      "script": "$drive = $env:SystemDrive.TrimEnd(':'); $b = (Get-PSDrive -Name $drive).Free\n$n = 7732; $base = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VolumeCaches'\n$keys = @(Get-ChildItem -LiteralPath $base | Where-Object { $k = $_.PSChildName; @('Temporary Files') | Where-Object { $k -like $_ } })\nif (-not $keys.Count) { 'result=nothing'; exit 0 }\nforeach ($k in $keys) { New-ItemProperty -LiteralPath $k.PSPath -Name ('StateFlags{0:D4}' -f $n) -Value 2 -PropertyType DWord -Force | Out-Null }\ntry { Start-Process -FilePath \"$env:SystemRoot\\System32\\cleanmgr.exe\" -ArgumentList \"/sagerun:$n\" -Wait }\nfinally { Get-ChildItem -LiteralPath $base | ForEach-Object { Remove-ItemProperty -LiteralPath $_.PSPath -Name ('StateFlags{0:D4}' -f $n) -ErrorAction SilentlyContinue } }\n$a = (Get-PSDrive -Name $drive).Free\n\"freed=$([math]::Max([int64]0, [int64]($a - $b)))\"",
+      "minutes": "1",
+      "timeoutSecs": 1800
+    },
+    {
+      "id": "windows-update-cache",
+      "group": "clean",
+      "recommended": true,
+      "admin": true,
+      "name": {
+        "es": "Descargas de Windows Update",
+        "en": "Windows Update downloads"
+      },
+      "description": {
+        "es": "Instaladores de actualizaciones que ya se descargaron. Si había alguna a medias, Windows la vuelve a bajar.",
+        "en": "Update installers already downloaded. Anything unfinished is downloaded again."
+      },
+      "note": {
+        "es": "No se ejecuta si hay un reinicio pendiente: reinicia antes.",
+        "en": "It won't run while a restart is pending: restart first."
+      },
+      "script": "$script:freed = [int64]0\nfunction JgrSize([string]$dir) { $t = [int64]0; foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { $t += JgrSize $i.FullName } else { $t += $i.Length } }; $t }\nfunction JgrClean([string]$dir, [datetime]$before) { foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { JgrClean $i.FullName $before; if (-not @(Get-ChildItem -LiteralPath $i.FullName -Force -ErrorAction SilentlyContinue).Count -and $i.LastWriteTime -lt $before) { try { [IO.Directory]::Delete($i.FullName, $false) } catch {} } } elseif ($i.LastWriteTime -lt $before) { try { Remove-Item -LiteralPath $i.FullName -Force -ErrorAction Stop; $script:freed += $i.Length } catch {} } } }\n$pending = (Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired') -or (Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending')\nif ($pending) { 'result=pendingReboot'; exit 0 }\n$busy = $false\ntry { $busy = (New-Object -ComObject Microsoft.Update.Installer).IsBusy } catch {}\nif ($busy -or (Get-Process -Name TiWorker -ErrorAction SilentlyContinue)) { 'result=busy'; exit 0 }\ntry {\n  Stop-Service -Name wuauserv, bits -Force -NoWait -ErrorAction Stop\n  $until = (Get-Date).AddSeconds(60)\n  while ((Get-Service -Name wuauserv, bits | Where-Object { $_.Status -ne 'Stopped' }) -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 500 }\n  if (Get-Service -Name wuauserv, bits | Where-Object { $_.Status -ne 'Stopped' }) { 'result=busy' }\n  else { JgrClean \"$env:SystemRoot\\SoftwareDistribution\\Download\" (Get-Date).AddMinutes(1); \"freed=$script:freed\" }\n} finally { Start-Service -Name bits, wuauserv -ErrorAction SilentlyContinue }",
+      "measure": "$script:freed = [int64]0\nfunction JgrSize([string]$dir) { $t = [int64]0; foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { $t += JgrSize $i.FullName } else { $t += $i.Length } }; $t }\nfunction JgrClean([string]$dir, [datetime]$before) { foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { JgrClean $i.FullName $before; if (-not @(Get-ChildItem -LiteralPath $i.FullName -Force -ErrorAction SilentlyContinue).Count -and $i.LastWriteTime -lt $before) { try { [IO.Directory]::Delete($i.FullName, $false) } catch {} } } elseif ($i.LastWriteTime -lt $before) { try { Remove-Item -LiteralPath $i.FullName -Force -ErrorAction Stop; $script:freed += $i.Length } catch {} } } }\n$s = [int64]0; foreach ($d in @(\"$env:SystemRoot\\SoftwareDistribution\\Download\")) { if (Test-Path -LiteralPath $d) { $s += JgrSize $d } }; $s",
+      "minutes": "1",
+      "timeoutSecs": 900
+    },
+    {
+      "id": "delivery-optimization",
+      "group": "clean",
+      "recommended": true,
+      "admin": true,
+      "name": {
+        "es": "Caché de Optimización de entrega",
+        "en": "Delivery Optimization cache"
+      },
+      "description": {
+        "es": "Copias de actualizaciones y apps de la Store que Windows guarda para compartirlas.",
+        "en": "Copies of updates and Store apps Windows keeps to share them."
+      },
+      "script": "$script:freed = [int64]0\nfunction JgrSize([string]$dir) { $t = [int64]0; foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { $t += JgrSize $i.FullName } else { $t += $i.Length } }; $t }\nfunction JgrClean([string]$dir, [datetime]$before) { foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { JgrClean $i.FullName $before; if (-not @(Get-ChildItem -LiteralPath $i.FullName -Force -ErrorAction SilentlyContinue).Count -and $i.LastWriteTime -lt $before) { try { [IO.Directory]::Delete($i.FullName, $false) } catch {} } } elseif ($i.LastWriteTime -lt $before) { try { Remove-Item -LiteralPath $i.FullName -Force -ErrorAction Stop; $script:freed += $i.Length } catch {} } } }\n$d = \"$env:SystemRoot\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache\"\n$b = if (Test-Path -LiteralPath $d) { JgrSize $d } else { 0 }\nif (Get-Command Delete-DeliveryOptimizationCache -ErrorAction SilentlyContinue) { Delete-DeliveryOptimizationCache -Force -ErrorAction SilentlyContinue | Out-Null }\n$a = if (Test-Path -LiteralPath $d) { JgrSize $d } else { 0 }\n\"freed=$([math]::Max([int64]0, [int64]($b - $a)))\"",
+      "minutes": "<1",
+      "timeoutSecs": 600
+    },
+    {
+      "id": "thumbnails",
+      "group": "clean",
+      "recommended": false,
+      "admin": false,
+      "name": {
+        "es": "Caché de miniaturas",
+        "en": "Thumbnail cache"
+      },
+      "description": {
+        "es": "Las miniaturas guardadas de fotos y vídeos. Windows las vuelve a crear; útil si ves miniaturas rotas.",
+        "en": "Saved photo and video thumbnails. Windows rebuilds them; useful when thumbnails look broken."
+      },
+      "script": "$script:freed = [int64]0\nfunction JgrSize([string]$dir) { $t = [int64]0; foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { $t += JgrSize $i.FullName } else { $t += $i.Length } }; $t }\nfunction JgrClean([string]$dir, [datetime]$before) { foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { JgrClean $i.FullName $before; if (-not @(Get-ChildItem -LiteralPath $i.FullName -Force -ErrorAction SilentlyContinue).Count -and $i.LastWriteTime -lt $before) { try { [IO.Directory]::Delete($i.FullName, $false) } catch {} } } elseif ($i.LastWriteTime -lt $before) { try { Remove-Item -LiteralPath $i.FullName -Force -ErrorAction Stop; $script:freed += $i.Length } catch {} } } }\n$d = \"$env:LOCALAPPDATA\\Microsoft\\Windows\\Explorer\"\nforeach ($f in @(Get-ChildItem -LiteralPath $d -Filter 'thumbcache_*.db' -Force -ErrorAction SilentlyContinue)) { try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $script:freed += $f.Length } catch {} }\n\"freed=$script:freed\"",
+      "measure": "(@(Get-ChildItem -LiteralPath \"$env:LOCALAPPDATA\\Microsoft\\Windows\\Explorer\" -Filter 'thumbcache_*.db' -Force -ErrorAction SilentlyContinue) | Measure-Object Length -Sum).Sum",
+      "minutes": "<1",
+      "timeoutSecs": 300
+    },
+    {
+      "id": "error-reports",
+      "group": "clean",
+      "recommended": true,
+      "admin": true,
+      "name": {
+        "es": "Informes de errores",
+        "en": "Error reports"
+      },
+      "description": {
+        "es": "Informes de cuelgues de programas ya enviados o en cola.",
+        "en": "Crash reports already sent or queued."
+      },
+      "script": "$drive = $env:SystemDrive.TrimEnd(':'); $b = (Get-PSDrive -Name $drive).Free\n$n = 7732; $base = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VolumeCaches'\n$keys = @(Get-ChildItem -LiteralPath $base | Where-Object { $k = $_.PSChildName; @('Windows Error Reporting*') | Where-Object { $k -like $_ } })\nif (-not $keys.Count) { 'result=nothing'; exit 0 }\nforeach ($k in $keys) { New-ItemProperty -LiteralPath $k.PSPath -Name ('StateFlags{0:D4}' -f $n) -Value 2 -PropertyType DWord -Force | Out-Null }\ntry { Start-Process -FilePath \"$env:SystemRoot\\System32\\cleanmgr.exe\" -ArgumentList \"/sagerun:$n\" -Wait }\nfinally { Get-ChildItem -LiteralPath $base | ForEach-Object { Remove-ItemProperty -LiteralPath $_.PSPath -Name ('StateFlags{0:D4}' -f $n) -ErrorAction SilentlyContinue } }\n$a = (Get-PSDrive -Name $drive).Free\n\"freed=$([math]::Max([int64]0, [int64]($a - $b)))\"",
+      "minutes": "1",
+      "timeoutSecs": 1800
+    },
+    {
+      "id": "recycle-bin",
+      "recipe": false,
+      "group": "clean",
+      "recommended": false,
+      "admin": false,
+      "name": {
+        "es": "Vaciar la papelera",
+        "en": "Empty the Recycle Bin"
+      },
+      "description": {
+        "es": "Borra para siempre lo que hay en la papelera.",
+        "en": "Permanently deletes what is in the Recycle Bin."
+      },
+      "note": {
+        "es": "No se puede deshacer.",
+        "en": "This can't be undone."
+      },
+      "script": "$s = [int64]0; try { $rb = (New-Object -ComObject Shell.Application).Namespace(10); foreach ($i in @($rb.Items())) { $s += [int64]$i.Size } } catch {}\nClear-RecycleBin -Force -ErrorAction SilentlyContinue\n\"freed=$s\"",
+      "measure": "$s = [int64]0; try { $rb = (New-Object -ComObject Shell.Application).Namespace(10); foreach ($i in @($rb.Items())) { $s += [int64]$i.Size } } catch {}; $s",
+      "minutes": "<1",
+      "timeoutSecs": 600
+    },
+    {
+      "id": "shader-cache",
+      "group": "clean",
+      "recommended": false,
+      "admin": false,
+      "name": {
+        "es": "Caché de sombreadores de juegos",
+        "en": "Game shader cache"
+      },
+      "description": {
+        "es": "Caché de gráficos de DirectX, NVIDIA y AMD. Solo si un juego da tirones raros o fallos gráficos tras actualizar el driver.",
+        "en": "DirectX, NVIDIA and AMD shader caches. Only if a game stutters or glitches after a driver update."
+      },
+      "note": {
+        "es": "La primera partida después irá a tirones mientras se rehace. Cierra los juegos antes.",
+        "en": "The next session stutters while it rebuilds. Close your games first."
+      },
+      "script": "$script:freed = [int64]0\nfunction JgrSize([string]$dir) { $t = [int64]0; foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { $t += JgrSize $i.FullName } else { $t += $i.Length } }; $t }\nfunction JgrClean([string]$dir, [datetime]$before) { foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { JgrClean $i.FullName $before; if (-not @(Get-ChildItem -LiteralPath $i.FullName -Force -ErrorAction SilentlyContinue).Count -and $i.LastWriteTime -lt $before) { try { [IO.Directory]::Delete($i.FullName, $false) } catch {} } } elseif ($i.LastWriteTime -lt $before) { try { Remove-Item -LiteralPath $i.FullName -Force -ErrorAction Stop; $script:freed += $i.Length } catch {} } } }\n$cut = (Get-Date).AddMinutes(1)\nforeach ($d in @(\"$env:LOCALAPPDATA\\D3DSCache\",\"$env:LOCALAPPDATA\\NVIDIA\\DXCache\",\"$env:LOCALAPPDATA\\NVIDIA\\GLCache\",\"$env:USERPROFILE\\AppData\\LocalLow\\NVIDIA\\PerDriverVersion\\DXCache\",\"$env:LOCALAPPDATA\\AMD\\DxCache\",\"$env:LOCALAPPDATA\\AMD\\DxcCache\",\"$env:LOCALAPPDATA\\AMD\\VkCache\")) { if (Test-Path -LiteralPath $d) { JgrClean $d $cut } }\n\"freed=$script:freed\"",
+      "measure": "$script:freed = [int64]0\nfunction JgrSize([string]$dir) { $t = [int64]0; foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { $t += JgrSize $i.FullName } else { $t += $i.Length } }; $t }\nfunction JgrClean([string]$dir, [datetime]$before) { foreach ($i in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }; if ($i.PSIsContainer) { JgrClean $i.FullName $before; if (-not @(Get-ChildItem -LiteralPath $i.FullName -Force -ErrorAction SilentlyContinue).Count -and $i.LastWriteTime -lt $before) { try { [IO.Directory]::Delete($i.FullName, $false) } catch {} } } elseif ($i.LastWriteTime -lt $before) { try { Remove-Item -LiteralPath $i.FullName -Force -ErrorAction Stop; $script:freed += $i.Length } catch {} } } }\n$s = [int64]0; foreach ($d in @(\"$env:LOCALAPPDATA\\D3DSCache\",\"$env:LOCALAPPDATA\\NVIDIA\\DXCache\",\"$env:LOCALAPPDATA\\NVIDIA\\GLCache\",\"$env:USERPROFILE\\AppData\\LocalLow\\NVIDIA\\PerDriverVersion\\DXCache\",\"$env:LOCALAPPDATA\\AMD\\DxCache\",\"$env:LOCALAPPDATA\\AMD\\DxcCache\",\"$env:LOCALAPPDATA\\AMD\\VkCache\")) { if (Test-Path -LiteralPath $d) { $s += JgrSize $d } }; $s",
+      "minutes": "<1",
+      "timeoutSecs": 600
+    },
+    {
+      "id": "component-cleanup",
+      "group": "clean",
+      "recommended": false,
+      "admin": true,
+      "name": {
+        "es": "Componentes viejos de Windows",
+        "en": "Old Windows components"
+      },
+      "description": {
+        "es": "Quita versiones de archivos de Windows ya sustituidas por actualizaciones (WinSxS). Seguro: puedes seguir desinstalando actualizaciones.",
+        "en": "Removes Windows file versions replaced by updates (WinSxS). Safe: updates can still be uninstalled."
+      },
+      "script": "$drive = $env:SystemDrive.TrimEnd(':'); $b = (Get-PSDrive -Name $drive).Free\n& \"$env:SystemRoot\\System32\\Dism.exe\" /Online /Cleanup-Image /StartComponentCleanup /NoRestart | Out-Null\n$c = $LASTEXITCODE\nif ($c -ne 0 -and $c -ne 3010) { \"DISM exit $c\"; exit $c }\n$a = (Get-PSDrive -Name $drive).Free\n\"freed=$([math]::Max([int64]0, [int64]($a - $b)))\"",
+      "minutes": "5–30",
+      "timeoutSecs": 7200
+    },
+    {
+      "id": "component-resetbase",
+      "recipe": false,
+      "group": "clean",
+      "recommended": false,
+      "admin": true,
+      "name": {
+        "es": "Limpieza profunda de componentes",
+        "en": "Deep component cleanup"
+      },
+      "description": {
+        "es": "Como la anterior, más a fondo (/ResetBase).",
+        "en": "Like the previous one, deeper (/ResetBase)."
+      },
+      "note": {
+        "es": "Después no podrás desinstalar las actualizaciones que ya tienes. Úsalo solo si el PC va bien.",
+        "en": "Afterwards the updates you have can't be uninstalled. Only if the PC runs fine."
+      },
+      "script": "$drive = $env:SystemDrive.TrimEnd(':'); $b = (Get-PSDrive -Name $drive).Free\n& \"$env:SystemRoot\\System32\\Dism.exe\" /Online /Cleanup-Image /StartComponentCleanup /ResetBase /NoRestart | Out-Null\n$c = $LASTEXITCODE\nif ($c -ne 0 -and $c -ne 3010) { \"DISM exit $c\"; exit $c }\n$a = (Get-PSDrive -Name $drive).Free\n\"freed=$([math]::Max([int64]0, [int64]($a - $b)))\"",
+      "minutes": "10–40",
+      "timeoutSecs": 7200
+    },
+    {
+      "id": "windows-old",
+      "recipe": false,
+      "group": "clean",
+      "recommended": false,
+      "admin": true,
+      "name": {
+        "es": "Windows anterior (Windows.old)",
+        "en": "Previous Windows (Windows.old)"
+      },
+      "description": {
+        "es": "Libera muchos GB tras una actualización grande de Windows, con el Liberador de espacio de Windows.",
+        "en": "Frees many GB after a big Windows update, using Windows' own Disk Cleanup."
+      },
+      "note": {
+        "es": "Ya no podrás volver a la versión anterior. Windows lo borra solo a los 10 días.",
+        "en": "You can no longer go back to the previous version. Windows deletes it after 10 days anyway."
+      },
+      "script": "if (-not (Test-Path -LiteralPath \"$env:SystemDrive\\Windows.old\")) { 'result=nothing'; exit 0 }\n$drive = (Get-PSDrive -Name $env:SystemDrive.TrimEnd(':')); $b = $drive.Free\n$n = 7731; $base = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VolumeCaches'\nforeach ($h in 'Previous Installations', 'Windows Upgrade Log Files') { if (Test-Path \"$base\\$h\") { New-ItemProperty -Path \"$base\\$h\" -Name ('StateFlags{0:D4}' -f $n) -Value 2 -PropertyType DWord -Force | Out-Null } }\ntry { Start-Process -FilePath \"$env:SystemRoot\\System32\\cleanmgr.exe\" -ArgumentList \"/sagerun:$n\" -Wait }\nfinally { Get-ChildItem $base | ForEach-Object { Remove-ItemProperty -Path $_.PSPath -Name ('StateFlags{0:D4}' -f $n) -ErrorAction SilentlyContinue } }\n$a = (Get-PSDrive -Name $env:SystemDrive.TrimEnd(':')).Free\n\"freed=$([math]::Max([int64]0, [int64]($a - $b)))\"",
+      "minutes": "1–10",
+      "timeoutSecs": 3600
+    },
+    {
+      "id": "repair-windows",
+      "group": "repair",
+      "recommended": false,
+      "admin": true,
+      "name": {
+        "es": "Reparar archivos de Windows",
+        "en": "Repair Windows files"
+      },
+      "description": {
+        "es": "Revisa y arregla los archivos de Windows: primero DISM (con piezas buenas de Windows Update) y después SFC, en el orden que recomienda Microsoft.",
+        "en": "Checks and repairs Windows files: DISM first (good copies from Windows Update), then SFC, in the order Microsoft recommends."
+      },
+      "note": {
+        "es": "Necesita internet. No apagues el PC mientras tanto.",
+        "en": "Needs internet. Don't turn the PC off meanwhile."
+      },
+      "script": "$dism = & \"$env:SystemRoot\\System32\\Dism.exe\" /Online /Cleanup-Image /RestoreHealth /NoRestart\n$dc = $LASTEXITCODE\nif ($dc -ne 0 -and $dc -ne 3010) { ($dism | Where-Object { $_.Trim() } | Select-Object -Last 3) -join ' '; \"DISM exit $dc\"; exit $dc }\n$enc = [Console]::OutputEncoding\ntry { [Console]::OutputEncoding = [Text.Encoding]::Unicode; $sfc = & \"$env:SystemRoot\\System32\\sfc.exe\" /scannow } finally { [Console]::OutputEncoding = $enc }\n$t = (($sfc | ForEach-Object { \"$_\" -replace \"`0\", '' }) -join ' ')\nif ($t -match 'did not find any integrity violations|no encontr\\S* ninguna infracci') { 'result=ok' }\nelseif ($t -match 'unable to fix|no pudo reparar') { 'result=partial' }\nelseif ($t -match 'successfully repaired|repar\\S* correctamente') { if ($dc -eq 3010) { 'result=reboot' } else { 'result=fixed' } }\nelse { ($sfc | ForEach-Object { \"$_\" -replace \"`0\", '' } | Where-Object { $_.Trim() } | Select-Object -Last 1) }",
+      "minutes": "10–40",
+      "timeoutSecs": 7200
+    },
+    {
+      "id": "check-disk",
+      "group": "repair",
+      "recommended": false,
+      "admin": true,
+      "name": {
+        "es": "Revisar el disco del sistema",
+        "en": "Check the system drive"
+      },
+      "description": {
+        "es": "Busca errores en el sistema de archivos de C: mientras usas el PC, sin reiniciar (chkdsk /scan).",
+        "en": "Scans C: for file system errors while you use the PC, without restarting (chkdsk /scan)."
+      },
+      "script": "$o = & \"$env:SystemRoot\\System32\\chkdsk.exe\" $env:SystemDrive /scan\nswitch ($LASTEXITCODE) { 0 { 'result=ok' } 1 { 'result=fixed' } 2 { 'result=ok' } default { ($o | Where-Object { $_.Trim() } | Select-Object -Last 2) -join ' '; 'result=needsRepair' } }",
+      "minutes": "1–10",
+      "timeoutSecs": 3600
+    },
+    {
+      "id": "optimize-drives",
+      "group": "drives",
+      "recommended": true,
+      "admin": true,
+      "name": {
+        "es": "Optimizar unidades",
+        "en": "Optimize drives"
+      },
+      "description": {
+        "es": "TRIM en los SSD y desfragmentar en los discos duros. Nunca desfragmenta un SSD. Windows lo hace cada semana; útil tras instalar o borrar mucho.",
+        "en": "TRIM on SSDs, defragment on hard drives. Never defragments an SSD. Windows does it weekly; handy after installing or deleting a lot."
+      },
+      "note": {
+        "es": "En un disco duro mecánico puede tardar bastante.",
+        "en": "On a mechanical hard drive it can take a while."
+      },
+      "script": "foreach ($v in @(Get-Volume | Where-Object { $_.DriveLetter -and $_.DriveType -eq 'Fixed' -and $_.FileSystem -eq 'NTFS' })) {\n  $l = $v.DriveLetter; $media = ''\n  try { $n = (Get-Partition -DriveLetter $l | Get-Disk).Number; $media = \"$((Get-PhysicalDisk | Where-Object { $_.DeviceId -eq \"$n\" } | Select-Object -First 1).MediaType)\" } catch {}\n  try {\n    switch ($media) { 'SSD' { Optimize-Volume -DriveLetter $l -ReTrim -ErrorAction Stop; \"${l}: TRIM\" } 'HDD' { Optimize-Volume -DriveLetter $l -Defrag -ErrorAction Stop; \"${l}: defrag\" } default { Optimize-Volume -DriveLetter $l -ErrorAction Stop; \"${l}: optimize\" } }\n  } catch { \"${l}: $($_.Exception.Message)\" }\n}\n'result=ok'",
+      "minutes": "1–60",
+      "timeoutSecs": 14400
+    },
+    {
+      "id": "flush-dns",
+      "group": "network",
+      "recommended": false,
+      "admin": false,
+      "name": {
+        "es": "Vaciar la caché DNS",
+        "en": "Flush the DNS cache"
+      },
+      "description": {
+        "es": "Olvida las direcciones web guardadas. Útil si una web no carga tras cambiar de red o de DNS.",
+        "en": "Forgets saved web addresses. Useful when a site won't load after changing network or DNS."
+      },
+      "script": "ipconfig.exe /flushdns | Out-Null\n'result=ok'",
+      "minutes": "<1",
+      "timeoutSecs": 120
+    },
+    {
+      "id": "repair-network",
+      "recipe": false,
+      "group": "network",
+      "recommended": false,
+      "admin": true,
+      "reboot": true,
+      "name": {
+        "es": "Reparar la red",
+        "en": "Repair the network"
+      },
+      "description": {
+        "es": "Restablece Winsock y TCP/IP como vienen de fábrica, para cuando no hay internet y nada más funciona.",
+        "en": "Resets Winsock and TCP/IP to defaults, for when there's no internet and nothing else works."
+      },
+      "note": {
+        "es": "Hay que reiniciar. Si usas IP fija tendrás que volver a ponerla (se guarda en C:\\ProgramData\\JG Reboots\\network-before.txt); alguna VPN puede pedir reinstalarse.",
+        "en": "Needs a restart. A static IP has to be set again (saved to C:\\ProgramData\\JG Reboots\\network-before.txt); some VPNs may need reinstalling."
+      },
+      "script": "New-Item -ItemType Directory -Path \"$env:ProgramData\\JG Reboots\" -Force -ErrorAction SilentlyContinue | Out-Null\nGet-NetIPConfiguration -ErrorAction SilentlyContinue | Out-String -Width 200 | Set-Content -LiteralPath \"$env:ProgramData\\JG Reboots\\network-before.txt\" -Encoding UTF8 -ErrorAction SilentlyContinue\nnetsh.exe winsock reset | Out-Null\nnetsh.exe int ip reset | Out-Null\nipconfig.exe /flushdns | Out-Null\n'result=reboot'",
+      "minutes": "<1",
+      "timeoutSecs": 300
+    },
+    {
+      "id": "reset-store",
+      "group": "network",
+      "recommended": false,
+      "admin": false,
+      "name": {
+        "es": "Reparar la Microsoft Store",
+        "en": "Repair the Microsoft Store"
+      },
+      "description": {
+        "es": "Limpia la caché de la Store si no abre o no descarga. No borra tus apps; la Store se abre al terminar.",
+        "en": "Clears the Store cache when it won't open or download. Your apps stay; the Store opens when it's done."
+      },
+      "script": "Start-Process -FilePath \"$env:SystemRoot\\System32\\wsreset.exe\"\n'result=ok'",
+      "minutes": "<1",
+      "timeoutSecs": 120
+    }
+  ]
+}

@@ -29,6 +29,9 @@ pub enum Op {
     /// A PowerShell snippet.
     #[serde(rename_all = "camelCase")]
     PowerShell { script: String },
+    /// A PowerShell snippet that may take long (DISM, SFC): its own time limit.
+    #[serde(rename_all = "camelCase")]
+    PowerShellTimed { script: String, timeout_secs: u64 },
     /// A Windows restore point (needs System Protection on for C:).
     #[serde(rename_all = "camelCase")]
     RestorePoint { description: String },
@@ -102,6 +105,7 @@ fn execute_op(op: &Op, reg: &mut dyn Registry) -> OpResult {
             }
         }
         Op::PowerShell { script } => run_ps(script, Duration::from_secs(600)),
+        Op::PowerShellTimed { script, timeout_secs } => run_ps(script, Duration::from_secs((*timeout_secs).clamp(10, 4 * 3600))),
         Op::ScheduledTask { path, enable } => {
             if !safe_task_path(path) {
                 return OpResult::err(format!("bad task path: {path}"));
@@ -160,9 +164,28 @@ fn run_ps(script: &str, timeout: Duration) -> OpResult {
     }
 }
 
-/// `--elevated <job> <result>` entry point, called from main() before the window opens.
-pub fn main_elevated(job_path: &Path, result_path: &Path) -> i32 {
-    let results = match std::fs::read_to_string(job_path).map_err(|e| e.to_string()).and_then(|s| serde_json::from_str::<Job>(&s).map_err(|e| e.to_string())) {
+/// SHA-256 of a job file, in hex: the elevated copy only runs the exact job the app wrote,
+/// even if another process swapped the file while the UAC prompt was open.
+pub fn job_hash(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// How long to wait for an elevated job: an hour, or longer when it holds long operations.
+pub fn job_timeout(job: &Job) -> Duration {
+    let long: u64 = job.ops.iter().map(|op| if let Op::PowerShellTimed { timeout_secs, .. } = op { (*timeout_secs).clamp(10, 4 * 3600) } else { 0 }).sum();
+    Duration::from_secs(3600.max(long + 600))
+}
+
+/// `--elevated <job> <result> <sha256>` entry point, called from main() before the window opens.
+pub fn main_elevated(job_path: &Path, result_path: &Path, expected_hash: &str) -> i32 {
+    let job = std::fs::read(job_path).map_err(|e| e.to_string()).and_then(|bytes| {
+        if job_hash(&bytes) != expected_hash.to_ascii_lowercase() {
+            return Err("the job file changed after it was written".to_string());
+        }
+        serde_json::from_slice::<Job>(&bytes).map_err(|e| e.to_string())
+    });
+    let results = match job {
         Ok(job) => execute(&job, &mut crate::registry::WinRegistry),
         Err(e) => vec![OpResult::err(format!("could not read the job: {e}"))],
     };
@@ -191,16 +214,18 @@ pub fn run_elevated(exe: &Path, job: &Job, work_dir: &Path) -> Result<Vec<OpResu
     let stamp = crate::queue::now_ms();
     let job_path: PathBuf = work_dir.join(format!("elevated-{stamp}.json"));
     let result_path: PathBuf = work_dir.join(format!("elevated-{stamp}.result.json"));
-    crate::fsutil::write_atomic(&job_path, serde_json::to_string(job).unwrap_or_default().as_bytes()).map_err(|e| ElevationError::Failed(e.to_string()))?;
+    let bytes = serde_json::to_vec(job).unwrap_or_default();
+    crate::fsutil::write_atomic(&job_path, &bytes).map_err(|e| ElevationError::Failed(e.to_string()))?;
+    let hash = job_hash(&bytes);
     let q = |p: &Path| p.display().to_string().replace('\'', "''");
     let script = format!(
-        "try {{ $p = Start-Process -FilePath '{}' -ArgumentList @('--elevated', '\"{}\"', '\"{}\"') -Verb RunAs -Wait -PassThru -WindowStyle Hidden; Write-Output (ConvertTo-Json @{{ code = $p.ExitCode }} -Compress) }} \
+        "try {{ $p = Start-Process -FilePath '{}' -ArgumentList @('--elevated', '\"{}\"', '\"{}\"', '{hash}') -Verb RunAs -Wait -PassThru -WindowStyle Hidden; Write-Output (ConvertTo-Json @{{ code = $p.ExitCode }} -Compress) }} \
          catch {{ Write-Output (ConvertTo-Json @{{ code = -1; declined = $true; message = \"$_\" }} -Compress) }}",
         q(exe),
         q(&job_path),
         q(&result_path)
     );
-    let out = proc::powershell_json(&script, Duration::from_secs(3600)).map_err(ElevationError::Failed);
+    let out = proc::powershell_json(&script, job_timeout(job)).map_err(ElevationError::Failed);
     let _ = std::fs::remove_file(&job_path);
     let v = out?;
     if v.get("declined").and_then(|d| d.as_bool()) == Some(true) {
@@ -260,8 +285,17 @@ mod tests {
         let job = d.path().join("j.json");
         let res = d.path().join("r.json");
         std::fs::write(&job, "not json").unwrap();
-        assert_eq!(main_elevated(&job, &res), 1);
+        assert_eq!(main_elevated(&job, &res, &job_hash(b"not json")), 1);
         let r: Vec<OpResult> = serde_json::from_str(&std::fs::read_to_string(&res).unwrap()).unwrap();
         assert!(!r[0].ok);
+        // A job swapped after it was written is refused, whatever it holds.
+        std::fs::write(&job, r#"{"ops":[]}"#).unwrap();
+        assert_eq!(main_elevated(&job, &res, &job_hash(b"{\"ops\":[{}]}")), 1);
+        let r: Vec<OpResult> = serde_json::from_str(&std::fs::read_to_string(&res).unwrap()).unwrap();
+        assert!(r[0].message.contains("changed"));
+        assert_eq!(main_elevated(&job, &res, &job_hash(br#"{"ops":[]}"#)), 0);
+        let long = Job { ops: vec![Op::PowerShellTimed { script: String::new(), timeout_secs: 14_400 }] };
+        assert!(job_timeout(&long) > Duration::from_secs(14_400));
+        assert_eq!(job_timeout(&Job::default()), Duration::from_secs(3600));
     }
 }

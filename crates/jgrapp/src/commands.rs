@@ -212,8 +212,18 @@ pub fn import_file(state: State<'_, AppState>, path: String) -> CmdResult<Import
 fn step_checker(state: &AppState) -> impl Fn(&Step) -> bool {
     let catalog = state.catalog.clone();
     let tw = state.tweaks.clone();
+    let m = state.maintenance.clone();
     let scripts = state.scripts.lock().list().to_vec();
-    move |s: &Step| Context { catalog: &catalog, tweaks: &tw, scripts: &scripts, lang: "es" }.task(s).is_ok()
+    move |s: &Step| {
+        // Maintenance that deletes for good or cuts the network never goes in a recipe, even an
+        // imported one.
+        if let Step::Maintenance { id } = s {
+            if !m.action(id).is_some_and(|a| a.recipe) {
+                return false;
+            }
+        }
+        Context { catalog: &catalog, tweaks: &tw, scripts: &scripts, maintenance: &m, lang: "es" }.task(s).is_ok()
+    }
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -371,7 +381,7 @@ pub(crate) fn launch(app: &AppHandle, state: &AppState, steps: Vec<Step>, title:
     let settings_now = state.settings.lock().clone();
     let lang = lang(&settings_now.language);
     let scripts = state.scripts.lock().list().to_vec();
-    let ctx = Context { catalog: &state.catalog, tweaks: &state.tweaks, scripts: &scripts, lang: &lang };
+    let ctx = Context { catalog: &state.catalog, tweaks: &state.tweaks, scripts: &scripts, maintenance: &state.maintenance, lang: &lang };
     let mut tasks = Vec::new();
     for s in &steps {
         // Steps that can't run here (an app from a newer catalog…) are left out, not fatal.
@@ -397,6 +407,7 @@ pub(crate) fn launch(app: &AppHandle, state: &AppState, steps: Vec<Step>, title:
         catalog: state.catalog.clone(),
         tweaks: state.tweaks.clone(),
         bloat: state.bloat.clone(),
+        maintenance: state.maintenance.clone(),
         scripts,
         tweak_store: state.tweak_store.clone(),
         cache: state.cache.clone(),
@@ -762,6 +773,11 @@ pub fn open_system_page(page: String) -> CmdResult<()> {
         "appInstaller" => ("explorer.exe", "ms-windows-store://pdp/?productid=9NBLGGH4NNS1"),
         "restore" => ("rstrui.exe", ""),
         "storage" => ("explorer.exe", "ms-settings:storagesense"),
+        "display" => ("explorer.exe", "ms-settings:display-advanced"),
+        "activation" => ("explorer.exe", "ms-settings:activation"),
+        "power" => ("explorer.exe", "ms-settings:powersleep"),
+        "updates" => ("explorer.exe", "ms-settings:windowsupdate"),
+        "deviceSecurity" => ("explorer.exe", "windowsdefender://devicesecurity"),
         _ => return Err(other("unknown page")),
     };
     let mut c = std::process::Command::new(program);
@@ -1115,3 +1131,165 @@ pub fn set_settings(state: State<'_, AppState>, settings: settings::Settings) ->
 
 #[allow(dead_code)]
 fn _assert_send(_: Arc<AppState>) {}
+
+// ── Optimize: maintenance, power, startup ───────────────────────────────
+
+/// One elevated PowerShell script, its output or an error ("UAC declined" when refused).
+fn run_admin_ps(script: String) -> Result<String, Error> {
+    match elevated::run_elevated(&settings::exe_path(), &Job { ops: vec![Op::PowerShell { script }] }, &settings::scratch_dir()) {
+        Ok(r) if r.iter().all(|x| x.ok) => Ok(r.into_iter().map(|x| x.message).collect::<Vec<_>>().join("\n")),
+        Ok(r) => Err(other(r.into_iter().map(|x| x.message).collect::<Vec<_>>().join("; "))),
+        Err(ElevationError::Declined) => Err(other("UAC declined")),
+        Err(ElevationError::Failed(e)) => Err(other(e)),
+    }
+}
+
+/// Runs a script as the user; on a non-zero exit, as administrator (one UAC prompt).
+fn run_ps_maybe_admin(script: String) -> Result<String, Error> {
+    let cancel = jgrcore::CancelToken::new();
+    match jgrcore::proc::powershell_output(&script, std::time::Duration::from_secs(120), &cancel) {
+        Ok((0, out)) => Ok(out),
+        // 2: this PC doesn't offer that plan; asking for administrator wouldn't change it.
+        Ok((2, out)) => Err(other(format!("unavailable: {}", out.trim()))),
+        Ok(_) => run_admin_ps(script),
+        Err(e) => Err(other(e)),
+    }
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub fn get_maintenance(state: State<'_, AppState>) -> jgrcore::maintenance::MaintenanceCatalog {
+    (*state.maintenance).clone()
+}
+
+/// How much each cleaning action would free, as far as the user can see (admin folders may
+/// read low). A few seconds.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn measure_maintenance(state: State<'_, AppState>) -> CmdResult<std::collections::BTreeMap<String, u64>> {
+    let m = state.maintenance.clone();
+    blocking(move || {
+        if !cfg!(windows) {
+            return Ok(Default::default());
+        }
+        let v = jgrcore::proc::powershell_json(&jgrcore::maintenance::measure_all_script(&m), std::time::Duration::from_secs(180)).map_err(other)?;
+        Ok(jgrcore::maintenance::parse_measures(&v))
+    })
+    .await?
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub async fn get_power() -> CmdResult<jgrcore::power::PowerInfo> {
+    blocking(|| {
+        if !cfg!(windows) {
+            return Err(other("needs Windows"));
+        }
+        Ok(jgrcore::power::parse(jgrcore::proc::powershell_json(jgrcore::power::READ_SCRIPT, std::time::Duration::from_secs(60)).map_err(other)?))
+    })
+    .await?
+}
+
+/// Makes a plan the active one. `guid` must be a plan GUID.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn set_power_plan(guid: String) -> CmdResult<()> {
+    if !jgrcore::power::valid_guid(&guid) {
+        return Err(other("not a power plan"));
+    }
+    blocking(move || run_ps_maybe_admin(format!("powercfg.exe /setactive {guid}; if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}")).map(|_| ())).await?
+}
+
+/// Turns on High performance (`high`) or Ultimate performance (`ultimate`).
+#[tauri::command(rename_all = "camelCase")]
+pub async fn add_power_plan(kind: String) -> CmdResult<()> {
+    let script = match kind.as_str() {
+        "high" => jgrcore::power::add_plan_script(jgrcore::power::HIGH, "High performance|Alto rendimiento"),
+        "ultimate" => jgrcore::power::add_plan_script(jgrcore::power::ULTIMATE, "Ultimate|ximo rendimiento"),
+        _ => return Err(other("unknown plan")),
+    };
+    blocking(move || run_ps_maybe_admin(script).map(|_| ())).await?
+}
+
+/// Hibernation on or off (`powercfg /hibernate`, administrator). Off deletes hiberfil.sys.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn set_hibernation(enable: bool) -> CmdResult<()> {
+    let script = format!("powercfg.exe /hibernate {}; if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}", if enable { "on" } else { "off" });
+    blocking(move || run_admin_ps(script).map(|_| ())).await?
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub async fn list_startup() -> CmdResult<Vec<jgrcore::startup::StartupItem>> {
+    blocking(|| {
+        if !cfg!(windows) {
+            return Err(other("needs Windows"));
+        }
+        Ok(jgrcore::startup::parse(jgrcore::proc::powershell_json(jgrcore::startup::LIST_SCRIPT, std::time::Duration::from_secs(60)).map_err(other)?))
+    })
+    .await?
+}
+
+/// Turns a startup entry on or off like Task Manager (entries for everyone need administrator).
+#[tauri::command(rename_all = "camelCase")]
+pub async fn set_startup(location: jgrcore::startup::Location, name: String, enable: bool) -> CmdResult<()> {
+    if !jgrcore::startup::valid_name(&name) {
+        return Err(other("bad name"));
+    }
+    let script = jgrcore::startup::set_script(location, &name, enable);
+    blocking(move || {
+        if location.admin() {
+            run_admin_ps(script).map(|_| ())
+        } else {
+            let cancel = jgrcore::CancelToken::new();
+            match jgrcore::proc::powershell_output(&script, std::time::Duration::from_secs(60), &cancel) {
+                Ok((0, _)) => Ok(()),
+                Ok((c, out)) => Err(other(format!("exit {c}: {}", out.trim()))),
+                Err(e) => Err(other(e)),
+            }
+        }
+    })
+    .await?
+}
+
+// ── Health: disks, battery, platform… ───────────────────────────────────
+
+/// What the health check can read as the user (a few seconds), with the administrator part
+/// from earlier in this session, when there is one.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn get_health(state: State<'_, AppState>, refresh: bool) -> CmdResult<jgrcore::health::Health> {
+    let cache = state.health.clone();
+    blocking(move || {
+        if refresh {
+            // A fresh reading: the administrator part (temperatures, counters) would be stale.
+            cache.lock().1 = None;
+        }
+        let (user, admin) = cache.lock().clone();
+        let user = match user {
+            Some(u) if !refresh => u,
+            _ => {
+                if !cfg!(windows) {
+                    return Err(other("needs Windows"));
+                }
+                let u = jgrcore::proc::powershell_json(jgrcore::health::USER_SCRIPT, std::time::Duration::from_secs(120)).map_err(other)?;
+                cache.lock().0 = Some(u.clone());
+                u
+            }
+        };
+        Ok(jgrcore::health::build(user, admin))
+    })
+    .await?
+}
+
+/// The full check: SMART, reliability counters, TPM, BitLocker and battery wear, as
+/// administrator (one UAC prompt).
+#[tauri::command(rename_all = "camelCase")]
+pub async fn get_health_admin(state: State<'_, AppState>) -> CmdResult<jgrcore::health::Health> {
+    let cache = state.health.clone();
+    blocking(move || {
+        let out = run_admin_ps(jgrcore::health::ADMIN_SCRIPT.to_string())?;
+        let admin = jgrcore::proc::parse_json_output(&out).map_err(other)?;
+        let user = match cache.lock().0.clone() {
+            Some(u) => u,
+            None => jgrcore::proc::powershell_json(jgrcore::health::USER_SCRIPT, std::time::Duration::from_secs(120)).map_err(other)?,
+        };
+        *cache.lock() = (Some(user.clone()), Some(admin.clone()));
+        Ok(jgrcore::health::build(user, Some(admin)))
+    })
+    .await?
+}

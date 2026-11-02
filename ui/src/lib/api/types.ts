@@ -17,7 +17,7 @@ export interface Pack {
 }
 
 export type Source =
-  | { type: 'winget'; id: string; scope?: 'user' | 'machine' }
+  | { type: 'winget'; id: string; scope?: 'user' | 'machine'; installerType?: string }
   | { type: 'tauriUpdater'; manifest: string; pubkey: string; displayName: string; args: string[] }
   | { type: 'link'; url: string };
 
@@ -97,6 +97,7 @@ export type Step =
   | { type: 'removeAppx'; name: string }
   | { type: 'removeProvisioned'; names: string[] }
   | { type: 'uninstall'; id: string; name: string }
+  | { type: 'maintenance'; id: string }
   | { type: 'script'; id: string }
   | { type: 'restore'; path: string }
   | { type: 'reboot' };
@@ -378,6 +379,186 @@ export interface CleanupInfo {
   bloat: { format: string; version: number; protect: string[]; antivirus: AntivirusVendor[]; programs: BloatEntry[] };
 }
 
+export interface MaintenanceAction {
+  id: string;
+  group: string;
+  name: Localized;
+  description: Localized;
+  admin: boolean;
+  script: string;
+  measure?: string;
+  reboot: boolean;
+  recommended: boolean;
+  minutes: string | null;
+  timeoutSecs: number;
+  note?: Localized;
+  /** Can go in a recipe (not what deletes for good or cuts the network). */
+  recipe: boolean;
+}
+export interface MaintenanceCatalog {
+  format: string;
+  version: number;
+  groups: { id: string; icon: string; name: Localized }[];
+  actions: MaintenanceAction[];
+}
+export interface PowerPlan {
+  guid: string;
+  name: string;
+  active: boolean;
+}
+export interface PowerInfo {
+  plans: PowerPlan[];
+  hibernation: boolean;
+  laptop: boolean;
+  hiberfileBytes: number;
+}
+export type StartupLocation = 'userRun' | 'machineRun' | 'machineRun32' | 'userFolder' | 'commonFolder';
+export interface StartupItem {
+  location: StartupLocation;
+  name: string;
+  command: string;
+  enabled: boolean;
+  description: string;
+  publisher: string;
+  path: string;
+}
+
+export type HealthLevel = 'good' | 'warning' | 'bad' | 'unknown';
+export interface DiskHealth {
+  deviceId: string;
+  model: string;
+  serial: string;
+  firmware: string;
+  sizeBytes: number | null;
+  /** 3 HDD, 4 SSD, 0 unknown. */
+  mediaType: number | null;
+  /** 17 NVMe, 11 SATA, 7 USB… */
+  busType: number | null;
+  spindleSpeed: number | null;
+  healthStatus: number | null;
+  operationalStatus: number[];
+  lifeRemainingPct: number | null;
+  lifeSource: string;
+  temperatureC: number | null;
+  powerOnHours: number | null;
+  tbWritten: number | null;
+  nvme: {
+    criticalWarning: number | null;
+    availableSparePct: number | null;
+    availableSpareThresholdPct: number | null;
+    percentageUsed: number | null;
+    tbRead: number | null;
+    tbWritten: number | null;
+    powerCycles: number | null;
+    powerOnHours: number | null;
+    unsafeShutdowns: number | null;
+    mediaErrors: number | null;
+  } | null;
+  counters: { wearPct: number | null; readErrorsUncorrected: number | null; writeErrorsUncorrected: number | null; startStopCycleCount: number | null } | null;
+  ata: { reallocatedSectors: number | null; pendingSectors: number | null; offlineUncorrectable: number | null; powerCyclesRaw: number | null; lifeAttrId: string; belowThreshold: string[] } | null;
+  ataPredictFailure: boolean | null;
+  detailed: boolean;
+  verdict: { level: HealthLevel; reasons: string[]; partial: boolean; temperatureLimitC: number };
+}
+/** What the health scripts read; every section may be null when its queries failed. */
+export interface HealthUser {
+  system?: {
+    caption?: string;
+    editionId?: string;
+    displayVersion?: string;
+    build?: number;
+    ubr?: number;
+    isWindows11?: boolean;
+    uptimeHours?: number;
+    lastBoot?: string;
+    fastStartupEnabled?: boolean | null;
+    lastUpdateInstalled?: string | null;
+    daysSinceLastUpdate?: number | null;
+    pcSystemType?: number;
+  } | null;
+  platform?: {
+    firmwareType?: 'UEFI' | 'BIOS' | null;
+    secureBootEnabled?: boolean | null;
+    tpm?: { present?: boolean; version?: string | null } | null;
+    virtualization?: { firmwareEnabled?: boolean; hypervisorPresent?: boolean } | null;
+    deviceGuard?: { vbsStatus?: number; servicesRunning?: number[] } | null;
+    bitlockerShell?: { drive: string; shellProtection: number | null }[];
+    activation?: { licenseStatus?: number; name?: string | null; description?: string | null; channel?: string | null } | null;
+  } | null;
+  cpuRamGpu?: {
+    cpus?: { name?: string; socket?: string; cores?: number; threads?: number; baseClockMHz?: number; l2CacheKB?: number; l3CacheKB?: number; loadPct?: number }[];
+    ram?: {
+      totalVisibleBytes?: number;
+      freeBytes?: number;
+      slotsTotal?: number | null;
+      slotsUsed?: number;
+      maxCapacityBytes?: number | null;
+      modules?: {
+        slot?: string;
+        capacityBytes?: number;
+        manufacturer?: string;
+        partNumber?: string;
+        speedMTs?: number;
+        configuredMTs?: number;
+        ratedFromPartNumberMTs?: number | null;
+        xmpLikelyOff?: boolean | null;
+        smbiosMemoryType?: number;
+      }[];
+    };
+    gpus?: { name?: string; vramBytes?: number | null; driverAgeDays?: number | null; currentWidth?: number; currentHeight?: number; currentRefreshHz?: number }[];
+  } | null;
+  monitors?: {
+    monitors?: {
+      name?: string | null;
+      manufacturerCode?: string | null;
+      diagonalInchesApprox?: number | null;
+      year?: number | null;
+      width?: number | null;
+      height?: number | null;
+      refreshHz?: number | null;
+      maxRefreshHzAtThisResolution?: number | null;
+      primary?: boolean | null;
+      videoOutputTechnology?: number | null;
+    }[];
+  } | null;
+  network?: {
+    adapters?: {
+      name?: string;
+      description?: string;
+      status?: string;
+      ndisPhysicalMedium?: number;
+      linkSpeed?: string;
+      ipv4?: string[];
+      gateway?: string;
+      dns?: string[];
+      networkName?: string | null;
+      ipv4Connectivity?: string | null;
+    }[];
+  } | null;
+  battery?: {
+    present?: boolean;
+    chargePct?: number;
+    designCapacityMWh?: number | null;
+    fullChargeCapacityMWh?: number | null;
+    healthPct?: number | null;
+    cycleCount?: number | null;
+  } | null;
+  temperatures?: { nvidia?: { name?: string; temperatureC?: number | null; utilizationPct?: number | null; fanPct?: number | null; powerW?: number | null }[] } | null;
+}
+export interface HealthAdmin {
+  battery?: HealthUser['battery'];
+  platform?: {
+    tpm?: { present?: boolean; ready?: boolean; specVersion?: string | null; manufacturer?: string | null } | null;
+    secureBoot?: { supported?: boolean; enabled?: boolean } | null;
+    bitlocker?: { mountPoint?: string; protectionStatus?: string; volumeStatus?: string; encryptionPercentage?: number }[];
+  } | null;
+}
+export interface Health {
+  disks: DiskHealth[];
+  user: HealthUser;
+  admin: HealthAdmin | null;
+}
+
 export type Theme = 'system' | 'light' | 'dark';
 export type Language = 'system' | 'es' | 'en';
 export type Accent = 'blue' | 'purple' | 'pink' | 'red' | 'orange' | 'yellow' | 'green' | 'graphite';
@@ -462,10 +643,23 @@ export interface Backend {
   restartExplorer(): Promise<void>;
 
   getInventory(refresh: boolean): Promise<InventoryInfo>;
-  openSystemPage(page: 'deviceManager' | 'windowsUpdate' | 'appInstaller' | 'restore' | 'storage' | 'security' | 'apps' | `store:${string}`): Promise<void>;
+  /** Disk wear, battery, TPM, RAM slots, monitors… as the user. */
+  getHealth(refresh: boolean): Promise<Health>;
+  /** The full check as administrator (one UAC prompt). */
+  getHealthAdmin(): Promise<Health>;
+  openSystemPage(page: 'deviceManager' | 'windowsUpdate' | 'appInstaller' | 'restore' | 'storage' | 'security' | 'apps' | 'display' | 'activation' | 'power' | 'updates' | 'deviceSecurity' | `store:${string}`): Promise<void>;
   /** Installed desktop programs (junk flagged) and antivirus. Takes a few seconds. */
   cleanupInfo(): Promise<CleanupInfo>;
   getBloat(): Promise<CleanupInfo['bloat']>;
+  getMaintenance(): Promise<MaintenanceCatalog>;
+  /** Bytes each cleaning action would free (as far as the user can see). */
+  measureMaintenance(): Promise<Record<string, number>>;
+  getPower(): Promise<PowerInfo>;
+  setPowerPlan(guid: string): Promise<void>;
+  addPowerPlan(kind: 'high' | 'ultimate'): Promise<void>;
+  setHibernation(enable: boolean): Promise<void>;
+  listStartup(): Promise<StartupItem[]>;
+  setStartup(location: StartupLocation, name: string, enable: boolean): Promise<void>;
 
   listScripts(): Promise<Script[]>;
   saveScript(script: Script): Promise<Script>;

@@ -38,6 +38,7 @@ pub struct AppState {
     pub catalog: Arc<Catalog>,
     pub tweaks: Arc<TweakCatalog>,
     pub bloat: Arc<jgrcore::programs::BloatCatalog>,
+    pub maintenance: Arc<jgrcore::maintenance::MaintenanceCatalog>,
     pub configs: Arc<ConfigCatalog>,
     pub profiles: Mutex<ProfileStore>,
     pub recipes: Mutex<RecipeStore>,
@@ -52,6 +53,8 @@ pub struct AppState {
     pub next_batch: AtomicU64,
     pub mica: Mutex<bool>,
     pub inventory: Mutex<Option<Inventory>>,
+    /// The last health reading: as the user, and as administrator when it was asked for.
+    pub health: Arc<Mutex<(Option<serde_json::Value>, Option<serde_json::Value>)>>,
     /// Started with --resume (after a restart).
     pub resume: bool,
     /// Icon lookups in flight.
@@ -96,8 +99,8 @@ pub fn run() {
     let args: Vec<String> = std::env::args().collect();
     // Admin work runs in a second, elevated copy of the program (see jgrcore::elevated).
     if let Some(i) = args.iter().position(|a| a == "--elevated") {
-        let code = match (args.get(i + 1), args.get(i + 2)) {
-            (Some(job), Some(result)) => jgrcore::elevated::main_elevated(Path::new(job), Path::new(result)),
+        let code = match (args.get(i + 1), args.get(i + 2), args.get(i + 3)) {
+            (Some(job), Some(result), Some(hash)) => jgrcore::elevated::main_elevated(Path::new(job), Path::new(result), hash),
             _ => 2,
         };
         std::process::exit(code);
@@ -107,6 +110,7 @@ pub fn run() {
     let catalog = Arc::new(Catalog::bundled().expect("the bundled catalog is validated by the tests"));
     let tweaks = Arc::new(TweakCatalog::bundled().expect("the bundled tweaks are validated by the tests"));
     let bloat = Arc::new(jgrcore::programs::BloatCatalog::bundled().expect("the bundled bloat list is validated by the tests"));
+    let maintenance = Arc::new(jgrcore::maintenance::MaintenanceCatalog::bundled().expect("the bundled maintenance list is validated by the tests"));
     let configs = Arc::new(ConfigCatalog::bundled().expect("the bundled configs are validated by the tests"));
     let (profiles, warning) = ProfileStore::open(&settings::sub("profiles.json"));
 
@@ -119,6 +123,7 @@ pub fn run() {
             catalog,
             tweaks,
             bloat,
+            maintenance,
             configs,
             profiles: Mutex::new(profiles),
             recipes: Mutex::new(RecipeStore::open(settings::sub("recipes.json"))),
@@ -132,6 +137,7 @@ pub fn run() {
             next_batch: AtomicU64::new(0),
             mica: Mutex::new(false),
             inventory: Mutex::new(None),
+            health: Default::default(),
             resume,
             icons_busy: Mutex::new(Default::default()),
         })
@@ -175,6 +181,16 @@ pub fn run() {
             commands::open_system_page,
             commands::cleanup_info,
             commands::get_bloat,
+            commands::get_maintenance,
+            commands::measure_maintenance,
+            commands::get_power,
+            commands::set_power_plan,
+            commands::add_power_plan,
+            commands::set_hibernation,
+            commands::list_startup,
+            commands::set_startup,
+            commands::get_health,
+            commands::get_health_admin,
             commands::list_scripts,
             commands::save_script,
             commands::delete_script,

@@ -65,7 +65,7 @@
     if (path) add([{ type: 'restore', path }]);
   }
 
-  function pick(kind: 'apps' | 'tweak' | 'appx' | 'script' | 'uninstall') {
+  function pick(kind: 'apps' | 'tweak' | 'appx' | 'script' | 'uninstall' | 'maintenance') {
     menu = false;
     ui.picker = { kind, onpick: add };
   }
@@ -156,6 +156,7 @@
               <button type="button" role="menuitem" onclick={() => pick('tweak')}><StepIcon step={{ type: 'tweak', id: '', enable: true }} size={22} />{t('recipes.addTweak')}</button>
               <button type="button" role="menuitem" onclick={() => pick('appx')}><StepIcon step={{ type: 'removeAppx', name: '' }} size={22} />{t('recipes.addAppx')}</button>
               <button type="button" role="menuitem" onclick={() => pick('uninstall')}><StepIcon step={{ type: 'uninstall', id: '', name: '' }} size={22} />{t('recipes.addUninstall')}</button>
+              <button type="button" role="menuitem" onclick={() => pick('maintenance')}><StepIcon step={{ type: 'maintenance', id: '' }} size={22} />{t('recipes.addMaintenance')}</button>
               <button type="button" role="menuitem" onclick={() => pick('script')}><StepIcon step={{ type: 'script', id: '' }} size={22} />{t('recipes.addScript')}</button>
               <button type="button" role="menuitem" onclick={addRestore}><StepIcon step={{ type: 'restore', path: '' }} size={22} />{t('recipes.addRestore')}</button>
               <button type="button" role="menuitem" onclick={() => add([{ type: 'reboot' }])}><StepIcon step={{ type: 'reboot' }} size={22} />{t('recipes.addReboot')}</button>

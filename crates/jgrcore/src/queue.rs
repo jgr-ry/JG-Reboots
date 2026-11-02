@@ -283,7 +283,8 @@ mod tests {
     fn tasks(steps: Vec<Step>) -> Vec<Task> {
         let c = Catalog::bundled().unwrap();
         let tw = TweakCatalog::bundled().unwrap();
-        let ctx = Context { catalog: &c, tweaks: &tw, scripts: &[], lang: "es" };
+        let m = crate::maintenance::MaintenanceCatalog::bundled().unwrap();
+        let ctx = Context { catalog: &c, tweaks: &tw, scripts: &[], maintenance: &m, lang: "es" };
         steps.iter().map(|s| ctx.task(s).unwrap()).collect()
     }
     fn apps(ids: &[&str]) -> Vec<Task> {

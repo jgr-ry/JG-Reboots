@@ -48,6 +48,12 @@ export const GLYPHS = {
   hash: '<path d="M8 3.8 6.6 16.2M13.4 3.8 12 16.2M4 7.6h12.4M3.6 12.4H16"/>',
   scissors:
     '<circle cx="5.8" cy="6" r="2.2"/><circle cx="5.8" cy="14" r="2.2"/><path d="M7.7 7.2 16 13.5M7.7 12.8 16 6.5"/>',
+  bolt: '<path d="M11.2 2.8 4.6 11h4.6l-.9 6.2L15.4 9h-4.6Z"/>',
+  battery: '<rect x="2.6" y="6.2" width="13" height="7.6" rx="2"/><path d="M17.4 8.6v2.8"/><path d="M5 8.6v2.8M7.4 8.6v2.8"/>',
+  monitor: '<rect x="2.6" y="3.6" width="14.8" height="10" rx="1.8"/><path d="M7.2 16.6h5.6M10 13.6v3"/>',
+  wifi: '<path d="M2.8 7.6a10.4 10.4 0 0 1 14.4 0"/><path d="M5.4 10.4a6.6 6.6 0 0 1 9.2 0"/><path d="M8 13.1a2.9 2.9 0 0 1 4 0"/><circle cx="10" cy="15.6" r=".6"/>',
+  thermometer: '<path d="M8.2 11.4V4.6a1.8 1.8 0 0 1 3.6 0v6.8a3.3 3.3 0 1 1-3.6 0Z"/><path d="M10 9v4.4"/>',
+  heart: '<path d="M10 16.4s-6.4-3.7-6.4-8.3A3.5 3.5 0 0 1 10 6a3.5 3.5 0 0 1 6.4 2.1c0 4.6-6.4 8.3-6.4 8.3Z"/>',
   gauge: '<path d="M3.6 13.8a6.8 6.8 0 1 1 12.8 0"/><path d="m10 11.3 3.2-4"/><circle cx="10" cy="11.6" r="1.3"/>',
   copy: '<rect x="7" y="7" width="9.5" height="9.5" rx="2.2"/><path d="M13 7V5.6a2 2 0 0 0-2-2H5.6a2 2 0 0 0-2 2V11a2 2 0 0 0 2 2H7"/>',
   reveal:
