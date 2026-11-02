@@ -1848,7 +1848,7 @@ dependencies = [
 
 [[package]]
 name = "jgrapp"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "dirs 6.0.0",
  "jgrcore",
@@ -1870,7 +1870,7 @@ dependencies = [
 
 [[package]]
 name = "jgrcore"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "base64 0.22.1",
  "dirs 6.0.0",

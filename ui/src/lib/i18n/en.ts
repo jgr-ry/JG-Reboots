@@ -692,6 +692,8 @@ const en: Messages = {
   whatsNew: {
     title: 'What’s new in JG Reboots {version}',
     ok: 'Got it',
+    v1_2_0:
+      'New “Optimize” screen: free up space (temporary files, Windows Update, caches, Windows.old) seeing how much first, repair Windows with DISM and SFC, check the disk and TRIM your SSDs.\nChoose which programs open when the PC starts, the power plan and whether you want hibernation.\nHardware & drivers now tells you how your disks are doing: remaining life, temperature, hours on, TB written and SMART, with a clear verdict.\nAlso TPM, Secure Boot, BitLocker, activation, RAM per slot (and whether XMP is off), displays running below their max refresh rate, network and battery.\n125 more apps in the catalog: office, communication, security, design and game runtimes, with 5 new packs.\n8 new settings with a real effect (transparency, animations, Storage Sense, Memory integrity…).',
     v1_1_0:
       'New “Clean up Windows” screen: a one-click recommended cleanup that you review before it runs.\nRemove over 100 preinstalled Store apps (ads, sponsored games, Microsoft extras), for new accounts too.\nUninstall trial and manufacturer programs (McAfee, Norton, WildTangent, ExpressVPN…) with their own uninstaller; drivers are never touched.\nAntivirus: see which one is active, remove trials and get each vendor’s official removal tool. Microsoft Defender comes back by itself.\n30 new settings: Windows 11 ads, suggestions, Recall and other AI features, and turning off the telemetry tasks.\nOneDrive is removed fully (process, Explorer entry, tasks and start-up), without deleting your folder with files.\nRecipes can uninstall junk programs when they are on the PC.',
     v1_0_0:

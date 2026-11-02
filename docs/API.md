@@ -23,7 +23,9 @@ Los comandos se llaman en camelCase desde la UI y se registran en snake_case en 
 | `systemInfo()` | `SystemInfo` | SO, versión, compilación de Windows, Mica, idioma, carpetas, portable, `resume` (abierta con `--resume`). |
 | `appIcons()` | `Record<id, dataUrl>` | Los iconos ya guardados; los que faltan llegan con `icons://update`. Los de JoseGR (`icon: "builtin:…"`) van con la app. |
 | `getInventory(refresh)` | `{ inventory, hints }` | Hardware por WMI/CIM; `hints`: driver de gráfica, chipset o dispositivos sin driver. |
-| `openSystemPage(page)` | — | `deviceManager`, `windowsUpdate`, `appInstaller`, `restore`, `storage`, `security` (Seguridad de Windows), `apps` (Aplicaciones instaladas) o `store:<id>` (la ficha de una app en la Store). |
+| `getHealth(refresh)` | `Health` | `{ disks, user, admin }`: salud de cada disco ya juzgada (`verdict: { level, reasons, partial, temperatureLimitC }`) y lo que leyó el script de usuario (`system`, `platform`, `cpuRamGpu`, `monitors`, `network`, `battery`, `temperatures`). Unos segundos. |
+| `getHealthAdmin()` | `Health` | El análisis completo como administrador (un UAC): contadores de fiabilidad, SMART, TPM, BitLocker y batería en `admin`; sus discos sustituyen a los del usuario. |
+| `openSystemPage(page)` | — | `deviceManager`, `windowsUpdate`, `updates`, `appInstaller`, `restore`, `storage`, `security` (Seguridad de Windows), `deviceSecurity`, `apps` (Aplicaciones instaladas), `display`, `activation`, `power` o `store:<id>` (la ficha de una app en la Store). |
 
 ## Perfiles y recetas
 
@@ -43,7 +45,7 @@ Todo lo que hace la cola es un `Step`:
 ```ts
 { type: 'app', id } | { type: 'download', id } | { type: 'tweak', id, enable } | { type: 'removeAppx', name }
 | { type: 'removeProvisioned', names } | { type: 'uninstall', id, name }
-| { type: 'script', id } | { type: 'restore', path } | { type: 'reboot' }
+| { type: 'maintenance', id } | { type: 'script', id } | { type: 'restore', path } | { type: 'reboot' }
 ```
 
 | Comando | Devuelve | Notas |
@@ -82,6 +84,18 @@ Todo lo que hace la cola es un `Step`:
 | `getBloat()` | `bloat.json` | Para el selector de las recetas. |
 
 Las apps de la Store salen de `getTweaks()` (`appx`, con `category`, `recommended`, `optIn` y `note`). Un `Tweak` puede llevar `tasks` (tareas programadas de telemetría que apaga; reversibles). Para limpiar, la UI aplica los ajustes con `applyTweaks` (un solo aviso de administrador) y lanza el resto como pasos.
+
+## Optimizar
+
+| Comando | Devuelve | Notas |
+|---|---|---|
+| `getMaintenance()` | `maintenance.json` | Grupos y tareas (`admin`, `reboot`, `recommended`, `minutes`, `note`). Se ejecutan como pasos `maintenance`. |
+| `measureMaintenance()` | `Record<id, bytes>` | Lo que liberaría cada tarea de limpieza que se puede medir (como usuario; las carpetas de administrador pueden salir por debajo). |
+| `getPower()` | `{ plans, hibernation, laptop, hiberfileBytes }` | Planes de energía (`guid`, `name`, `active`). |
+| `setPowerPlan(guid)` / `addPowerPlan('high' \| 'ultimate')` / `setHibernation(enable)` | — | `addPowerPlan` reutiliza la copia que ya hubiera; la hibernación pide administrador. |
+| `listStartup()` / `setStartup(location, name, enable)` | `StartupItem[]` | `location`: `userRun`, `machineRun`, `machineRun32`, `userFolder`, `commonFolder` (las de todos los usuarios piden administrador). Mismo formato que el Administrador de tareas. |
+
+Una tarea de mantenimiento termina con `freed=<bytes>` o `result=<ok|fixed|partial|reboot|nothing|pendingReboot|needsRepair>` en su última línea: es la `note` del `BatchItem` y la UI la traduce.
 
 ## Copias de seguridad
 
