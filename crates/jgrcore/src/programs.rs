@@ -135,12 +135,13 @@ pub fn parse(json: &serde_json::Value, bloat: &BloatCatalog) -> Vec<Program> {
         let machine = e.hive == "HKLM";
         let msi = number(&e.msi) == 1 || uninstall.to_ascii_lowercase().starts_with("msiexec");
         let quiet = Some(text(&e.quiet)).filter(|q| !q.is_empty());
-        if out.iter().any(|p| p.machine == machine && p.name.eq_ignore_ascii_case(&name)) {
+        let id = format!("{}\\{}\\{}", e.hive, e.key, e.name);
+        if out.iter().any(|p| p.id.eq_ignore_ascii_case(&id)) {
             continue;
         }
         let publisher = text(&e.publisher);
         let mut p = Program {
-            id: format!("{}\\{}\\{}", e.hive, e.key, e.name),
+            id,
             name,
             publisher,
             version: text(&e.version),
@@ -177,9 +178,11 @@ pub fn list(bloat: &BloatCatalog) -> Result<Vec<Program>> {
 // ── How to uninstall one ───────────────────────────────────────────────────
 
 /// `{GUID}` of an MSI product, from its key name or its uninstall command.
+/// The command's own GUID wins when it is an msiexec command (the key name can differ).
 pub fn msi_product_code(key_name: &str, uninstall: &str) -> Option<String> {
     let re = Regex::new(r"(?i)\{[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}").unwrap();
-    re.find(key_name).or_else(|| re.find(uninstall)).map(|m| m.as_str().to_uppercase())
+    let from_cmd = uninstall.trim_start_matches('"').to_ascii_lowercase().starts_with("msiexec").then(|| re.find(uninstall)).flatten();
+    from_cmd.or_else(|| re.find(key_name)).or_else(|| re.find(uninstall)).map(|m| m.as_str().to_uppercase())
 }
 
 /// Splits a Windows command line into the program and the rest of the arguments, the way
@@ -235,18 +238,33 @@ pub fn plan(p: &Program) -> Plan {
     Plan { program, args, silent: false }
 }
 
-fn ps_quote(s: &str) -> String {
-    format!("'{}'", s.replace('\'', "''"))
+/// A PowerShell single-quoted string. PowerShell also takes the typographic quotes
+/// (U+2018…U+201B) as single quotes, so every one of them is doubled.
+pub fn ps_quote(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('\'');
+    for c in s.chars() {
+        if matches!(c, '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}') {
+            out.push(c);
+        }
+        out.push(c);
+    }
+    out.push('\'');
+    out
 }
 
-/// PowerShell that runs a plan and exits with the uninstaller's exit code
-/// (1223 when the user says no to UAC).
+/// PowerShell that runs a plan and exits with the uninstaller's exit code (1223 when the
+/// user says no to UAC). ShellExecute, so an uninstaller that needs administrator rights asks
+/// for them; and it waits for that process only (Start-Process -Wait would also wait for a
+/// browser or an Explorer it happens to start).
 pub fn run_script(plan: &Plan) -> String {
-    let args = if plan.args.is_empty() { String::new() } else { format!(" -ArgumentList {}", ps_quote(&plan.args)) };
     format!(
-        "try {{ $p = Start-Process -FilePath {}{args} -Wait -PassThru; exit $p.ExitCode }} \
-         catch {{ if ($_.Exception.NativeErrorCode -eq 1223) {{ exit 1223 }}; Write-Output $_.Exception.Message; exit 1 }}",
-        ps_quote(&plan.program)
+        "try {{ $psi = New-Object System.Diagnostics.ProcessStartInfo({}, {}); $psi.UseShellExecute = $true; \
+         $p = [System.Diagnostics.Process]::Start($psi); $p.WaitForExit(); exit $p.ExitCode }} \
+         catch {{ $e = $_.Exception; while ($e.InnerException) {{ $e = $e.InnerException }}; \
+         if ($e.NativeErrorCode -eq 1223) {{ exit 1223 }}; Write-Output $e.Message; exit 1 }}",
+        ps_quote(&plan.program),
+        ps_quote(&plan.args)
     )
 }
 
@@ -370,6 +388,28 @@ impl BloatCatalog {
     }
 }
 
+/// Which alternative of a `a|b|c` pattern a name matches (0 for the first): products whose
+/// pieces must go in order list them in that order (HP Wolf Security before its service).
+pub fn pattern_rank(pattern: &str, name: &str) -> usize {
+    let mut parts = Vec::new();
+    let (mut depth, mut start, mut esc) = (0i32, 0usize, false);
+    for (i, c) in pattern.char_indices() {
+        match c {
+            _ if esc => esc = false,
+            '\\' => esc = true,
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth -= 1,
+            '|' if depth == 0 => {
+                parts.push(&pattern[start..i]);
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(&pattern[start..]);
+    parts.iter().position(|p| ci(p).is_ok_and(|r| r.is_match(name))).unwrap_or(parts.len())
+}
+
 // ── Antivirus ──────────────────────────────────────────────────────────────
 
 /// One antivirus as Windows Security (Security Center) reports it.
@@ -444,8 +484,10 @@ pub fn parse_security(json: &serde_json::Value, programs: &[Program], bloat: &Bl
     // Antivirus programs installed but not registered with Security Center (expired trials).
     for p in programs.iter().filter(|p| p.antivirus.is_some()) {
         let v = p.antivirus.clone();
-        if !info.products.iter().any(|x| x.vendor == v) {
-            info.products.push(AntivirusProduct { name: p.name.clone(), enabled: false, up_to_date: false, defender: false, vendor: v, programs: vec![p.id.clone()] });
+        match info.products.iter_mut().find(|x| !x.defender && x.vendor == v) {
+            Some(x) if !x.programs.contains(&p.id) => x.programs.push(p.id.clone()),
+            Some(_) => {}
+            None => info.products.push(AntivirusProduct { name: p.name.clone(), enabled: false, up_to_date: false, defender: false, vendor: v, programs: vec![p.id.clone()] }),
         }
     }
     if let Some(d) = json.get("defender").filter(|d| d.is_object()) {
@@ -530,7 +572,8 @@ mod tests {
         ]);
         let ps = parse(&json, &cat());
         let names: Vec<_> = ps.iter().map(|p| p.name.as_str()).collect();
-        assert_eq!(names, ["McAfee LiveSafe", "Microsoft OneDrive", "WildTangent Games"]);
+        // Both registrations of the same program are kept: removing one would leave the other.
+        assert_eq!(names, ["McAfee LiveSafe", "Microsoft OneDrive", "WildTangent Games", "WildTangent Games"]);
         let mc = &ps[0];
         assert!(mc.machine && mc.msi && mc.silent);
         assert_eq!(mc.size, 204800 * 1024);
@@ -549,8 +592,26 @@ mod tests {
     #[test]
     fn run_script_quotes_paths() {
         let s = run_script(&Plan { program: r"C:\Bob's Apps\u.exe".into(), args: "/S".into(), silent: true });
-        assert!(s.contains(r"-FilePath 'C:\Bob''s Apps\u.exe' -ArgumentList '/S'"));
-        assert!(!run_script(&Plan { program: "u.exe".into(), args: String::new(), silent: false }).contains("ArgumentList"));
+        assert!(s.contains(r"ProcessStartInfo('C:\Bob''s Apps\u.exe', '/S')"));
+        assert!(s.contains("UseShellExecute = $true") && s.contains("WaitForExit()"));
+        // PowerShell treats typographic quotes as quotes too: they are doubled, not closing.
+        assert_eq!(ps_quote("Baldur\u{2019}s Gate"), "'Baldur\u{2019}\u{2019}s Gate'");
+        assert_eq!(ps_quote("x\u{2018}); evil; (\u{2019}"), "'x\u{2018}\u{2018}); evil; (\u{2019}\u{2019}'");
+    }
+
+    #[test]
+    fn ranks_by_pattern_order() {
+        let p = r"^HP Wolf Security( - Console)?$|^HP Security Update Service$|^HP Sure (Click|Sense)";
+        assert_eq!(pattern_rank(p, "HP Wolf Security - Console"), 0);
+        assert_eq!(pattern_rank(p, "HP Security Update Service"), 1);
+        assert_eq!(pattern_rank(p, "HP Sure Click"), 2);
+    }
+
+    #[test]
+    fn msi_code_comes_from_the_command_first() {
+        let k = "{AAAAAAAA-0000-0000-0000-000000000000}";
+        assert_eq!(msi_product_code(k, "MsiExec.exe /X{BBBBBBBB-0000-0000-0000-000000000000}").unwrap(), "{BBBBBBBB-0000-0000-0000-000000000000}");
+        assert_eq!(msi_product_code(k, r#""C:\x\setup.exe" /uninstall"#).unwrap(), k);
     }
 
     #[test]

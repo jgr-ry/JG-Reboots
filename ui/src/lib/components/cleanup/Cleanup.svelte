@@ -310,6 +310,9 @@
                   </button>
                 {/if}
               </div>
+              {#if keys.length}
+                <p class="faint">{t('cleanup.avWillRemove', { names: programs.filter((p) => av.programs.includes(p.id)).map((p) => p.name).join(', ') })}</p>
+              {/if}
               {#if v?.note}<p>{l(v.note)}</p>{/if}
               {#if !keys.length}<p class="faint">{t('cleanup.avNotFound')}</p>{/if}
               {#if v?.removalToolUrl}

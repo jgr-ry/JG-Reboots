@@ -16,7 +16,7 @@
     {
       "vendor": "McAfee",
       "namePatterns": [
-        "^McAfee (LiveSafe|Total Protection|Internet Security|AntiVirus|Safe Connect|Security Scan Plus|Personal Security|\\+)",
+        "^McAfee (LiveSafe|Total Protection|Internet Security|AntiVirus|Personal Security|\\+)",
         "^McAfee$",
         "^McAfee®"
       ],
@@ -30,8 +30,7 @@
     {
       "vendor": "Norton",
       "namePatterns": [
-        "^Norton (360|Security|Internet Security|AntiVirus|Utilities|Secure VPN|Password Manager|Family|Power Eraser)",
-        "^Norton Security (Ultra|Scan)"
+        "^Norton (360|Security( Ultra)?|Internet Security|AntiVirus( Plus)?)\\b"
       ],
       "removalTool": "Norton Remover",
       "removalToolUrl": "https://support.norton.com/sp/en/us/home/current/solutions/v60392881",
@@ -56,7 +55,7 @@
     {
       "vendor": "AVG",
       "namePatterns": [
-        "^AVG (AntiVirus|Internet Security|Ultimate|Protection|TuneUp)",
+        "^AVG (AntiVirus|Internet Security|Ultimate|Protection)",
         "^AVG$"
       ],
       "removalTool": "AVG Clear",
@@ -69,8 +68,7 @@
     {
       "vendor": "Avira",
       "namePatterns": [
-        "^Avira( Security| Antivirus| Free Antivirus| Prime| Internet Security| Phantom VPN| Safe Shopping| Software Updater| System Speedup)?$",
-        "^Avira "
+        "^Avira( Security| Antivirus| Free Antivirus| Prime| Internet Security)?$"
       ],
       "removalTool": "Avira",
       "removalToolUrl": "https://support.avira.com/hc/en-us/articles/360003162153-Uninstallation-of-Avira-for-Windows",
@@ -94,7 +92,7 @@
     {
       "vendor": "Kaspersky",
       "namePatterns": [
-        "^Kaspersky( Standard| Plus| Premium| Free| Anti-Virus| Internet Security| Total Security| Security Cloud| Small Office Security| VPN| Password Manager| Safe Kids)?"
+        "^Kaspersky( Standard| Plus| Premium| Free| Anti-Virus| Internet Security| Total Security| Security Cloud| Small Office Security)?$"
       ],
       "removalTool": "kavremover",
       "removalToolUrl": "https://support.kaspersky.com/common/uninstall/1464",
@@ -106,7 +104,7 @@
     {
       "vendor": "Bitdefender",
       "namePatterns": [
-        "^Bitdefender (Total Security|Internet Security|Antivirus (Plus|Free)|Premium Security|Ultimate Security|Agent|VPN|Endpoint Security Tools)",
+        "^Bitdefender (Total Security|Internet Security|Antivirus (Plus|Free)|Premium Security|Ultimate Security)",
         "^Bitdefender$"
       ],
       "removalTool": "Bitdefender Uninstall Tool",
@@ -132,7 +130,7 @@
     {
       "vendor": "Panda",
       "namePatterns": [
-        "^Panda (Dome|Free Antivirus|Antivirus|Internet Security|Global Protection|Gold Protection|Protection|Devices Agent|Safe Web|VPN)"
+        "^Panda (Dome|Free Antivirus|Antivirus|Internet Security|Global Protection|Gold Protection|Protection)"
       ],
       "removalTool": "Panda Generic Uninstaller",
       "removalToolUrl": "https://www.pandasecurity.com/en/support/card?id=82011",
@@ -145,8 +143,7 @@
       "vendor": "Malwarebytes",
       "namePatterns": [
         "^Malwarebytes( version [0-9.]+)?$",
-        "^Malwarebytes Anti-Malware",
-        "^Malwarebytes Browser Guard"
+        "^Malwarebytes Anti-Malware"
       ],
       "removalTool": "Malwarebytes Support Tool",
       "removalToolUrl": "https://help.malwarebytes.com/hc/en-us/articles/31589401118747-Malwarebytes-Support-Tool-FAQs",
@@ -241,7 +238,6 @@
       "namePattern": "^ExpressVPN$",
       "publisherPattern": "^Express ?VPN",
       "category": "trial",
-      "recommended": true,
       "note": {
         "es": "VPN de pago preinstalado como prueba. Si lo pagas, déjalo.",
         "en": "Paid VPN preinstalled as a trial. Keep it if you pay for it."

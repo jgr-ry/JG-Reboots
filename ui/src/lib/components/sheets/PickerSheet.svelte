@@ -27,7 +27,8 @@
         .map((a) => ({ id: a.id, title: a.name, sub: l(catalog.data?.categories.find((c) => c.id === a.category)?.name), app: a }));
     else if (p.kind === 'tweak') all = (data.tweaks?.tweaks ?? []).map((tw) => ({ id: tw.id, title: l(tw.name), sub: l(tw.description) }));
     else if (p.kind === 'appx') all = (data.tweaks?.appx ?? []).map((a) => ({ id: a.name, title: l(a.label), sub: a.name }));
-    else if (p.kind === 'uninstall') all = (data.bloat?.programs ?? []).map((b) => ({ id: b.id, title: l(b.label), sub: t(`cleanup.junk.${b.category}`) }));
+    // Only clear-cut junk: a recipe runs on PCs you can't see (no Office or VPN someone paid for).
+    else if (p.kind === 'uninstall') all = (data.bloat?.programs ?? []).filter((b) => b.recommended).map((b) => ({ id: b.id, title: l(b.label), sub: t(`cleanup.junk.${b.category}`) }));
     else all = data.scripts.map((s) => ({ id: s.id, title: s.name, sub: s.shell === 'powerShell' ? 'PowerShell' : 'CMD' }));
     return q ? all.filter((r) => r.title.toLowerCase().includes(q) || r.sub.toLowerCase().includes(q)) : all;
   });

@@ -54,11 +54,11 @@ fn failed(kind: ErrorKind, command: String, output: String) -> InstallOutcome {
 impl SystemRunner {
     /// Runs admin ops through one UAC prompt (with a restore point first, once per batch).
     fn elevated(&self, mut ops: Vec<Op>, with_restore_point: bool) -> Result<String, InstallOutcome> {
-        if with_restore_point && self.restore_point && !self.restore_point_done.swap(true, Ordering::SeqCst) {
-            ops.insert(0, Op::RestorePoint { description: "JG Reboots".into() });
-        }
         if ops.is_empty() {
             return Ok(String::new());
+        }
+        if with_restore_point && self.restore_point && !self.restore_point_done.swap(true, Ordering::SeqCst) {
+            ops.insert(0, Op::RestorePoint { description: "JG Reboots".into() });
         }
         match elevated::run_elevated(&settings::exe_path(), &Job { ops: ops.clone() }, &settings::scratch_dir()) {
             Ok(results) => {
@@ -196,7 +196,7 @@ impl SystemRunner {
 
     /// Store apps for accounts created later: one elevated PowerShell for the whole list.
     fn run_provisioned(&self, names: &[String]) -> InstallOutcome {
-        let list = names.iter().map(|n| format!("'{}'", n.replace('\'', ""))).collect::<Vec<_>>().join(",");
+        let list = names.iter().map(|n| format!("'{}'", tweaks::safe_package_name(n))).collect::<Vec<_>>().join(",");
         let script = format!(
             "$names = @({list}); Get-AppxProvisionedPackage -Online | Where-Object {{ $names -contains $_.DisplayName }} | \
              ForEach-Object {{ Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName -ErrorAction Continue | Out-Null; Write-Output $_.DisplayName }}"
@@ -216,7 +216,13 @@ impl SystemRunner {
             Err(e) => return failed(ErrorKind::Unknown, "list installed programs".into(), e.to_string()),
         };
         let targets: Vec<&programs::Program> = match id.strip_prefix("bloat:") {
-            Some(b) => list.iter().filter(|p| p.bloat.as_deref() == Some(b)).collect(),
+            Some(b) => {
+                let mut t: Vec<_> = list.iter().filter(|p| p.bloat.as_deref() == Some(b)).collect();
+                if let Some(e) = self.bloat.entry(b) {
+                    t.sort_by_key(|p| programs::pattern_rank(&e.name_pattern, &p.name));
+                }
+                t
+            }
             None => list.iter().filter(|p| p.id.eq_ignore_ascii_case(id)).collect(),
         };
         if targets.is_empty() {
@@ -226,10 +232,13 @@ impl SystemRunner {
         let mut output = String::new();
         // A restore point before the first program goes (once per batch, if turned on).
         // Declining that UAC prompt doesn't stop the uninstall.
-        match self.elevated(Vec::new(), true) {
-            Ok(o) if !o.is_empty() => output.push_str(&format!("{o}\n")),
-            Err(o) => output.push_str(&format!("restore point: {}\n", o.output)),
-            _ => {}
+        if self.restore_point && !self.restore_point_done.swap(true, Ordering::SeqCst) {
+            let r = elevated::run_elevated(&settings::exe_path(), &Job { ops: vec![Op::RestorePoint { description: "JG Reboots".into() }] }, &settings::scratch_dir());
+            output.push_str(&match r {
+                Ok(res) => format!("restore point: {}\n", res.first().map(|x| x.message.as_str()).unwrap_or_default()),
+                Err(ElevationError::Declined) => "restore point: UAC declined\n".to_string(),
+                Err(ElevationError::Failed(e)) => format!("restore point: {e}\n"),
+            });
         }
         let mut commands = Vec::new();
         let mut reboot = false;
@@ -245,13 +254,21 @@ impl SystemRunner {
                 Err(proc::RunError::NotFound) => return failed(ErrorKind::Unknown, command, "PowerShell is not available".into()),
                 Err(proc::RunError::Io(e)) => return failed(ErrorKind::Unknown, command, format!("{output}{e}")),
             };
-            let gone = !matches!(code, 1223 | 1602) && wait_gone(&p.id, cancel);
+            // Uninstallers often hand over to a copy of themselves (or show a wizard) and return
+            // at once: wait for the program to really go (Cancel stops the wait).
+            let wait = match code {
+                1223 | 1602 => 0,
+                0 | 3010 | 1641 => 10 * 60,
+                _ => 10,
+            };
+            let gone = wait > 0 && wait_gone(&p.id, wait, cancel);
+            if cancel.is_cancelled() {
+                return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: Some(code as i64), command, output };
+            }
             output.push_str(&format!("exit {code}, {}\n", if gone { "removed" } else { "still installed" }));
             match code {
                 3010 | 1641 => reboot = true,
                 _ if gone => {}
-                // Windows Installer: "this product isn't installed" — already gone.
-                1605 => {}
                 1618 => return InstallOutcome { outcome: Outcome::Failed(ErrorKind::InUse), code: None, installer_code: Some(code as i64), command, output },
                 1223 | 1602 => return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: Some(code as i64), command, output },
                 _ => return InstallOutcome { outcome: Outcome::Failed(ErrorKind::InstallerFailed), code: None, installer_code: Some(code as i64), command, output },
@@ -308,9 +325,9 @@ impl SystemRunner {
 }
 
 /// Waits a little for an uninstaller that hands over to a copy of itself to finish.
-fn wait_gone(id: &str, cancel: &CancelToken) -> bool {
+fn wait_gone(id: &str, seconds: u32, cancel: &CancelToken) -> bool {
     let Some((hive, key)) = programs::key_of(id) else { return false };
-    for _ in 0..30 {
+    for _ in 0..seconds {
         if !WinRegistry.key_exists(hive, key) {
             return true;
         }

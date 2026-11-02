@@ -244,13 +244,18 @@ pub fn split_by_hive(ops: Vec<Op>) -> (Vec<Op>, Vec<Op>) {
 
 /// PowerShell that lists which of `names` are installed for this user, as a JSON array.
 pub fn appx_list_script(names: &[String]) -> String {
-    let list = names.iter().map(|n| format!("'{}'", n.replace('\'', ""))).collect::<Vec<_>>().join(",");
+    let list = names.iter().map(|n| format!("'{}'", safe_package_name(n))).collect::<Vec<_>>().join(",");
     format!("@(@({list}) | Where-Object {{ Get-AppxPackage -Name $_ }}) | ConvertTo-Json -Compress")
 }
 
 /// PowerShell that removes one Store app for this user.
 pub fn appx_remove_script(name: &str) -> String {
-    format!("Get-AppxPackage -Name '{}' | Remove-AppxPackage", name.replace('\'', ""))
+    format!("Get-AppxPackage -Name '{}' | Remove-AppxPackage", safe_package_name(name))
+}
+
+/// A package name with nothing but what package names are made of.
+pub fn safe_package_name(name: &str) -> String {
+    name.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')).collect()
 }
 
 /// Restarts Explorer so taskbar and Explorer tweaks show up.
@@ -410,7 +415,8 @@ mod tests {
 
     #[test]
     fn appx_scripts_strip_quotes() {
-        assert_eq!(appx_remove_script("Microsoft.BingNews'; rm -r C:\\"), "Get-AppxPackage -Name 'Microsoft.BingNews; rm -r C:\\' | Remove-AppxPackage");
+        assert_eq!(appx_remove_script("Microsoft.BingNews'; rm -r C:\\"), "Get-AppxPackage -Name 'Microsoft.BingNewsrm-rC' | Remove-AppxPackage");
+        assert_eq!(safe_package_name("x\u{2019}); evil"), "xevil");
         assert!(appx_list_script(&["A".into(), "B".into()]).contains("@('A','B')"));
     }
 }

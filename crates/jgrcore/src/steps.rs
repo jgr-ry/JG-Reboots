@@ -115,12 +115,16 @@ impl Context<'_> {
                 Ok(t(self.l(&tw.name), format!("tweak {id} {}", if *enable { "on" } else { "off" })))
             }
             Step::RemoveAppx { name } => {
+                if !self.tweaks.appx.iter().any(|a| &a.name == name) {
+                    return Err(format!("not in the Store app list: {name}"));
+                }
                 let label = self.tweaks.appx.iter().find(|a| &a.name == name).map(|a| self.l(&a.label)).unwrap_or_else(|| name.clone());
                 Ok(t(label, format!("Remove-AppxPackage {name}")))
             }
             Step::RemoveProvisioned { names } => {
-                if names.is_empty() {
-                    return Err("no apps".into());
+                // Only names from our own list: they end up in an elevated PowerShell script.
+                if names.is_empty() || names.iter().any(|n| !self.tweaks.appx.iter().any(|a| &a.name == n)) {
+                    return Err("not in the Store app list".into());
                 }
                 let label =
                     if self.lang == "en" { format!("Store apps for new accounts ({})", names.len()) } else { format!("Apps de Windows para cuentas nuevas ({})", names.len()) };
