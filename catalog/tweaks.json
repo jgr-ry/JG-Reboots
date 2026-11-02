@@ -598,6 +598,28 @@
       ]
     },
     {
+      "id": "no-memory-integrity",
+      "group": "gaming",
+      "name": {
+        "es": "Desactivar Integridad de memoria",
+        "en": "Turn off Memory integrity"
+      },
+      "description": {
+        "es": "Puede dar en torno a un 5 % más de FPS (hasta un 10 % en algunos juegos). A cambio, el PC queda menos protegido frente a drivers maliciosos. Microsoft aconseja volver a activarla al terminar de jugar. Si una directiva de empresa la impone, Windows la vuelve a activar.",
+        "en": "Can give around 5% more FPS (up to 10% in some games). In exchange the PC is less protected against malicious drivers. Microsoft advises turning it back on when you're done playing. If a company policy enforces it, Windows turns it back on."
+      },
+      "restart": "reboot",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity",
+          "name": "Enabled",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
       "id": "no-startup-delay",
       "group": "performance",
       "name": {
@@ -1401,6 +1423,101 @@
       ]
     },
     {
+      "id": "no-transparency",
+      "group": "appearance",
+      "name": {
+        "es": "Sin transparencias",
+        "en": "No transparency effects"
+      },
+      "description": {
+        "es": "Quita el efecto cristal del menú Inicio, la barra de tareas y las ventanas. Ayuda en PCs con gráficos integrados flojos.",
+        "en": "Removes the glass effect from Start, the taskbar and windows. Helps on weak integrated graphics."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "EnableTransparency",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "fewer-animations",
+      "group": "appearance",
+      "name": {
+        "es": "Menos animaciones",
+        "en": "Fewer animations"
+      },
+      "description": {
+        "es": "Las ventanas se minimizan y maximizan al instante y la barra de tareas no anima. Windows se siente más rápido; las letras siguen suaves.",
+        "en": "Windows minimize and maximize instantly and the taskbar doesn't animate. Feels snappier; text stays smooth."
+      },
+      "restart": "signOut",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Control Panel\\Desktop\\WindowMetrics",
+          "name": "MinAnimate",
+          "on": "0",
+          "default": "1"
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarAnimations",
+          "on": 0,
+          "default": 1
+        }
+      ]
+    },
+    {
+      "id": "faster-menus",
+      "group": "appearance",
+      "name": {
+        "es": "Submenús más rápidos",
+        "en": "Faster submenus"
+      },
+      "description": {
+        "es": "Los submenús se abren a los 200 ms de pasar el ratón en vez de 400 ms.",
+        "en": "Submenus open 200 ms after hovering instead of 400 ms."
+      },
+      "restart": "signOut",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Control Panel\\Desktop",
+          "name": "MenuShowDelay",
+          "on": "200",
+          "default": "400"
+        }
+      ]
+    },
+    {
+      "id": "fast-key-repeat",
+      "group": "appearance",
+      "name": {
+        "es": "Repetición de teclas más rápida",
+        "en": "Faster key repeat"
+      },
+      "description": {
+        "es": "Al mantener una tecla, empieza a repetirse antes (unos 250 ms).",
+        "en": "When you hold a key it starts repeating sooner (about 250 ms)."
+      },
+      "restart": "signOut",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Control Panel\\Keyboard",
+          "name": "KeyboardDelay",
+          "on": "0",
+          "default": "1"
+        }
+      ]
+    },
+    {
       "id": "no-telemetry-tasks",
       "group": "privacy",
       "name": {
@@ -1467,6 +1584,70 @@
           "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization",
           "name": "DODownloadMode",
           "on": 0
+        }
+      ]
+    },
+    {
+      "id": "storage-sense",
+      "group": "performance",
+      "recommended": true,
+      "name": {
+        "es": "Sensor de almacenamiento",
+        "en": "Storage Sense"
+      },
+      "description": {
+        "es": "Windows borra solo los temporales cuando falta espacio y vacía de la papelera lo que lleve más de 30 días. No toca Descargas ni OneDrive.",
+        "en": "Windows clears temporary files when space runs low and empties Recycle Bin items older than 30 days. Downloads and OneDrive are left alone."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy",
+          "name": "01",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "no-background-store-apps",
+      "group": "performance",
+      "name": {
+        "es": "Apps de la Store sin segundo plano",
+        "en": "No background Store apps"
+      },
+      "description": {
+        "es": "Las apps de la Microsoft Store no se ejecutan cuando están cerradas: algo menos de memoria y batería, pero dejan de avisarte. No afecta a programas como Discord o Steam.",
+        "en": "Microsoft Store apps can't run while closed: a bit less memory and battery, but they stop notifying you. Programs like Discord or Steam are unaffected."
+      },
+      "restart": "reboot",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy",
+          "name": "LetAppsRunInBackground",
+          "on": 2
+        }
+      ]
+    },
+    {
+      "id": "no-power-throttling",
+      "group": "performance",
+      "name": {
+        "es": "Sin frenar programas en segundo plano",
+        "en": "No power throttling"
+      },
+      "description": {
+        "es": "Windows deja de frenar los programas minimizados (una exportación de vídeo mientras haces otra cosa). Sobre todo en portátiles; gasta más batería.",
+        "en": "Windows stops slowing down minimized programs (a video export while you do something else). Mostly for laptops; uses more battery."
+      },
+      "restart": "reboot",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling",
+          "name": "PowerThrottlingOff",
+          "on": 1
         }
       ]
     }
