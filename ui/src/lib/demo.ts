@@ -3,7 +3,7 @@
 //   #view=catalog&cat=gaming&select=steam,discord
 //   #view=install&install=chrome,vlc,steam,battlenet&theme=dark
 //   #view=recipe&recipe=r1   #run=r1 (stops at the restart)   #setup=1   #whatsNew=1.0.0
-//   #view=recipe&picker=apps   #update=1.1.0
+//   #view=recipe&picker=apps   #update=1.1.0   #view=optimize&tab=startup
 import { catalog } from './stores/catalog.svelte';
 import { settings } from './stores/settings.svelte';
 import { ui, type View } from './stores/ui.svelte';
@@ -26,6 +26,8 @@ export async function runDemo(hash: string) {
   else if (view === 'profile') ui.showProfile(q.get('profile') ?? profiles.list[0]?.id ?? '');
   else if (view === 'recipe') ui.showRecipe(q.get('recipe') ?? 'r1');
   else if (view) ui.view = view;
+  const tab = q.get('tab');
+  if (tab === 'maintenance' || tab === 'startup' || tab === 'power') ui.optimizeTab = tab;
   if (q.get('search')) ui.search = q.get('search')!;
   const toInstall = q.get('install');
   if (toInstall) await install(toInstall.split(','));
@@ -35,6 +37,6 @@ export async function runDemo(hash: string) {
   if (q.get('setup')) ui.setup = true;
   if (q.get('whatsNew')) ui.whatsNew = q.get('whatsNew');
   const picker = q.get('picker');
-  if (picker === 'apps' || picker === 'tweak' || picker === 'appx' || picker === 'script') ui.picker = { kind: picker, onpick: () => {} };
+  if (picker === 'apps' || picker === 'tweak' || picker === 'appx' || picker === 'script' || picker === 'maintenance') ui.picker = { kind: picker, onpick: () => {} };
   if (q.get('update')) updates.available = { version: q.get('update')!, notes: null, date: null };
 }

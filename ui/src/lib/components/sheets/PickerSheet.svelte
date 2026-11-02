@@ -17,6 +17,7 @@
   /** Picked id → extra value (tweaks: enable). Keeps the order things were picked in. */
   const picked = new SvelteMap<string, boolean>();
 
+  const NOT_IN_RECIPES = new Set(['recycle-bin', 'component-resetbase', 'windows-old', 'repair-network']);
   type Row = { id: string; title: string; sub: string; app?: (typeof catalog.apps)[number] };
   const q = $derived(query.trim().toLowerCase());
   const rows = $derived.by((): Row[] => {
@@ -29,12 +30,16 @@
     else if (p.kind === 'appx') all = (data.tweaks?.appx ?? []).map((a) => ({ id: a.name, title: l(a.label), sub: a.name }));
     // Only clear-cut junk: a recipe runs on PCs you can't see (no Office or VPN someone paid for).
     else if (p.kind === 'uninstall') all = (data.bloat?.programs ?? []).filter((b) => b.recommended).map((b) => ({ id: b.id, title: l(b.label), sub: t(`cleanup.junk.${b.category}`) }));
+    // Nothing that deletes for good or cuts the network: same reason.
+    else if (p.kind === 'maintenance')
+      all = (data.maintenance?.actions ?? []).filter((a) => !NOT_IN_RECIPES.has(a.id)).map((a) => ({ id: a.id, title: l(a.name), sub: l(a.description) }));
     else all = data.scripts.map((s) => ({ id: s.id, title: s.name, sub: s.shell === 'powerShell' ? 'PowerShell' : 'CMD' }));
     return q ? all.filter((r) => r.title.toLowerCase().includes(q) || r.sub.toLowerCase().includes(q)) : all;
   });
 
-  const TITLES = { apps: 'recipes.pickApps', tweak: 'recipes.pickTweak', appx: 'recipes.pickAppx', script: 'recipes.pickScript', uninstall: 'recipes.pickUninstall' } as const;
+  const TITLES = { apps: 'recipes.pickApps', tweak: 'recipes.pickTweak', appx: 'recipes.pickAppx', script: 'recipes.pickScript', uninstall: 'recipes.pickUninstall', maintenance: 'recipes.pickMaintenance' } as const;
   if (p.kind === 'uninstall') void data.loadBloat();
+  if (p.kind === 'maintenance') void data.loadMaintenance();
 
   function close() {
     ui.picker = null;
@@ -54,6 +59,8 @@
           return { type: 'removeAppx', name: id };
         case 'script':
           return { type: 'script', id };
+        case 'maintenance':
+          return { type: 'maintenance', id };
         case 'uninstall': {
           const b = data.bloat?.programs.find((x) => x.id === id);
           return { type: 'uninstall', id: `bloat:${id}`, name: b ? l(b.label) : id };
@@ -64,7 +71,7 @@
     close();
   }
   const sample = $derived<Step>(
-    p.kind === 'uninstall' ? { type: 'uninstall', id: '', name: '' } : p.kind === 'tweak' ? { type: 'tweak', id: '', enable: true } : p.kind === 'appx' ? { type: 'removeAppx', name: '' } : p.kind === 'script' ? { type: 'script', id: '' } : { type: 'app', id: '' },
+    p.kind === 'uninstall' ? { type: 'uninstall', id: '', name: '' } : p.kind === 'maintenance' ? { type: 'maintenance', id: '' } : p.kind === 'tweak' ? { type: 'tweak', id: '', enable: true } : p.kind === 'appx' ? { type: 'removeAppx', name: '' } : p.kind === 'script' ? { type: 'script', id: '' } : { type: 'app', id: '' },
   );
 </script>
 

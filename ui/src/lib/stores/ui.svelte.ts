@@ -10,6 +10,7 @@ export type View =
   | 'inventory'
   | 'tweaks'
   | 'cleanup'
+  | 'optimize'
   | 'recipes'
   | 'recipe'
   | 'scripts'
@@ -19,7 +20,7 @@ export type View =
   | 'diagnostics';
 
 /** A step picker opened from the recipe editor. */
-export type Picker = { kind: 'apps' | 'tweak' | 'appx' | 'script' | 'uninstall'; onpick: (steps: Step[]) => void };
+export type Picker = { kind: 'apps' | 'tweak' | 'appx' | 'script' | 'uninstall' | 'maintenance'; onpick: (steps: Step[]) => void };
 
 class UiStore {
   view = $state<View>('home');
@@ -37,6 +38,8 @@ class UiStore {
   confirm = $state<{ title: string; text: string; confirm: string; danger?: boolean; run: () => void } | null>(null);
   picker = $state<Picker | null>(null);
   setup = $state(false);
+  /** The tab last open in Optimize. */
+  optimizeTab = $state<'maintenance' | 'startup' | 'power' | null>(null);
   whatsNew = $state<string | null>(null);
 
   get modal() {

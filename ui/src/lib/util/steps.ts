@@ -21,6 +21,10 @@ export function stepTitle(s: Step): string {
       return `${t('steps.removeProvisioned')} (${s.names.length})`;
     case 'uninstall':
       return s.name;
+    case 'maintenance': {
+      const a = data.maintenance?.actions.find((x) => x.id === s.id);
+      return a ? l(a.name) : s.id;
+    }
     case 'script':
       return data.scripts.find((x) => x.id === s.id)?.name ?? s.id;
     case 'restore':

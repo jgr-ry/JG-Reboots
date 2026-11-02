@@ -4,6 +4,7 @@ import catalogJson from '../../../../catalog/catalog.json';
 import tweaksJson from '../../../../catalog/tweaks.json';
 import configsJson from '../../../../catalog/configs.json';
 import bloatJson from '../../../../catalog/bloat.json';
+import maintenanceJson from '../../../../catalog/maintenance.json';
 import type {
   CleanupInfo,
   Program,
@@ -20,6 +21,9 @@ import type {
   HistoryEntry,
   ImportedFile,
   InventoryInfo,
+  MaintenanceCatalog,
+  PowerInfo,
+  StartupItem,
   Pending,
   Profile,
   Recipe,
@@ -38,6 +42,30 @@ const iconFiles = import.meta.glob('./mock-icons.json', { import: 'default' }) a
 const mockIcons = async (): Promise<Record<string, string>> => (await Object.values(iconFiles)[0]?.()) ?? {};
 
 const bloatCat = bloatJson as unknown as CleanupInfo['bloat'];
+const maintenanceCat = maintenanceJson as unknown as MaintenanceCatalog;
+
+/** The demo PC's power plans and startup apps. */
+const power: PowerInfo = {
+  plans: [
+    { guid: '381b4222-f694-41f0-9685-ff5bb260df2e', name: 'Equilibrado', active: true },
+    { guid: 'a1841308-3541-4fab-bc81-f71556f20b4a', name: 'Economizador', active: false },
+  ],
+  hibernation: true,
+  laptop: false,
+  hiberfileBytes: 34359738368,
+};
+const POWER_NAMES = { high: ['8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c', 'Alto rendimiento'], ultimate: ['5d3f1c2e-7a40-4b8e-9f21-0c6b2d9e8a17', 'Máximo rendimiento'] } as const;
+let startup: StartupItem[] = [
+  { location: 'userRun', name: 'Discord', command: '"C:\\Users\\Jose\\AppData\\Local\\Discord\\Update.exe" --processStart Discord.exe', enabled: true, description: 'Discord', publisher: 'Discord Inc.', path: '' },
+  { location: 'userRun', name: 'Steam', command: '"C:\\Program Files (x86)\\Steam\\steam.exe" -silent', enabled: true, description: 'Steam', publisher: 'Valve Corporation', path: '' },
+  { location: 'userRun', name: 'Spotify', command: '"C:\\Users\\Jose\\AppData\\Roaming\\Spotify\\Spotify.exe" /background', enabled: false, description: 'Spotify', publisher: 'Spotify Ltd', path: '' },
+  { location: 'userRun', name: 'EpicGamesLauncher', command: '"C:\\Program Files (x86)\\Epic Games\\Launcher\\Portal\\Binaries\\Win64\\EpicGamesLauncher.exe" -silent', enabled: true, description: 'Epic Games Launcher', publisher: 'Epic Games, Inc.', path: '' },
+  { location: 'machineRun', name: 'SecurityHealth', command: '%windir%\\system32\\SecurityHealthSystray.exe', enabled: true, description: 'Windows Security notification icon', publisher: 'Microsoft Corporation', path: '' },
+  { location: 'machineRun', name: 'RtkAudUService', command: '"C:\\Windows\\System32\\DriverStore\\FileRepository\\realtekservice.inf_amd64\\RtkAudUService64.exe" -background', enabled: true, description: 'Realtek HD Audio Universal Service', publisher: 'Realtek Semiconductor', path: '' },
+  { location: 'machineRun32', name: 'Adobe Acrobat Synchronizer', command: '"C:\\Program Files\\Adobe\\Acrobat DC\\Acrobat\\AdobeCollabSync.exe"', enabled: true, description: 'Adobe Acrobat Synchronizer', publisher: 'Adobe Inc.', path: '' },
+  { location: 'userFolder', name: 'Send to OneNote.lnk', command: '"C:\\Program Files\\Microsoft Office\\root\\Office16\\ONENOTEM.EXE" /tsr', enabled: false, description: 'Send to OneNote Tool', publisher: 'Microsoft Corporation', path: '' },
+];
+const MEASURES: Record<string, number> = { 'temp-user': 1288490188, 'temp-windows': 214748364, 'windows-update-cache': 3221225472, thumbnails: 94371840, 'error-reports': 52428800, 'recycle-bin': 734003200, 'shader-cache': 1395864371 };
 const HKLM = 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\';
 const HKLM32 = 'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\';
 const HKCU = 'HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\';
@@ -256,6 +284,8 @@ export function createMockBackend(): Backend {
         return `Apps de Windows para cuentas nuevas (${s.names.length})`;
       case 'uninstall':
         return s.name;
+      case 'maintenance':
+        return maintenanceCat.actions.find((a) => a.id === s.id)?.name.es ?? s.id;
       case 'script':
         return scripts.find((x) => x.id === s.id)?.name ?? s.id;
       case 'restore':
@@ -322,7 +352,16 @@ export function createMockBackend(): Backend {
         phase: null,
         progress: null,
         finishedMs: Date.now(),
-        note: it.kind === 'tweak' ? 'HideFileExt = 0' : it.kind === 'script' ? 'Plan activado' : null,
+        note:
+          it.kind === 'tweak'
+            ? 'HideFileExt = 0'
+            : it.kind === 'script'
+              ? 'Plan activado'
+              : it.kind === 'maintenance'
+                ? MEASURES[it.refId] != null
+                  ? `freed=${MEASURES[it.refId]}`
+                  : 'result=ok'
+                : null,
       });
       log.push(`── ${it.name} · ${it.status.toUpperCase()}${it.code ? ` · ${it.code}` : ''}`, '');
       emit('batch://update', b);
@@ -494,6 +533,37 @@ export function createMockBackend(): Backend {
     },
     openSystemPage: async () => {},
     getBloat: async () => structuredClone(bloatCat),
+    getMaintenance: async () => structuredClone(maintenanceCat),
+    async measureMaintenance() {
+      await sleep(1200);
+      return { ...MEASURES };
+    },
+    async getPower() {
+      await sleep(500);
+      return structuredClone(power);
+    },
+    async setPowerPlan(guid) {
+      await sleep(300);
+      for (const p of power.plans) p.active = p.guid === guid;
+    },
+    async addPowerPlan(kind) {
+      await sleep(700);
+      const [guid, name] = POWER_NAMES[kind];
+      if (!power.plans.some((p) => p.guid === guid)) power.plans.push({ guid, name, active: false });
+      for (const p of power.plans) p.active = p.guid === guid;
+    },
+    async setHibernation(enable) {
+      await sleep(600);
+      power.hibernation = enable;
+    },
+    async listStartup() {
+      await sleep(700);
+      return structuredClone(startup);
+    },
+    async setStartup(location, name, enable) {
+      await sleep(250);
+      startup = startup.map((s) => (s.location === location && s.name === name ? { ...s, enabled: enable } : s));
+    },
     async cleanupInfo(): Promise<CleanupInfo> {
       await sleep(1400);
       const av = programs.filter((p) => p.antivirus);

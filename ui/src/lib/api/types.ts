@@ -97,6 +97,7 @@ export type Step =
   | { type: 'removeAppx'; name: string }
   | { type: 'removeProvisioned'; names: string[] }
   | { type: 'uninstall'; id: string; name: string }
+  | { type: 'maintenance'; id: string }
   | { type: 'script'; id: string }
   | { type: 'restore'; path: string }
   | { type: 'reboot' };
@@ -378,6 +379,48 @@ export interface CleanupInfo {
   bloat: { format: string; version: number; protect: string[]; antivirus: AntivirusVendor[]; programs: BloatEntry[] };
 }
 
+export interface MaintenanceAction {
+  id: string;
+  group: string;
+  name: Localized;
+  description: Localized;
+  admin: boolean;
+  script: string;
+  measure?: string;
+  reboot: boolean;
+  recommended: boolean;
+  minutes: string | null;
+  timeoutSecs: number;
+  note?: Localized;
+}
+export interface MaintenanceCatalog {
+  format: string;
+  version: number;
+  groups: { id: string; icon: string; name: Localized }[];
+  actions: MaintenanceAction[];
+}
+export interface PowerPlan {
+  guid: string;
+  name: string;
+  active: boolean;
+}
+export interface PowerInfo {
+  plans: PowerPlan[];
+  hibernation: boolean;
+  laptop: boolean;
+  hiberfileBytes: number;
+}
+export type StartupLocation = 'userRun' | 'machineRun' | 'machineRun32' | 'userFolder' | 'commonFolder';
+export interface StartupItem {
+  location: StartupLocation;
+  name: string;
+  command: string;
+  enabled: boolean;
+  description: string;
+  publisher: string;
+  path: string;
+}
+
 export type Theme = 'system' | 'light' | 'dark';
 export type Language = 'system' | 'es' | 'en';
 export type Accent = 'blue' | 'purple' | 'pink' | 'red' | 'orange' | 'yellow' | 'green' | 'graphite';
@@ -466,6 +509,15 @@ export interface Backend {
   /** Installed desktop programs (junk flagged) and antivirus. Takes a few seconds. */
   cleanupInfo(): Promise<CleanupInfo>;
   getBloat(): Promise<CleanupInfo['bloat']>;
+  getMaintenance(): Promise<MaintenanceCatalog>;
+  /** Bytes each cleaning action would free (as far as the user can see). */
+  measureMaintenance(): Promise<Record<string, number>>;
+  getPower(): Promise<PowerInfo>;
+  setPowerPlan(guid: string): Promise<void>;
+  addPowerPlan(kind: 'high' | 'ultimate'): Promise<void>;
+  setHibernation(enable: boolean): Promise<void>;
+  listStartup(): Promise<StartupItem[]>;
+  setStartup(location: StartupLocation, name: string, enable: boolean): Promise<void>;
 
   listScripts(): Promise<Script[]>;
   saveScript(script: Script): Promise<Script>;

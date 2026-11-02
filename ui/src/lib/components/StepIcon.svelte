@@ -14,6 +14,7 @@
     removeAppx: { icon: 'trash', color: '#e5484d' },
     removeProvisioned: { icon: 'user', color: '#e5484d' },
     uninstall: { icon: 'boxArrow', color: '#d9480f' },
+    maintenance: { icon: 'wrench', color: '#0f9d58' },
     script: { icon: 'code', color: '#3a3f4b' },
     restore: { icon: 'archive', color: '#0ea5a4' },
     reboot: { icon: 'restart', color: '#f08c00' },
