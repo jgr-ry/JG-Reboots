@@ -280,6 +280,24 @@ const en: Messages = {
     restorePoints: 'Restore points',
     addToRecipe: 'Add to a recipe',
   },
+  apps: {
+    mine: 'Installed',
+    mineHint: 'The catalog apps you already have. Open them or see where they are.',
+    mineNone: 'No catalog app is installed yet.',
+    open: 'Open',
+    folder: 'Folder',
+    opening: 'Opening {name}…',
+    openError: "Couldn't open {name}",
+    revealTitle: 'Show in File Explorer: {path}',
+    revealError: "Couldn't show {name}'s folder",
+    shortcut: 'Desktop shortcut',
+    shortcutDone: '{name} shortcut on the desktop',
+    shortcutError: "Couldn't create {name}'s shortcut",
+    whereHint: 'Your apps are in the Start menu now. Open them from here or click the folder to see where they went.',
+    inStart: 'In the Start menu',
+    finding: 'Finding where it is…',
+    notFound: "Installed; Windows doesn't say where.",
+  },
   inventory: {
     title: 'Hardware & drivers',
     subtitle: 'What’s in your PC and which drivers it’s missing.',
@@ -694,7 +712,7 @@ const en: Messages = {
     title: 'What’s new in JG Reboots {version}',
     ok: 'Got it',
     v1_2_0:
-      'New “Optimize” screen: free up space (temporary files, Windows Update, caches, Windows.old) seeing how much first, repair Windows with DISM and SFC, check the disk and TRIM your SSDs.\nChoose which programs open when the PC starts, the power plan and whether you want hibernation.\nHardware & drivers now tells you how your disks are doing: remaining life, temperature, hours on, TB written and SMART, with a clear verdict.\nAlso TPM, Secure Boot, BitLocker, activation, RAM per slot (and whether XMP is off), displays running below their max refresh rate, network and battery.\n125 more apps in the catalog: office, communication, security, design and game runtimes, with 5 new packs.\n8 new settings with a real effect (transparency, animations, Storage Sense, Memory integrity…).',
+      'New “Optimize” screen: free up space (temporary files, Windows Update, caches, Windows.old) seeing how much first, repair Windows with DISM and SFC, check the disk and TRIM your SSDs.\nChoose which programs open when the PC starts, the power plan and whether you want hibernation.\nHardware & drivers now tells you how your disks are doing: remaining life, temperature, hours on, TB written and SMART, with a clear verdict.\nAlso TPM, Secure Boot, BitLocker, activation, RAM per slot (and whether XMP is off), displays running below their max refresh rate, network and battery.\n125 more apps in the catalog: office, communication, security, design and game runtimes, with 5 new packs.\n8 new settings with a real effect (transparency, animations, Storage Sense, Memory integrity…).\nWhen an install finishes you see where each app went: open it, go to its folder or put a shortcut on the desktop. “Installed” gathers the ones you have.',
     v1_1_0:
       'New “Clean up Windows” screen: a one-click recommended cleanup that you review before it runs.\nRemove over 100 preinstalled Store apps (ads, sponsored games, Microsoft extras), for new accounts too.\nUninstall trial and manufacturer programs (McAfee, Norton, WildTangent, ExpressVPN…) with their own uninstaller; drivers are never touched.\nAntivirus: see which one is active, remove trials and get each vendor’s official removal tool. Microsoft Defender comes back by itself.\n30 new settings: Windows 11 ads, suggestions, Recall and other AI features, and turning off the telemetry tasks.\nOneDrive is removed fully (process, Explorer entry, tasks and start-up), without deleting your folder with files.\nRecipes can uninstall junk programs when they are on the PC.',
     v1_0_0:

@@ -1293,3 +1293,86 @@ pub async fn get_health_admin(state: State<'_, AppState>) -> CmdResult<jgrcore::
     })
     .await?
 }
+
+// ── Installed apps: where they are, open them ───────────────────────────
+
+/// Finds where these catalog apps are installed (a second or two for the whole list).
+#[tauri::command(rename_all = "camelCase")]
+pub async fn locate_apps(state: State<'_, AppState>, ids: Vec<String>) -> CmdResult<Vec<jgrcore::locate::AppLocation>> {
+    let catalog = state.catalog.clone();
+    let cache = state.locations.clone();
+    blocking(move || {
+        let apps: Vec<&jgrcore::App> = ids.iter().filter_map(|id| catalog.app(id)).filter(|a| a.source.installable()).collect();
+        if apps.is_empty() || !cfg!(windows) {
+            return Ok(Vec::new());
+        }
+        let v = jgrcore::proc::powershell_json(&jgrcore::locate::script(&apps), std::time::Duration::from_secs(90)).map_err(other)?;
+        let found = jgrcore::locate::parse(v);
+        let mut c = cache.lock();
+        for l in &found {
+            c.insert(l.id.clone(), l.clone());
+        }
+        Ok(found)
+    })
+    .await?
+}
+
+fn location(state: &AppState, id: &str) -> CmdResult<jgrcore::locate::AppLocation> {
+    state.locations.lock().get(id).cloned().filter(|l| l.found()).ok_or_else(|| other("not found"))
+}
+
+/// Opens an installed app the way the Start menu does.
+#[tauri::command(rename_all = "camelCase")]
+pub fn open_app(state: State<'_, AppState>, id: String) -> CmdResult<()> {
+    let l = location(&state, &id)?;
+    if let Some(app_id) = &l.app_id {
+        return std::process::Command::new("explorer.exe").arg(format!("shell:AppsFolder\\{app_id}")).spawn().map(|_| ()).map_err(other);
+    }
+    let exe = l.exe.ok_or_else(|| other("no program"))?;
+    let mut c = std::process::Command::new(&exe);
+    if let Some(dir) = &l.folder {
+        c.current_dir(dir);
+    }
+    c.spawn().map(|_| ()).map_err(other)
+}
+
+/// Shows the app's folder in Explorer, with its program selected.
+#[tauri::command(rename_all = "camelCase")]
+pub fn reveal_app(state: State<'_, AppState>, id: String) -> CmdResult<()> {
+    let l = location(&state, &id)?;
+    let mut c = std::process::Command::new("explorer.exe");
+    match (&l.exe, &l.folder) {
+        (Some(exe), _) if !exe.contains('"') => {
+            #[cfg(windows)]
+            {
+                // Explorer reads `/select,"path"` itself: Rust's own quoting would break it.
+                use std::os::windows::process::CommandExt;
+                c.raw_arg(format!("/select,\"{exe}\""));
+            }
+            #[cfg(not(windows))]
+            c.arg(exe);
+        }
+        (_, Some(dir)) => {
+            c.arg(dir);
+        }
+        _ => return Err(other("no folder")),
+    }
+    c.spawn().map(|_| ()).map_err(other)
+}
+
+/// Puts a shortcut to the app on the desktop; returns its path.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn app_desktop_shortcut(state: State<'_, AppState>, id: String) -> CmdResult<String> {
+    let l = location(&state, &id)?;
+    let name = state.catalog.app(&id).map(|a| a.name.clone()).unwrap_or(id);
+    let script = jgrcore::locate::desktop_shortcut_script(&name, &l).ok_or_else(|| other("nothing to point to"))?;
+    blocking(move || {
+        let cancel = jgrcore::CancelToken::new();
+        match jgrcore::proc::powershell_output(&script, std::time::Duration::from_secs(30), &cancel) {
+            Ok((0, out)) => Ok(out.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or_default().trim().to_string()),
+            Ok((c, out)) => Err(other(format!("exit {c}: {}", out.trim()))),
+            Err(e) => Err(other(e)),
+        }
+    })
+    .await?
+}

@@ -104,11 +104,8 @@ pub fn valid_name(name: &str) -> bool {
 /// PowerShell that turns one entry on or off.
 pub fn set_script(location: Location, name: &str, enable: bool) -> String {
     let key = ps_quote(location.approved_key());
-    let bytes = if enable {
-        "([byte[]](2,0,0,0,0,0,0,0,0,0,0,0))".to_string()
-    } else {
-        "([byte[]](3,0,0,0) + [BitConverter]::GetBytes([DateTime]::UtcNow.ToFileTimeUtc()))".to_string()
-    };
+    let bytes =
+        if enable { "([byte[]](2,0,0,0,0,0,0,0,0,0,0,0))".to_string() } else { "([byte[]](3,0,0,0) + [BitConverter]::GetBytes([DateTime]::UtcNow.ToFileTimeUtc()))".to_string() };
     format!(
         "$k = {key}; if (-not (Test-Path -LiteralPath $k)) {{ New-Item -Path $k -Force | Out-Null }}; New-ItemProperty -LiteralPath $k -Name {} -PropertyType Binary -Value {bytes} -Force | Out-Null",
         ps_quote(name)

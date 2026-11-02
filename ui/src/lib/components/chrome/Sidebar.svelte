@@ -97,6 +97,15 @@
           <span class="count tnum">{catalog.apps.length}</span>
         </button>
       </li>
+      {#if catalog.detection?.installed.length}
+        <li>
+          <button type="button" class="item" class:active={ui.view === 'catalog' && ui.category === 'installed'} onclick={() => ui.showCatalog('installed')}>
+            <span class="ico"><Icon name="checkCircle" size={16} /></span>
+            <span class="truncate">{t('apps.mine')}</span>
+            <span class="count tnum">{catalog.detection.installed.length}</span>
+          </button>
+        </li>
+      {/if}
       {#each cats as c (c.id)}
         <li>
           <button
