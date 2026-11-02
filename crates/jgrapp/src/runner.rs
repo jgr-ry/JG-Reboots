@@ -308,8 +308,11 @@ impl SystemRunner {
             Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'OneDriveSetup'; \
             Remove-Item -LiteralPath \"$env:LocalAppData\\Microsoft\\OneDrive\" -Recurse -Force; \
             $data = $env:OneDrive; if (-not $data) { $data = \"$env:UserProfile\\OneDrive\" }; \
-            if ((Test-Path $data) -and -not (Get-ChildItem -LiteralPath $data -Force)) { Remove-Item -LiteralPath $data -Force; [Environment]::SetEnvironmentVariable('OneDrive',$null,'User') } \
-            elseif (Test-Path $data) { Write-Output \"KEEP_FOLDER: $data\" }";
+            if (Test-Path -LiteralPath $data) { \
+              $empty = $false; try { $empty = ((Get-ChildItem -LiteralPath $data -Force -ErrorAction Stop | Measure-Object).Count -eq 0) } catch { $empty = $false }; \
+              if ($empty) { try { [IO.Directory]::Delete($data, $false); [Environment]::SetEnvironmentVariable('OneDrive', $null, 'User') } catch { Write-Output \"KEEP_FOLDER: $data\" } } \
+              else { Write-Output \"KEEP_FOLDER: $data\" } \
+            }";
         let mut kept = false;
         let r = proc::run_streaming(proc::powershell_command(user), cancel, &mut |c| {
             if c.contains("KEEP_FOLDER") {

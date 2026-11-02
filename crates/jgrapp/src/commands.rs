@@ -257,6 +257,38 @@ pub fn delete_script(state: State<'_, AppState>, id: String) -> CmdResult<()> {
 // ── Batches ──────────────────────────────────────────────────────────────
 
 /// What the PC looks like now, for the before/after report.
+/// Scheduled tasks on this PC that aren't disabled, or None when the query couldn't run.
+fn query_enabled_tasks() -> Option<std::collections::HashSet<String>> {
+    if !cfg!(windows) {
+        return Some(Default::default());
+    }
+    jgrcore::proc::powershell_json(
+        "Get-ScheduledTask | Where-Object { $_.State -ne 'Disabled' } | ForEach-Object { $_.TaskPath + $_.TaskName } | ConvertTo-Json -Compress",
+        Duration::from_secs(60),
+    )
+    .ok()
+    .map(|v| match v {
+        serde_json::Value::Array(a) => a.into_iter().filter_map(|x| x.as_str().map(String::from)).collect(),
+        serde_json::Value::String(s) => std::iter::once(s).collect(),
+        _ => Default::default(),
+    })
+}
+
+/// A tweak is on when its registry values match and none of its telemetry tasks are still
+/// enabled. When the task list couldn't be read, a task-bearing tweak counts as off (we can't
+/// claim it is on without proof) so a backup never stores a state it didn't confirm.
+fn tweak_on(t: &jgrcore::tweaks::Tweak, enabled: &Option<std::collections::HashSet<String>>) -> bool {
+    tweaks::is_on(t, &WinRegistry) && (t.tasks.is_empty() || enabled.as_ref().is_some_and(|e| !t.tasks.iter().any(|p| e.contains(p))))
+}
+
+fn tweaks_needing_tasks(tw: &jgrcore::tweaks::TweakCatalog) -> Option<std::collections::HashSet<String>> {
+    if tw.tweaks.iter().any(|t| !t.tasks.is_empty()) {
+        query_enabled_tasks()
+    } else {
+        Some(Default::default())
+    }
+}
+
 fn snapshot(catalog: &Catalog, tw: &jgrcore::tweaks::TweakCatalog) -> Snapshot {
     let det = detect::detect(catalog, &winget_path(), &settings::scratch_dir());
     let inv = inventory::read().ok();
@@ -265,7 +297,10 @@ fn snapshot(catalog: &Catalog, tw: &jgrcore::tweaks::TweakCatalog) -> Snapshot {
         computer: history::computer_name(),
         os: inv.as_ref().map(|i| i.os.name.clone()).unwrap_or_default(),
         installed: det.installed,
-        tweaks_on: tw.tweaks.iter().filter(|t| tweaks::is_on(t, &WinRegistry)).map(|t| t.id.clone()).collect(),
+        tweaks_on: {
+            let enabled = tweaks_needing_tasks(tw);
+            tw.tweaks.iter().filter(|t| tweak_on(t, &enabled)).map(|t| t.id.clone()).collect()
+        },
         volumes: inv.as_ref().map(|i| i.volumes.clone()).unwrap_or_default(),
         problem_devices: inv.as_ref().map(|i| i.problem_devices.len()).unwrap_or(0),
     }
@@ -562,29 +597,14 @@ pub async fn get_tweaks(state: State<'_, AppState>) -> CmdResult<TweaksInfo> {
         } else {
             vec![]
         };
-        // Scheduled tasks on this PC that aren't disabled, to show telemetry-task tweaks' state.
-        let enabled_tasks: std::collections::HashSet<String> = if cfg!(windows) && tw.tweaks.iter().any(|t| !t.tasks.is_empty()) {
-            jgrcore::proc::powershell_json(
-                "Get-ScheduledTask | Where-Object { $_.State -ne 'Disabled' } | ForEach-Object { $_.TaskPath + $_.TaskName } | ConvertTo-Json -Compress",
-                Duration::from_secs(60),
-            )
-            .ok()
-            .map(|v| match v {
-                serde_json::Value::Array(a) => a.into_iter().filter_map(|x| x.as_str().map(String::from)).collect(),
-                serde_json::Value::String(s) => std::iter::once(s).collect(),
-                _ => Default::default(),
-            })
-            .unwrap_or_default()
-        } else {
-            Default::default()
-        };
+        let enabled_tasks = tweaks_needing_tasks(&tw);
         TweaksInfo {
             groups: tw.groups.clone(),
             tweaks: tw
                 .tweaks
                 .iter()
                 .filter(|t| tweaks::available(t, &WinRegistry))
-                .map(|t| TweakInfo { on: tweaks::is_on_full(t, &WinRegistry, &enabled_tasks), admin: t.admin(), tweak: t.clone() })
+                .map(|t| TweakInfo { on: tweak_on(t, &enabled_tasks), admin: t.admin(), tweak: t.clone() })
                 .collect(),
             appx: tw.appx.iter().map(|a| AppxInfo { installed: installed.contains(&a.name), app: a.clone() }).collect(),
             win11: windows_build() >= 22000,
@@ -791,7 +811,8 @@ pub async fn create_backup(state: State<'_, AppState>, path: String, apps: Vec<S
     blocking(move || {
         let own = OWN_FILES.iter().filter_map(|n| std::fs::read(settings::sub(n)).ok().map(|b| (n.to_string(), b))).collect();
         let installed = detect::detect(&catalog, &winget_path(), &settings::scratch_dir()).installed;
-        let tweaks_on = tw.tweaks.iter().filter(|t| tweaks::is_on(t, &WinRegistry)).map(|t| t.id.clone()).collect();
+        let enabled_tasks = tweaks_needing_tasks(&tw);
+        let tweaks_on = tw.tweaks.iter().filter(|t| tweak_on(t, &enabled_tasks)).map(|t| t.id.clone()).collect();
         let chosen = configs.apps.iter().filter(|a| apps.contains(&a.app)).collect();
         backup::create(
             Path::new(&path),

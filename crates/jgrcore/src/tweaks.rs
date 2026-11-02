@@ -219,12 +219,6 @@ pub fn is_on(t: &Tweak, reg: &dyn Registry) -> bool {
     t.values.iter().all(|v| reg.get(v.hive, &v.key, &v.name).as_ref() == Some(&v.on))
 }
 
-/// With scheduled tasks too: a task tweak is on when none of its tasks are still enabled.
-/// `enabled` is the set of tasks present and not disabled on this PC.
-pub fn is_on_full(t: &Tweak, reg: &dyn Registry, enabled: &std::collections::HashSet<String>) -> bool {
-    is_on(t, reg) && !t.tasks.iter().any(|p| enabled.contains(p))
-}
-
 /// The registry operations that turn `t` on or off. Turning on records the current values
 /// in `state` (only the first time, so repeated applies keep the original).
 pub fn plan(t: &Tweak, enable: bool, reg: &dyn Registry, state: &mut TweakState) -> Vec<Op> {
