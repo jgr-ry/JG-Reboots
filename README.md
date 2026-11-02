@@ -12,7 +12,9 @@ App de la familia Astra, hecha por **JoseGR**, para dejar a punto un Windows rec
 | **Instalar en lote** | Selección múltiple, una app cada vez, sin parar si una falla; los instaladores que abren ventanas van al final. |
 | **Perfiles** | Guardar, editar, cargar, exportar e importar (`.jgr`). Un perfil se convierte en receta con un clic. |
 | **Progreso y errores** | Progreso por paso y total, cada error explicado en palabras con su código, y un registro por instalación. |
-| **Ajustes de Windows** | 24 ajustes documentados (Explorador, aspecto, privacidad, gaming, rendimiento, sistema) que siempre se pueden deshacer, y quitar apps preinstaladas. Punto de restauración antes de los que tocan todo el equipo. |
+| **Limpiar Windows** | Limpieza recomendada con un clic que revisas antes: 107 apps preinstaladas de la Store (publicidad, juegos patrocinados, extras de Microsoft), programas de prueba y del fabricante (McAfee, Norton, WildTangent, ExpressVPN…), anuncios e IA de Windows 11. Los drivers nunca se marcan. |
+| **Antivirus** | Ves qué antivirus tienes y si está activo, quitas los de prueba con su desinstalador y tienes a mano la herramienta oficial de cada marca. Microsoft Defender no se puede desinstalar (lo explica) y vuelve solo. |
+| **Ajustes de Windows** | 51 ajustes documentados (Explorador, aspecto, privacidad, anuncios, IA de Windows, gaming, rendimiento, sistema) que siempre se pueden deshacer. Punto de restauración antes de los que tocan todo el equipo. |
 | **Recetas** | Apps, ajustes, scripts, reinicios y restaurar copias, en el orden que quieras. Tras un reinicio, JG Reboots se abre solo y sigue. |
 | **Scripts** | Tus comandos de PowerShell o CMD, con o sin administrador y con tiempo límite. |
 | **Copias de seguridad** | La configuración de 14 apps (VS Code con sus extensiones, Terminal, OBS, Git…), tus perfiles, recetas y scripts en un `.jgrbackup`. Nunca copia contraseñas ni claves. |
@@ -28,6 +30,7 @@ App de la familia Astra, hecha por **JoseGR**, para dejar a punto un Windows rec
 | ![Receta](docs/screenshots/recipe.png) | ![Reinicio a mitad de receta](docs/screenshots/install-reboot.png) |
 | ![Ajustes de Windows](docs/screenshots/tweaks.png) | ![Equipo y drivers](docs/screenshots/inventory.png) |
 | ![Copias de seguridad](docs/screenshots/backups.png) | ![Instalación terminada](docs/screenshots/install-done.png) |
+| ![Limpiar Windows](docs/screenshots/cleanup.png) | ![Antivirus](docs/screenshots/cleanup-antivirus.png) |
 
 Sin cuentas, sin servidor, sin telemetría. Usa el Gestor de paquetes de Windows (winget), que viene con Windows 10 y 11. La app se ejecuta como usuario normal y pide permiso de administrador (una vez) solo para lo que lo necesita.
 
@@ -54,7 +57,8 @@ Publicar versiones y actualizaciones: [tools/release/README.md](tools/release/RE
 crates/jgrcore   el motor: catálogo, perfiles, winget, cola de pasos, ajustes, copias, caché, historial…
 crates/jgrapp    la app de escritorio (Tauri 2): comandos, elevación, actualizaciones
 ui/              la interfaz (Svelte 5 + TypeScript)
-catalog/         catalog.json (apps), tweaks.json (ajustes), configs.json (qué copiar de cada app)
+catalog/         catalog.json (apps), tweaks.json (ajustes y apps de la Store), bloat.json (programas basura y antivirus),
+                 configs.json (qué copiar de cada app)
 tools/release    crear la clave de actualizaciones y publicar una versión
 docs/            PLAN.md (hoja de ruta y decisiones) y API.md (contrato UI ↔ motor)
 ```
