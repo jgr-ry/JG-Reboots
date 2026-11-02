@@ -17,6 +17,7 @@ pub mod detect;
 pub mod diag;
 pub mod elevated;
 pub mod fsutil;
+pub mod health;
 pub mod history;
 pub mod icons;
 pub mod install;

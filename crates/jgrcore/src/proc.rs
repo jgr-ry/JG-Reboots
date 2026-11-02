@@ -86,11 +86,38 @@ pub fn encode_powershell(script: &str) -> String {
 const PS_PRELUDE: &str = "$ProgressPreference='SilentlyContinue';$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.Encoding]::UTF8;";
 
 /// The command that runs `script` in Windows PowerShell 5.1 (always present on Windows 10/11).
+///
+/// A command line holds at most 32 767 characters, so a long script (the health check) doesn't
+/// go in `-EncodedCommand`: it travels in environment variables of the child process (each
+/// under that limit, never on disk where another process could swap it) and a short
+/// bootstrap joins and runs it.
 pub fn powershell_command(script: &str) -> Command {
+    let full = format!("{PS_PRELUDE}{script}");
     let mut c = Command::new("powershell.exe");
     c.args(["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand"]);
-    c.arg(encode_powershell(&format!("{PS_PRELUDE}{script}")));
+    let encoded = encode_powershell(&full);
+    if encoded.len() <= MAX_ENCODED {
+        c.arg(encoded);
+        return c;
+    }
+    let chars: Vec<char> = full.chars().collect();
+    let chunks: Vec<String> = chars.chunks(ENV_CHUNK).map(|ch| ch.iter().collect()).collect();
+    for (i, ch) in chunks.iter().enumerate() {
+        c.env(format!("JGR_PS_{i}"), ch);
+    }
+    c.arg(encode_powershell(&long_script_bootstrap(chunks.len())));
     c
+}
+
+/// Room for `-EncodedCommand` and the rest of the command line.
+const MAX_ENCODED: usize = 30_000;
+const ENV_CHUNK: usize = 30_000;
+
+fn long_script_bootstrap(chunks: usize) -> String {
+    let last = chunks.saturating_sub(1);
+    format!(
+        "{PS_PRELUDE}$s = -join (0..{last} | ForEach-Object {{ [Environment]::GetEnvironmentVariable(\"JGR_PS_$_\") }}); 0..{last} | ForEach-Object {{ [Environment]::SetEnvironmentVariable(\"JGR_PS_$_\", $null) }}; . ([scriptblock]::Create($s))"
+    )
 }
 
 /// Runs a PowerShell script that prints one JSON document (`... | ConvertTo-Json -Compress`).
@@ -162,6 +189,23 @@ pub fn parse_json_output(out: &str) -> Result<serde_json::Value, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn long_scripts_travel_in_the_environment() {
+        let short = powershell_command("'hi'");
+        assert_eq!(short.get_envs().count(), 0);
+        let long = "x".repeat(70_000);
+        let c = powershell_command(&long);
+        let envs: Vec<_> = c.get_envs().collect();
+        assert_eq!(envs.len(), 3);
+        let joined: String = (0..3).map(|i| c.get_envs().find(|(k, _)| *k == format!("JGR_PS_{i}").as_str()).unwrap().1.unwrap().to_string_lossy().into_owned()).collect();
+        assert_eq!(joined, format!("{PS_PRELUDE}{long}"));
+        let arg = c.get_args().last().unwrap().to_string_lossy().into_owned();
+        assert!(arg.len() < 2000);
+        assert!(long_script_bootstrap(3).contains("0..2"));
+        // The health check is that long.
+        assert!(encode_powershell(crate::health::USER_SCRIPT).len() > MAX_ENCODED);
+    }
 
     #[test]
     fn encodes_utf16le() {

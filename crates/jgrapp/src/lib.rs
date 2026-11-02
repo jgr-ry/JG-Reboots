@@ -53,6 +53,8 @@ pub struct AppState {
     pub next_batch: AtomicU64,
     pub mica: Mutex<bool>,
     pub inventory: Mutex<Option<Inventory>>,
+    /// The last health reading: as the user, and as administrator when it was asked for.
+    pub health: Arc<Mutex<(Option<serde_json::Value>, Option<serde_json::Value>)>>,
     /// Started with --resume (after a restart).
     pub resume: bool,
     /// Icon lookups in flight.
@@ -135,6 +137,7 @@ pub fn run() {
             next_batch: AtomicU64::new(0),
             mica: Mutex::new(false),
             inventory: Mutex::new(None),
+            health: Default::default(),
             resume,
             icons_busy: Mutex::new(Default::default()),
         })
@@ -186,6 +189,8 @@ pub fn run() {
             commands::set_hibernation,
             commands::list_startup,
             commands::set_startup,
+            commands::get_health,
+            commands::get_health_admin,
             commands::list_scripts,
             commands::save_script,
             commands::delete_script,

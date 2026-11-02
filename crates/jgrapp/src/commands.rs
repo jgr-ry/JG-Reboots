@@ -1229,3 +1229,46 @@ pub async fn set_startup(location: jgrcore::startup::Location, name: String, ena
     })
     .await?
 }
+
+// ── Health: disks, battery, platform… ───────────────────────────────────
+
+/// What the health check can read as the user (a few seconds), with the administrator part
+/// from earlier in this session, when there is one.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn get_health(state: State<'_, AppState>, refresh: bool) -> CmdResult<jgrcore::health::Health> {
+    let cache = state.health.clone();
+    blocking(move || {
+        let (user, admin) = cache.lock().clone();
+        let user = match user {
+            Some(u) if !refresh => u,
+            _ => {
+                if !cfg!(windows) {
+                    return Err(other("needs Windows"));
+                }
+                let u = jgrcore::proc::powershell_json(jgrcore::health::USER_SCRIPT, std::time::Duration::from_secs(120)).map_err(other)?;
+                cache.lock().0 = Some(u.clone());
+                u
+            }
+        };
+        Ok(jgrcore::health::build(user, admin))
+    })
+    .await?
+}
+
+/// The full check: SMART, reliability counters, TPM, BitLocker and battery wear, as
+/// administrator (one UAC prompt).
+#[tauri::command(rename_all = "camelCase")]
+pub async fn get_health_admin(state: State<'_, AppState>) -> CmdResult<jgrcore::health::Health> {
+    let cache = state.health.clone();
+    blocking(move || {
+        let out = run_admin_ps(jgrcore::health::ADMIN_SCRIPT.to_string())?;
+        let admin = jgrcore::proc::parse_json_output(&out).map_err(other)?;
+        let user = match cache.lock().0.clone() {
+            Some(u) => u,
+            None => jgrcore::proc::powershell_json(jgrcore::health::USER_SCRIPT, std::time::Duration::from_secs(120)).map_err(other)?,
+        };
+        *cache.lock() = (Some(user.clone()), Some(admin.clone()));
+        Ok(jgrcore::health::build(user, Some(admin)))
+    })
+    .await?
+}
