@@ -17,7 +17,6 @@
   /** Picked id → extra value (tweaks: enable). Keeps the order things were picked in. */
   const picked = new SvelteMap<string, boolean>();
 
-  const NOT_IN_RECIPES = new Set(['recycle-bin', 'component-resetbase', 'windows-old', 'repair-network']);
   type Row = { id: string; title: string; sub: string; app?: (typeof catalog.apps)[number] };
   const q = $derived(query.trim().toLowerCase());
   const rows = $derived.by((): Row[] => {
@@ -32,7 +31,7 @@
     else if (p.kind === 'uninstall') all = (data.bloat?.programs ?? []).filter((b) => b.recommended).map((b) => ({ id: b.id, title: l(b.label), sub: t(`cleanup.junk.${b.category}`) }));
     // Nothing that deletes for good or cuts the network: same reason.
     else if (p.kind === 'maintenance')
-      all = (data.maintenance?.actions ?? []).filter((a) => !NOT_IN_RECIPES.has(a.id)).map((a) => ({ id: a.id, title: l(a.name), sub: l(a.description) }));
+      all = (data.maintenance?.actions ?? []).filter((a) => a.recipe).map((a) => ({ id: a.id, title: l(a.name), sub: l(a.description) }));
     else all = data.scripts.map((s) => ({ id: s.id, title: s.name, sub: s.shell === 'powerShell' ? 'PowerShell' : 'CMD' }));
     return q ? all.filter((r) => r.title.toLowerCase().includes(q) || r.sub.toLowerCase().includes(q)) : all;
   });

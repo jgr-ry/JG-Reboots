@@ -90,6 +90,8 @@
   let startup = $state<StartupItem[] | null>(null);
   let startupFailed = $state(false);
   let startupBusy = $state<string | null>(null);
+  /** Bumped to rebuild the switches when a change didn't happen (refused, failed). */
+  let rev = $state(0);
   async function loadStartup() {
     startupFailed = false;
     try {
@@ -110,7 +112,7 @@
       s.enabled = enable;
     } catch (e) {
       toasts.error(t('optimize.startupError'), errorText(e));
-      startup = startup ? [...startup] : startup;
+      rev++;
     } finally {
       startupBusy = null;
     }
@@ -137,6 +139,7 @@
       await loadPower();
     } catch (e) {
       toasts.error(t('optimize.powerError'), errorText(e));
+      rev++;
     } finally {
       powerBusy = false;
     }
@@ -164,6 +167,8 @@
       confirm: t('optimize.hibernationOff'),
       run: () => void powerDo(() => api.setHibernation(false), t('optimize.hibernationDone')),
     };
+    // Until it's confirmed the switch shows what is true now.
+    rev++;
   }
 
   onMount(() => {
@@ -191,7 +196,7 @@
       </span>
     </Checkbox>
     <span class="tags">
-      {#if size != null && a.group === 'clean'}<span class="tag" class:accent={size > 2 ** 28}>{size ? i18n.size(size) : t('optimize.empty')}</span>{/if}
+      {#if size != null && a.group === 'clean' && (size > 0 || !a.admin)}<span class="tag" class:accent={size > 2 ** 28}>{size ? i18n.size(size) : t('optimize.empty')}</span>{/if}
       {#if a.minutes && a.minutes !== '<1'}<span class="tag"><Icon name="clock" size={11} />{t('optimize.minutes', { m: a.minutes })}</span>{/if}
       {#if a.reboot}<span class="tag warn"><Icon name="restart" size={11} />{t('optimize.reboot')}</span>{/if}
       {#if a.admin}<span class="tag" title={t('tweaks.admin')}><Icon name="shield" size={11} /></span>{/if}
@@ -262,7 +267,7 @@
           <section>
             <h2 class="group-title"><Icon name="play" size={15} /> {t('optimize.startupCount', { on: enabledCount, total: startup.length })}</h2>
             <div class="group">
-              {#each startup as s (key(s))}
+              {#each startup as s (`${key(s)}|${rev}`)}
                 <div class="row item">
                   <span class="mono" aria-hidden="true">{display(s).slice(0, 1).toUpperCase()}</span>
                   <span class="txt grow">
@@ -323,7 +328,7 @@
                   {t('optimize.hibernationLabel')}
                   <small>{power.hibernation ? t('optimize.hibernationUses', { size: i18n.size(power.hiberfileBytes * 0.4) }) : t('optimize.hibernationIsOff')}</small>
                 </span>
-                <Toggle label={t('optimize.hibernationLabel')} checked={power.hibernation} disabled={powerBusy} onchange={(v) => askHibernation(v)} />
+                {#key rev}<Toggle label={t('optimize.hibernationLabel')} checked={power.hibernation} disabled={powerBusy} onchange={(v) => askHibernation(v)} />{/key}
               </div>
             </div>
           </section>

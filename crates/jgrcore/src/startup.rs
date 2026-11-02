@@ -59,7 +59,7 @@ pub struct StartupItem {
 
 /// Lists every entry, as JSON.
 pub const LIST_SCRIPT: &str = r#"
-function JgrOn([string]$ak, [string]$n) { try { $b = (Get-ItemProperty -LiteralPath $ak -Name $n -ErrorAction Stop).$n; if ($b -is [byte[]] -and $b.Length -ge 1) { return (($b[0] -band 1) -eq 0) } } catch {}; return $true }
+function JgrOn([string]$ak, [string]$n) { try { $b = (Get-Item -LiteralPath $ak -ErrorAction Stop).GetValue($n); if ($b -is [byte[]] -and $b.Length -ge 1) { return (($b[0] -band 1) -eq 0) } } catch {}; return $true }
 function JgrExe([string]$cmd) { $c = [Environment]::ExpandEnvironmentVariables($cmd.Trim()); if ($c.StartsWith('"')) { $e = $c.IndexOf('"', 1); if ($e -gt 1) { return $c.Substring(1, $e - 1) } }; $m = [regex]::Match($c, '^(.+?\.(exe|cmd|bat|com))(\s|$)', 'IgnoreCase'); if ($m.Success) { return $m.Groups[1].Value }; return ($c -split ' ')[0] }
 function JgrItem($loc, $name, $cmd, $ak, $exe) {
   $d = ''; $p = ''
@@ -105,7 +105,7 @@ pub fn valid_name(name: &str) -> bool {
 pub fn set_script(location: Location, name: &str, enable: bool) -> String {
     let key = ps_quote(location.approved_key());
     let bytes = if enable {
-        "[byte[]](2,0,0,0,0,0,0,0,0,0,0,0)".to_string()
+        "([byte[]](2,0,0,0,0,0,0,0,0,0,0,0))".to_string()
     } else {
         "([byte[]](3,0,0,0) + [BitConverter]::GetBytes([DateTime]::UtcNow.ToFileTimeUtc()))".to_string()
     };
@@ -156,7 +156,10 @@ mod tests {
         assert!(s.contains("-Name 'it''s'"));
         assert!(s.contains("StartupApproved\\Run'"));
         assert!(s.contains("[byte[]](3,0,0,0)"));
-        assert!(set_script(Location::MachineRun32, "x", true).contains("Run32"));
+        // In argument mode a bare `[byte[]](…)` would be a string: the value must be in parentheses.
+        let on = set_script(Location::MachineRun32, "x", true);
+        assert!(on.contains("Run32") && on.contains("-Value ([byte[]](2,0,0,0,0,0,0,0,0,0,0,0))"));
+        assert!(s.contains("-Value ([byte[]](3,0,0,0) + "));
         assert!(Location::CommonFolder.admin() && !Location::UserFolder.admin());
         assert!(!valid_name(" ") && !valid_name("a\nb") && valid_name("OneDrive"));
     }

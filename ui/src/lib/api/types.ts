@@ -392,6 +392,8 @@ export interface MaintenanceAction {
   minutes: string | null;
   timeoutSecs: number;
   note?: Localized;
+  /** Can go in a recipe (not what deletes for good or cuts the network). */
+  recipe: boolean;
 }
 export interface MaintenanceCatalog {
   format: string;

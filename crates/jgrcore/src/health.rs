@@ -285,7 +285,8 @@ pub fn verdict(d: &DiskHealth) -> Verdict {
         if c.read_errors_uncorrected.unwrap_or(0.0) > 0.0 || c.write_errors_uncorrected.unwrap_or(0.0) > 0.0 {
             warn.push("uncorrected_errors");
         }
-        if [c.read_latency_max_ms, c.write_latency_max_ms, c.flush_latency_max_ms].iter().any(|x| x.unwrap_or(0.0) > 10_000.0) {
+        // A hard disk waking from standby takes seconds to spin up: not a sign of trouble.
+        if !hdd && [c.read_latency_max_ms, c.write_latency_max_ms, c.flush_latency_max_ms].iter().any(|x| x.unwrap_or(0.0) > 10_000.0) {
             warn.push("high_latency");
         }
     }

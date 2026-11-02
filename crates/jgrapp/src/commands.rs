@@ -214,7 +214,16 @@ fn step_checker(state: &AppState) -> impl Fn(&Step) -> bool {
     let tw = state.tweaks.clone();
     let m = state.maintenance.clone();
     let scripts = state.scripts.lock().list().to_vec();
-    move |s: &Step| Context { catalog: &catalog, tweaks: &tw, scripts: &scripts, maintenance: &m, lang: "es" }.task(s).is_ok()
+    move |s: &Step| {
+        // Maintenance that deletes for good or cuts the network never goes in a recipe, even an
+        // imported one.
+        if let Step::Maintenance { id } = s {
+            if !m.action(id).is_some_and(|a| a.recipe) {
+                return false;
+            }
+        }
+        Context { catalog: &catalog, tweaks: &tw, scripts: &scripts, maintenance: &m, lang: "es" }.task(s).is_ok()
+    }
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -1140,7 +1149,10 @@ fn run_ps_maybe_admin(script: String) -> Result<String, Error> {
     let cancel = jgrcore::CancelToken::new();
     match jgrcore::proc::powershell_output(&script, std::time::Duration::from_secs(120), &cancel) {
         Ok((0, out)) => Ok(out),
-        _ => run_admin_ps(script),
+        // 2: this PC doesn't offer that plan; asking for administrator wouldn't change it.
+        Ok((2, out)) => Err(other(format!("unavailable: {}", out.trim()))),
+        Ok(_) => run_admin_ps(script),
+        Err(e) => Err(other(e)),
     }
 }
 
@@ -1243,6 +1255,10 @@ pub async fn set_startup(location: jgrcore::startup::Location, name: String, ena
 pub async fn get_health(state: State<'_, AppState>, refresh: bool) -> CmdResult<jgrcore::health::Health> {
     let cache = state.health.clone();
     blocking(move || {
+        if refresh {
+            // A fresh reading: the administrator part (temperatures, counters) would be stale.
+            cache.lock().1 = None;
+        }
         let (user, admin) = cache.lock().clone();
         let user = match user {
             Some(u) if !refresh => u,

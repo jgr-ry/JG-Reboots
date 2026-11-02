@@ -362,20 +362,31 @@ impl SystemRunner {
     fn run_maintenance(&self, id: &str, cancel: &CancelToken) -> InstallOutcome {
         let Some(a) = self.maintenance.action(id) else { return failed(ErrorKind::NotFound, id.into(), String::new()) };
         let command = format!("maintenance {id}");
-        if a.admin {
-            // Repairs and caches of the whole PC: a restore point isn't needed (nothing is changed
-            // that one would bring back).
-            return match self.elevated(vec![Op::PowerShellTimed { script: a.script.clone(), timeout_secs: a.timeout_secs }], false) {
-                Ok(out) => ok(command, strip_marks(&out)),
-                Err(o) => o,
-            };
+        let (code, out) = if a.admin {
+            // Repairs and caches of the whole PC: nothing a restore point would bring back.
+            let job = Job { ops: vec![Op::PowerShellTimed { script: a.script.clone(), timeout_secs: a.timeout_secs }] };
+            match elevated::run_elevated(&settings::exe_path(), &job, &settings::scratch_dir()) {
+                Ok(r) => match r.into_iter().next() {
+                    Some(x) if x.ok => (0, x.message),
+                    // The script ran and failed (DISM error, time limit…): not a permission problem.
+                    Some(x) => (1, x.message),
+                    None => return failed(ErrorKind::Unknown, command, "no result".into()),
+                },
+                Err(ElevationError::Declined) => return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command, output: "UAC declined".into() },
+                Err(ElevationError::Failed(e)) => return failed(ErrorKind::Blocked, command, e),
+            }
+        } else {
+            match proc::powershell_output(&a.script, std::time::Duration::from_secs(a.timeout_secs), cancel) {
+                Ok(r) => r,
+                Err(e) if cancel.is_cancelled() => return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command, output: e },
+                Err(e) => return failed(ErrorKind::Unknown, command, e),
+            }
+        };
+        if code != 0 {
+            return InstallOutcome { code: Some(code), ..failed(ErrorKind::InstallerFailed, command, out) };
         }
-        match proc::powershell_output(&a.script, std::time::Duration::from_secs(a.timeout_secs), cancel) {
-            Ok((0, out)) => ok(command, out),
-            Ok((code, out)) => InstallOutcome { code: Some(code), ..failed(ErrorKind::InstallerFailed, command, out) },
-            Err(e) if cancel.is_cancelled() => InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command, output: e },
-            Err(e) => failed(ErrorKind::Unknown, command, e),
-        }
+        let restart = a.reboot || jgrcore::maintenance::wants_reboot(&out);
+        InstallOutcome { outcome: if restart { Outcome::InstalledRebootPending } else { Outcome::Installed }, code: None, installer_code: None, command, output: out }
     }
 
     fn run_restore(&self, path: &str) -> InstallOutcome {
@@ -403,12 +414,6 @@ impl SystemRunner {
             Err(e) => failed(ErrorKind::Unknown, path.into(), e),
         }
     }
-}
-
-/// The elevated runner prefixes each op's output with ✓/✗: the action's own lines are what
-/// the item note is taken from.
-fn strip_marks(out: &str) -> String {
-    out.lines().map(|l| l.trim_start_matches(['✓', '✗']).trim_start()).collect::<Vec<_>>().join("\n")
 }
 
 /// Waits a little for an uninstaller that hands over to a copy of itself to finish.

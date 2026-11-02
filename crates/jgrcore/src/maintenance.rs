@@ -61,6 +61,14 @@ pub struct MaintenanceAction {
     /// A caveat shown next to it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<Localized>,
+    /// Can go in a recipe. Off for what deletes for good or cuts the network: a recipe runs on
+    /// PCs nobody is looking at, and may come from someone else.
+    #[serde(default = "yes")]
+    pub recipe: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 fn default_timeout() -> u64 {
@@ -138,6 +146,11 @@ pub fn freed_bytes(output: &str) -> Option<u64> {
     output.lines().rev().find_map(|l| l.trim().strip_prefix("freed=")).and_then(|n| n.trim().parse().ok())
 }
 
+/// The action says Windows must restart to finish (`result=reboot`).
+pub fn wants_reboot(output: &str) -> bool {
+    output.lines().rev().find(|l| !l.trim().is_empty()).is_some_and(|l| l.trim() == "result=reboot")
+}
+
 /// The number a `measure` script printed (the last line that is a number).
 pub fn parse_measure(output: &str) -> Option<u64> {
     output.lines().rev().find_map(|l| l.trim().parse::<f64>().ok()).filter(|n| n.is_finite() && *n >= 0.0).map(|n| n as u64)
@@ -151,6 +164,9 @@ mod tests {
     fn bundled_catalog_is_valid() {
         let c = MaintenanceCatalog::bundled().unwrap();
         assert!(!c.actions.is_empty());
+        for id in ["recycle-bin", "component-resetbase", "windows-old", "repair-network"] {
+            assert!(!c.action(id).unwrap().recipe, "{id} must stay out of recipes");
+        }
         for a in &c.actions {
             // Nothing in the bundled scripts may wipe a user folder or format anything.
             let s = a.script.to_ascii_lowercase();

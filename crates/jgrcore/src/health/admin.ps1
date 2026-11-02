@@ -106,7 +106,7 @@ function Parse-AtaSmart([byte[]]$data, [byte[]]$thr, [string]$model) {
     $list += ('{0:X2}:{1}/{2}/{3}/{4}' -f $id, $cur, $wor, $t, $raw)
     # Atributos criticos (misma lista que CrystalDiskInfo) con valor normalizado por debajo del umbral del fabricante
     $critical = (($id -ge 0x01 -and $id -le 0x0D) -or $id -eq 0x16 -or ($id -ge 0xBB -and $id -le 0xBD) -or ($id -ge 0xBF -and $id -le 0xC1) -or ($id -ge 0xC3 -and $id -le 0xD1) -or ($id -ge 0xD3 -and $id -le 0xD4) -or ($id -ge 0xDC -and $id -le 0xE4) -or ($id -ge 0xE6 -and $id -le 0xE7) -or $id -eq 0xF0 -or $id -eq 0xFA -or $id -eq 0xFE)
-    if ($critical -and $t -gt 0 -and $cur -lt $t) { $below += ('{0:X2}' -f $id) }
+    if ($critical -and $t -gt 0 -and $cur -le $t) { $below += ('{0:X2}' -f $id) }
   }
   function A($id) { if ($attrs.ContainsKey($id)) { return $attrs[$id] }; return $null }
   $temp = $null
@@ -114,7 +114,7 @@ function Parse-AtaSmart([byte[]]$data, [byte[]]$thr, [string]$model) {
   if ($temp -le 0 -or $temp -gt 120) { $temp = $null }
   # Vida restante SSD SATA: atributo especifico de fabricante, valor NORMALIZADO (heuristico, ver CrystalDiskInfo)
   $life = $null; $lifeId = $null
-  foreach ($cand in @(0xE7, 0xA9, 0xB1, 0xCA, 0xAD)) { $a = A $cand; if ($a -and $a.cur -ge 0 -and $a.cur -le 100) { $life = $a.cur; $lifeId = ('{0:X2}' -f $cand); break } }
+  foreach ($cand in @(0xE7, 0xA9, 0xB1, 0xCA, 0xAD)) { $a = A $cand; if ($a -and $a.cur -gt 0 -and $a.cur -le 100) { $life = $a.cur; $lifeId = ('{0:X2}' -f $cand); break } }
   if ($null -eq $life -and $model -match 'INTEL') { $a = A 0xE9; if ($a -and $a.cur -le 100) { $life = $a.cur; $lifeId = 'E9' } }
   return [ordered]@{
     reallocatedSectors = $(if (A 0x05) { (A 0x05).raw16 } else { $null })
@@ -286,7 +286,7 @@ Section 'platform' {
   } catch {
     try {
       foreach ($v in (Cim 'Win32_EncryptableVolume' 'root/cimv2/Security/MicrosoftVolumeEncryption')) {
-        $bl += [ordered]@{ mountPoint = $v.DriveLetter; protectionStatusCode = $v.ProtectionStatus; conversionStatusCode = $v.ConversionStatus; encryptionMethodCode = $v.EncryptionMethod }
+        $bl += [ordered]@{ mountPoint = $v.DriveLetter; protectionStatus = $(if ($v.ProtectionStatus -eq 1) { 'On' } elseif ($v.ProtectionStatus -eq 0) { 'Off' } else { 'Unknown' }); protectionStatusCode = $v.ProtectionStatus; conversionStatusCode = $v.ConversionStatus; encryptionMethodCode = $v.EncryptionMethod }
       }
     } catch { $out.errors['bitlocker'] = $_.Exception.Message }
   }

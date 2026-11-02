@@ -99,8 +99,8 @@ pub fn run() {
     let args: Vec<String> = std::env::args().collect();
     // Admin work runs in a second, elevated copy of the program (see jgrcore::elevated).
     if let Some(i) = args.iter().position(|a| a == "--elevated") {
-        let code = match (args.get(i + 1), args.get(i + 2)) {
-            (Some(job), Some(result)) => jgrcore::elevated::main_elevated(Path::new(job), Path::new(result)),
+        let code = match (args.get(i + 1), args.get(i + 2), args.get(i + 3)) {
+            (Some(job), Some(result), Some(hash)) => jgrcore::elevated::main_elevated(Path::new(job), Path::new(result), hash),
             _ => 2,
         };
         std::process::exit(code);

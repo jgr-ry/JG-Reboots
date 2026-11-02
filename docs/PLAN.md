@@ -48,6 +48,7 @@
 - [x] Equipo y drivers: salud de cada disco (vida útil, temperatura, horas, TB escritos, SMART, registro de salud NVMe) con veredicto Bueno / Atención / Mal, análisis completo como administrador, TPM, Secure Boot, BitLocker, activación, RAM por ranura con aviso de XMP, pantallas y su frecuencia máxima, red, batería, última actualización.
 - [x] Las recetas pueden incluir mantenimiento (solo lo que no borra para siempre ni corta la red).
 - [ ] Probar los scripts de salud en PCs reales: NVMe, SATA, HDD, USB, RAID Intel RST y portátil.
+- [ ] Juntar las tareas de administrador de un mismo mantenimiento en un solo aviso de UAC (hoy, uno por tarea) y poder cancelarlas.
 
 ## Arquitectura
 
@@ -75,6 +76,7 @@ docs/API.md      el contrato UI ↔ motor
 - **Defender, con honestidad**: no se puede desinstalar ni apagar desde un programa (protección contra alteraciones). JG Reboots lo explica, quita el antivirus de prueba y Windows reactiva Defender solo.
 - **Optimizar sin placebo**: solo ajustes con efecto documentado o medido. Se descartan, con su motivo en la investigación, `SystemResponsiveness` (Windows lo recorta), `NetworkThrottlingIndex`, «GPU Priority», `disablelastaccess` (ya viene así), Nagle/`TcpAckFrequency`, `LargeSystemCache` y `DisablePagingExecutive`. El mantenimiento nunca sigue uniones ni enlaces simbólicos al borrar, se salta lo que está en uso, nunca desfragmenta un SSD y lo irreversible (papelera, /ResetBase, Windows.old) se pide aparte.
 - **Salud de los discos como CrystalDiskInfo**, sin instalar nada: `MSFT_PhysicalDisk`, `Get-StorageReliabilityCounter`, los SMART de `MSStorageDriver_FailurePredictData` y el registro de salud NVMe con `IOCTL_STORAGE_QUERY_PROPERTY`. Los umbrales de «Atención» y «Mal» son los de CrystalDiskInfo (los sectores reasignados solo cuentan en discos duros; la temperatura sola nunca da «Mal»). Los números de serie salen enmascarados.
+- **El trabajo de administrador no se puede cambiar por el camino**: el proceso elevado recibe el SHA-256 del archivo de trabajo en su línea de comandos y no ejecuta nada si el archivo ya no coincide. La limpieza como administrador en carpetas donde un usuario puede escribir (`C:\Windows\Temp`, informes de errores) la hace el Liberador de espacio de Windows, no un recorrido propio que un enlace plantado podría desviar.
 - **Scripts largos**: Windows limita la línea de comandos a 32 767 caracteres; los scripts que no caben van en variables de entorno del proceso hijo (nunca en un archivo que otro proceso pudiera cambiar antes de ejecutarse como administrador).
 - **Drivers de NVIDIA y AMD** no están en winget: abren la web oficial, que elige el driver correcto. El inventario dice cuál hace falta.
 - **Iconos**: se descargan una vez de la web oficial de cada app (o de su repositorio) y se guardan en el PC; los que vienen con mucho margen (iconos de tienda) se recortan. Si no se pueden bajar, se ve un monograma.

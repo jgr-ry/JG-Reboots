@@ -205,7 +205,8 @@ const es = {
       partial: 'No pudo arreglarlo todo (mira el registro)',
       reboot: 'Hecho · reinicia para terminar',
       pendingReboot: 'Hay un reinicio pendiente: reinicia y vuelve a probar',
-      needsRepair: 'Hay errores que se arreglan al reiniciar',
+      needsRepair: 'Hay errores que no se pueden arreglar en marcha: ejecuta «chkdsk C: /spotfix» y reinicia',
+      busy: 'Windows Update está trabajando ahora: prueba más tarde',
     },
     errors: {
       wingetMissing: 'Falta el Gestor de paquetes de Windows (winget).',

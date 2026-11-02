@@ -204,7 +204,8 @@ const en: Messages = {
       partial: "Couldn't fix everything (see the log)",
       reboot: 'Done · restart to finish',
       pendingReboot: 'A restart is pending: restart and try again',
-      needsRepair: 'There are errors that get fixed on restart',
+      needsRepair: "There are errors that can't be fixed while running: run “chkdsk C: /spotfix” and restart",
+      busy: 'Windows Update is busy right now: try again later',
     },
     errors: {
       wingetMissing: 'Windows Package Manager (winget) is missing.',

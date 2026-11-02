@@ -97,7 +97,7 @@
     const blA = adm?.platform?.bitlocker?.find((v) => /^c:?$/i.test(v.mountPoint ?? ''));
     const blS = p.bitlockerShell?.find((v) => /^c:$/i.test(v.drive));
     // Shell values: 1 on, 2 off, 3 encrypting… only "1" is certain; everything else reads as unknown-ish.
-    const bl = blA ? blA.protectionStatus === 'On' : blS?.shellProtection === 1 ? true : blS?.shellProtection === 2 ? false : null;
+    const bl = blA && blA.protectionStatus !== 'Unknown' ? blA.protectionStatus === 'On' : blS?.shellProtection === 1 ? true : blS?.shellProtection === 2 ? false : null;
     const facts: Fact[] = [
       tpmText,
       { label: 'Secure Boot', value: sb == null ? '—' : sb ? t('inventory.on') : t('inventory.off'), state: sb ? 'ok' : sb === false ? 'warn' : '' },

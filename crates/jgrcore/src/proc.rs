@@ -42,7 +42,7 @@ pub fn run_streaming(mut cmd: Command, cancel: &CancelToken, on_chunk: &mut dyn 
     drop(tx);
 
     let mut all = Vec::new();
-    let mut cancelled = false;
+    let mut killed_at: Option<Instant> = None;
     loop {
         match rx.recv_timeout(Duration::from_millis(150)) {
             Ok(bytes) => {
@@ -53,18 +53,40 @@ pub fn run_streaming(mut cmd: Command, cancel: &CancelToken, on_chunk: &mut dyn 
             // Both pipes closed: the process is finishing.
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
         }
-        if cancel.is_cancelled() && !cancelled {
-            cancelled = true;
+        if cancel.is_cancelled() && killed_at.is_none() {
+            killed_at = Some(Instant::now());
+            // The whole tree: DISM or SFC started by PowerShell would otherwise keep running
+            // (and keep our pipes open).
+            kill_tree(child.id());
             let _ = child.kill();
         }
+        // A grandchild that survived still holds the pipes: stop waiting for them.
+        if killed_at.is_some_and(|t| t.elapsed() > Duration::from_secs(5)) {
+            break;
+        }
     }
-    for r in readers {
-        let _ = r.join();
+    if killed_at.is_none() {
+        for r in readers {
+            let _ = r.join();
+        }
     }
+    let cancelled = killed_at.is_some();
     let status = child.wait().map_err(|e| RunError::Io(e.to_string()))?;
     let text = String::from_utf8_lossy(&all).into_owned();
     Ok((if cancelled { None } else { Some(status.code().unwrap_or(-1)) }, text))
 }
+
+/// Ends a process and everything it started.
+#[cfg(windows)]
+fn kill_tree(pid: u32) {
+    let mut c = Command::new("taskkill.exe");
+    c.args(["/PID", &pid.to_string(), "/T", "/F"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    hide_window(&mut c);
+    let _ = c.status();
+}
+
+#[cfg(not(windows))]
+fn kill_tree(_: u32) {}
 
 #[cfg(windows)]
 pub fn hide_window(cmd: &mut Command) {

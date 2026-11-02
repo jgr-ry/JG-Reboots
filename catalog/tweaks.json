@@ -1590,7 +1590,6 @@
     {
       "id": "storage-sense",
       "group": "performance",
-      "recommended": true,
       "name": {
         "es": "Sensor de almacenamiento",
         "en": "Storage Sense"
@@ -1617,8 +1616,8 @@
         "en": "No background Store apps"
       },
       "description": {
-        "es": "Las apps de la Microsoft Store no se ejecutan cuando están cerradas: algo menos de memoria y batería, pero dejan de avisarte. No afecta a programas como Discord o Steam.",
-        "en": "Microsoft Store apps can't run while closed: a bit less memory and battery, but they stop notifying you. Programs like Discord or Steam are unaffected."
+        "es": "Las apps de la Microsoft Store no se ejecutan cuando están cerradas: algo menos de memoria y batería, pero dejan de avisarte (también Teams nuevo, WhatsApp y Vincular al teléfono). No afecta a programas como Discord o Steam.",
+        "en": "Microsoft Store apps can't run while closed: a bit less memory and battery, but they stop notifying you (new Teams, WhatsApp and Phone Link too). Programs like Discord or Steam are unaffected."
       },
       "restart": "reboot",
       "values": [

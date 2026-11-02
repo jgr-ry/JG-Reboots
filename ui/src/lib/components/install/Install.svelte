@@ -34,7 +34,7 @@
       const freed = /^freed=(\d+)$/.exec(it.note);
       if (freed) return +freed[1] ? t('install.maintenance.freed', { size: i18n.size(+freed[1]) }) : t('install.maintenance.nothing');
       const r = /^result=(\w+)$/.exec(it.note)?.[1];
-      if (r && ['ok', 'fixed', 'partial', 'reboot', 'nothing', 'pendingReboot', 'needsRepair'].includes(r)) return t(`install.maintenance.${r as 'ok'}`);
+      if (r && ['ok', 'fixed', 'partial', 'reboot', 'nothing', 'pendingReboot', 'needsRepair', 'busy'].includes(r)) return t(`install.maintenance.${r as 'ok'}`);
     }
     if (it.status === 'installed') return t(`install.done.${it.kind}`);
     if (it.status === 'alreadyInstalled' && (it.kind === 'uninstall' || it.kind === 'removeAppx')) return t('install.status.alreadyGone');

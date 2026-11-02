@@ -89,13 +89,13 @@ Las apps de la Store salen de `getTweaks()` (`appx`, con `category`, `recommende
 
 | Comando | Devuelve | Notas |
 |---|---|---|
-| `getMaintenance()` | `maintenance.json` | Grupos y tareas (`admin`, `reboot`, `recommended`, `minutes`, `note`). Se ejecutan como pasos `maintenance`. |
+| `getMaintenance()` | `maintenance.json` | Grupos y tareas (`admin`, `reboot`, `recommended`, `minutes`, `note`, `recipe`). Se ejecutan como pasos `maintenance`; las que tienen `recipe: false` (papelera, /ResetBase, Windows.old, reparar la red) no se aceptan en recetas, tampoco importadas. |
 | `measureMaintenance()` | `Record<id, bytes>` | Lo que liberaría cada tarea de limpieza que se puede medir (como usuario; las carpetas de administrador pueden salir por debajo). |
 | `getPower()` | `{ plans, hibernation, laptop, hiberfileBytes }` | Planes de energía (`guid`, `name`, `active`). |
 | `setPowerPlan(guid)` / `addPowerPlan('high' \| 'ultimate')` / `setHibernation(enable)` | — | `addPowerPlan` reutiliza la copia que ya hubiera; la hibernación pide administrador. |
 | `listStartup()` / `setStartup(location, name, enable)` | `StartupItem[]` | `location`: `userRun`, `machineRun`, `machineRun32`, `userFolder`, `commonFolder` (las de todos los usuarios piden administrador). Mismo formato que el Administrador de tareas. |
 
-Una tarea de mantenimiento termina con `freed=<bytes>` o `result=<ok|fixed|partial|reboot|nothing|pendingReboot|needsRepair>` en su última línea: es la `note` del `BatchItem` y la UI la traduce.
+Una tarea de mantenimiento termina con `freed=<bytes>` o `result=<ok|fixed|partial|reboot|nothing|pendingReboot|needsRepair|busy>` en su última línea: es la `note` del `BatchItem` y la UI la traduce.
 
 ## Copias de seguridad
 
