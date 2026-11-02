@@ -157,6 +157,8 @@ export interface Tweak {
   maxBuild?: number;
   recommended?: boolean;
   values: TweakValue[];
+  /** Telemetry scheduled tasks this tweak turns off. */
+  tasks?: string[];
   on: boolean;
   admin: boolean;
 }
@@ -347,6 +349,7 @@ export interface BloatEntry {
   publisherPattern?: string | null;
   category: BloatCategory;
   recommended: boolean;
+  method?: string | null;
   note?: Localized | null;
 }
 export interface AntivirusVendor {

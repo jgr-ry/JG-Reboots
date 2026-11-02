@@ -296,6 +296,9 @@ pub struct BloatEntry {
     /// Pure junk: selected by "recommended cleanup".
     #[serde(default)]
     pub recommended: bool,
+    /// A special removal routine instead of the generic uninstaller ("onedrive").
+    #[serde(default)]
+    pub method: Option<String>,
     #[serde(default)]
     pub note: Option<Localized>,
 }

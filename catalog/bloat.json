@@ -601,9 +601,10 @@
       "publisherPattern": "^Microsoft",
       "category": "microsoft",
       "note": {
-        "es": "Sincroniza Escritorio, Documentos e Imágenes con la nube. Si lo usas, déjalo; si lo quitas, tus archivos de la nube siguen en onedrive.com.",
-        "en": "Syncs Desktop, Documents and Pictures to the cloud. Keep it if you use it; if you remove it, your cloud files stay on onedrive.com."
-      }
+        "es": "Sincroniza Escritorio, Documentos e Imágenes con la nube. Lo quitamos del todo (proceso, entrada del Explorador y tareas), pero tu carpeta OneDrive con archivos NO se borra. Tus archivos de la nube siguen en onedrive.com.",
+        "en": "Syncs Desktop, Documents and Pictures to the cloud. We remove it fully (process, Explorer entry and tasks), but your OneDrive folder with files is NOT deleted. Your cloud files stay on onedrive.com."
+      },
+      "method": "onedrive"
     }
   ]
 }

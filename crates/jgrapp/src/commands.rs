@@ -562,13 +562,29 @@ pub async fn get_tweaks(state: State<'_, AppState>) -> CmdResult<TweaksInfo> {
         } else {
             vec![]
         };
+        // Scheduled tasks on this PC that aren't disabled, to show telemetry-task tweaks' state.
+        let enabled_tasks: std::collections::HashSet<String> = if cfg!(windows) && tw.tweaks.iter().any(|t| !t.tasks.is_empty()) {
+            jgrcore::proc::powershell_json(
+                "Get-ScheduledTask | Where-Object { $_.State -ne 'Disabled' } | ForEach-Object { $_.TaskPath + $_.TaskName } | ConvertTo-Json -Compress",
+                Duration::from_secs(60),
+            )
+            .ok()
+            .map(|v| match v {
+                serde_json::Value::Array(a) => a.into_iter().filter_map(|x| x.as_str().map(String::from)).collect(),
+                serde_json::Value::String(s) => std::iter::once(s).collect(),
+                _ => Default::default(),
+            })
+            .unwrap_or_default()
+        } else {
+            Default::default()
+        };
         TweaksInfo {
             groups: tw.groups.clone(),
             tweaks: tw
                 .tweaks
                 .iter()
                 .filter(|t| tweaks::available(t, &WinRegistry))
-                .map(|t| TweakInfo { on: tweaks::is_on(t, &WinRegistry), admin: t.admin(), tweak: t.clone() })
+                .map(|t| TweakInfo { on: tweaks::is_on_full(t, &WinRegistry, &enabled_tasks), admin: t.admin(), tweak: t.clone() })
                 .collect(),
             appx: tw.appx.iter().map(|a| AppxInfo { installed: installed.contains(&a.name), app: a.clone() }).collect(),
             win11: windows_build() >= 22000,

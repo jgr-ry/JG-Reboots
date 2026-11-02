@@ -243,6 +243,13 @@ impl SystemRunner {
         let mut commands = Vec::new();
         let mut reboot = false;
         for p in targets {
+            // OneDrive gets a thorough, audited removal instead of its plain uninstaller.
+            if p.bloat.as_deref().and_then(|b| self.bloat.entry(b)).and_then(|e| e.method.as_deref()) == Some("onedrive") {
+                match self.remove_onedrive(p, cancel, &mut output) {
+                    Ok(()) => continue,
+                    Err(o) => return o,
+                }
+            }
             let plan = programs::plan(p);
             let command = format!("{} {}", plan.program, plan.args).trim().to_string();
             commands.push(command.clone());
@@ -276,6 +283,56 @@ impl SystemRunner {
         }
         let outcome = if reboot { Outcome::InstalledRebootPending } else { Outcome::Installed };
         InstallOutcome { outcome, code: None, installer_code: None, command: commands.join("\n"), output }
+    }
+
+    /// Removes OneDrive the thorough way: the machine part (its stub uninstaller, its scheduled
+    /// tasks and its ProgramData) through one UAC, then the user part (the Explorer sidebar entry,
+    /// the start-up value, its local cache) as the user. The user's own OneDrive folder is kept
+    /// when it still holds files. `Ok(())` means done; `Err` carries a Cancelled/Failed outcome.
+    fn remove_onedrive(&self, p: &programs::Program, cancel: &CancelToken, output: &mut String) -> Result<(), InstallOutcome> {
+        output.push_str("OneDrive (removal)\n");
+        let machine = "taskkill /f /im OneDrive.exe 2>$null | Out-Null; taskkill /f /im FileCoAuth.exe 2>$null | Out-Null; \
+            foreach ($s in @(\"$env:SystemRoot\\System32\\OneDriveSetup.exe\",\"$env:SystemRoot\\SysWOW64\\OneDriveSetup.exe\")) { if (Test-Path $s) { Start-Process -FilePath $s -ArgumentList '/uninstall' -Wait } }; \
+            Get-ScheduledTask -TaskName 'OneDrive*' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue; \
+            Remove-Item -LiteralPath \"$env:ProgramData\\Microsoft OneDrive\" -Recurse -Force -ErrorAction SilentlyContinue";
+        match self.elevated(vec![Op::PowerShell { script: machine.into() }], false) {
+            Ok(o) => output.push_str(&format!("{o}\n")),
+            Err(o) => return Err(InstallOutcome { output: format!("{output}{}", o.output), ..o }),
+        }
+        // The user's own part: no admin (an elevated process would hit the admin's HKCU, not theirs).
+        let user = "$ErrorActionPreference='SilentlyContinue'; \
+            $stub = \"$env:LocalAppData\\Microsoft\\OneDrive\\OneDrive.exe\"; if (Test-Path $stub) { Start-Process -FilePath $stub -ArgumentList '/uninstall' -Wait }; \
+            New-Item -Path 'HKCU:\\Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}' -Force | Out-Null; \
+            Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}' -Name 'System.IsPinnedToNameSpaceTree' -Type DWord -Value 0; \
+            Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'OneDrive'; \
+            Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'OneDriveSetup'; \
+            Remove-Item -LiteralPath \"$env:LocalAppData\\Microsoft\\OneDrive\" -Recurse -Force; \
+            $data = $env:OneDrive; if (-not $data) { $data = \"$env:UserProfile\\OneDrive\" }; \
+            if ((Test-Path $data) -and -not (Get-ChildItem -LiteralPath $data -Force)) { Remove-Item -LiteralPath $data -Force; [Environment]::SetEnvironmentVariable('OneDrive',$null,'User') } \
+            elseif (Test-Path $data) { Write-Output \"KEEP_FOLDER: $data\" }";
+        let mut kept = false;
+        let r = proc::run_streaming(proc::powershell_command(user), cancel, &mut |c| {
+            if c.contains("KEEP_FOLDER") {
+                kept = true;
+            }
+            output.push_str(c);
+        });
+        if let Err(e) = r {
+            output.push_str(&format!(
+                "user cleanup: {}\n",
+                match e {
+                    proc::RunError::NotFound => "PowerShell not available".into(),
+                    proc::RunError::Io(m) => m,
+                }
+            ));
+        }
+        // Done when its uninstall entry is gone (give the stub a moment to finish).
+        let gone = wait_gone(&p.id, 5 * 60, cancel);
+        if cancel.is_cancelled() {
+            return Err(InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command: "onedrive".into(), output: std::mem::take(output) });
+        }
+        output.push_str(&format!("OneDrive {}{}\n", if gone { "removed" } else { "still present" }, if kept { ", folder kept" } else { "" }));
+        Ok(())
     }
 
     fn run_script(&self, id: &str, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {

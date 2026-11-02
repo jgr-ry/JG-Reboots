@@ -32,6 +32,16 @@ pub enum Op {
     /// A Windows restore point (needs System Protection on for C:).
     #[serde(rename_all = "camelCase")]
     RestorePoint { description: String },
+    /// Enable or disable a scheduled task by its full path (`\Microsoft\Windows\...`). A task
+    /// that isn't on this build is left alone. Admin, because these are system tasks.
+    #[serde(rename_all = "camelCase")]
+    ScheduledTask { path: String, enable: bool },
+}
+
+/// A scheduled-task path with nothing in it but what task paths are made of, so it is safe to
+/// hand to schtasks.exe.
+pub fn safe_task_path(path: &str) -> bool {
+    path.starts_with('\\') && path.len() <= 260 && path.chars().all(|c| c.is_alphanumeric() || matches!(c, '\\' | ' ' | '_' | '-' | '.' | '(' | ')'))
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -92,6 +102,27 @@ fn execute_op(op: &Op, reg: &mut dyn Registry) -> OpResult {
             }
         }
         Op::PowerShell { script } => run_ps(script, Duration::from_secs(600)),
+        Op::ScheduledTask { path, enable } => {
+            if !safe_task_path(path) {
+                return OpResult::err(format!("bad task path: {path}"));
+            }
+            let run = |args: &[&str]| {
+                let mut c = std::process::Command::new("schtasks.exe");
+                c.args(args);
+                proc::hide_window(&mut c);
+                c.output().map(|o| o.status.success()).unwrap_or(false)
+            };
+            // A task that isn't here (not on this build) is nothing to change.
+            if !run(&["/Query", "/TN", path]) {
+                return OpResult::ok(format!("task {path} not present"));
+            }
+            let flag = if *enable { "/ENABLE" } else { "/DISABLE" };
+            if run(&["/Change", "/TN", path, flag]) {
+                OpResult::ok(format!("task {path} {}", if *enable { "enabled" } else { "disabled" }))
+            } else {
+                OpResult::err(format!("task {path}: schtasks {flag} failed"))
+            }
+        }
         Op::RestorePoint { description } => {
             // Windows allows one restore point per 24 h by default; this key lifts that for us.
             let d = description.replace('\'', "''");
@@ -212,6 +243,15 @@ mod tests {
         let res = execute(&Job { ops: vec![Op::Command { program: "false".into(), args: vec![] }, Op::Command { program: "true".into(), args: vec![] }] }, &mut r);
         assert!(!res[0].ok);
         assert!(res[1].ok);
+    }
+
+    #[test]
+    fn task_paths_are_checked() {
+        assert!(safe_task_path(r"\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser"));
+        assert!(safe_task_path(r"\Microsoft\Windows\Feedback\Siuf\DmClient"));
+        assert!(!safe_task_path(r"Microsoft\Windows\x")); // must be rooted
+        assert!(!safe_task_path("\\x & calc.exe"));
+        assert!(!safe_task_path("\\x\"y"));
     }
 
     #[test]

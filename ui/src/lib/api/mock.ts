@@ -471,7 +471,7 @@ export function createMockBackend(): Backend {
       await sleep(500);
       return {
         groups: tweakCat.groups,
-        tweaks: tweakCat.tweaks.map((t) => ({ ...t, on: tweakOn.has(t.id), admin: t.values.some((v) => v.hive === 'HKLM' || v.key.toLowerCase().startsWith('software\\policies')) })),
+        tweaks: tweakCat.tweaks.map((t) => ({ ...t, on: tweakOn.has(t.id), admin: !!t.tasks?.length || (t.values ?? []).some((v) => v.hive === 'HKLM' || v.key.toLowerCase().startsWith('software\\policies')) })),
         appx: tweakCat.appx.map((a) => ({ ...a, installed: appxInstalled.has(a.name) })),
         win11: true,
       };

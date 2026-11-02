@@ -67,7 +67,11 @@ pub struct Tweak {
     /// Part of the one-click "recommended cleanup" (ads, AI, telemetry extras).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub recommended: bool,
+    #[serde(default)]
     pub values: Vec<TweakValue>,
+    /// Scheduled tasks turned off when the tweak is on (telemetry tasks), full paths.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tasks: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -126,7 +130,7 @@ pub fn needs_admin(hive: Hive, key: &str) -> bool {
 
 impl Tweak {
     pub fn admin(&self) -> bool {
-        self.values.iter().any(|v| needs_admin(v.hive, &v.key))
+        !self.tasks.is_empty() || self.values.iter().any(|v| needs_admin(v.hive, &v.key))
     }
 }
 
@@ -152,8 +156,13 @@ impl TweakCatalog {
             if !groups.contains(&t.group.as_str()) {
                 errs.push(format!("tweak {}: unknown group {}", t.id, t.group));
             }
-            if t.values.is_empty() {
+            if t.values.is_empty() && t.tasks.is_empty() {
                 errs.push(format!("tweak {} changes nothing", t.id));
+            }
+            for task in &t.tasks {
+                if !crate::elevated::safe_task_path(task) {
+                    errs.push(format!("tweak {}: bad task path {task}", t.id));
+                }
             }
             for l in [&t.name, &t.description] {
                 if l.get("es").is_none() || l.get("en").is_none() {
@@ -210,6 +219,12 @@ pub fn is_on(t: &Tweak, reg: &dyn Registry) -> bool {
     t.values.iter().all(|v| reg.get(v.hive, &v.key, &v.name).as_ref() == Some(&v.on))
 }
 
+/// With scheduled tasks too: a task tweak is on when none of its tasks are still enabled.
+/// `enabled` is the set of tasks present and not disabled on this PC.
+pub fn is_on_full(t: &Tweak, reg: &dyn Registry, enabled: &std::collections::HashSet<String>) -> bool {
+    is_on(t, reg) && !t.tasks.iter().any(|p| enabled.contains(p))
+}
+
 /// The registry operations that turn `t` on or off. Turning on records the current values
 /// in `state` (only the first time, so repeated applies keep the original).
 pub fn plan(t: &Tweak, enable: bool, reg: &dyn Registry, state: &mut TweakState) -> Vec<Op> {
@@ -230,6 +245,10 @@ pub fn plan(t: &Tweak, enable: bool, reg: &dyn Registry, state: &mut TweakState)
                 (None, None) => ops.push(Op::RegDelete { hive: v.hive, key: v.key.clone(), name: Some(v.name.clone()) }),
             }
         }
+    }
+    // Telemetry tasks: off while the tweak is on, back on when undone.
+    for task in &t.tasks {
+        ops.push(Op::ScheduledTask { path: task.clone(), enable: !enable });
     }
     ops
 }
@@ -335,7 +354,11 @@ mod tests {
         for tw in &c.tweaks {
             assert!(groups.contains(&tw.group.as_str()), "{}: unknown group", tw.id);
             assert!(ids.insert(tw.id.as_str()), "{}: duplicate", tw.id);
-            assert!(!tw.values.is_empty(), "{}: no values", tw.id);
+            assert!(!tw.values.is_empty() || !tw.tasks.is_empty(), "{}: nothing to do", tw.id);
+            for task in &tw.tasks {
+                assert!(crate::elevated::safe_task_path(task), "{}: bad task path {task}", tw.id);
+            }
+            assert!(tw.tasks.is_empty() || tw.admin(), "{}: task tweak must be admin", tw.id);
             if let Some(k) = &tw.requires_key {
                 assert!(tw.values.iter().all(|v| v.hive == Hive::LocalMachine && v.key.eq_ignore_ascii_case(k)), "{}: values outside its required key", tw.id);
             }

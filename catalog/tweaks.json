@@ -1399,6 +1399,76 @@
           "on": 1
         }
       ]
+    },
+    {
+      "id": "no-telemetry-tasks",
+      "group": "privacy",
+      "name": {
+        "es": "Desactivar las tareas de telemetría",
+        "en": "Turn off the telemetry tasks"
+      },
+      "description": {
+        "es": "Windows deja de ejecutar sus tareas programadas de diagnóstico y del «Programa de mejora de la experiencia» (CEIP). Se pueden volver a activar.",
+        "en": "Windows stops running its scheduled diagnostic and Customer Experience Improvement (CEIP) tasks. You can turn them back on."
+      },
+      "restart": "none",
+      "recommended": true,
+      "tasks": [
+        "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser",
+        "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser Exp",
+        "\\Microsoft\\Windows\\Application Experience\\ProgramDataUpdater",
+        "\\Microsoft\\Windows\\Application Experience\\StartupAppTask",
+        "\\Microsoft\\Windows\\Customer Experience Improvement Program\\Consolidator",
+        "\\Microsoft\\Windows\\Customer Experience Improvement Program\\UsbCeip",
+        "\\Microsoft\\Windows\\Customer Experience Improvement Program\\KernelCeipTask",
+        "\\Microsoft\\Windows\\DiskDiagnostic\\Microsoft-Windows-DiskDiagnosticDataCollector",
+        "\\Microsoft\\Windows\\Autochk\\Proxy",
+        "\\Microsoft\\Windows\\Feedback\\Siuf\\DmClient",
+        "\\Microsoft\\Windows\\Feedback\\Siuf\\DmClientOnScenarioDownload"
+      ]
+    },
+    {
+      "id": "no-language-list",
+      "group": "privacy",
+      "name": {
+        "es": "Las webs no ven tu lista de idiomas",
+        "en": "Hide your language list from websites"
+      },
+      "description": {
+        "es": "Las páginas web dejan de poder leer la lista de idiomas de tu Windows para identificarte.",
+        "en": "Websites can no longer read your Windows language list to fingerprint you."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Control Panel\\International\\User Profile",
+          "name": "HttpAcceptLanguageOptOut",
+          "on": 1,
+          "default": 0
+        }
+      ]
+    },
+    {
+      "id": "no-p2p-updates",
+      "group": "performance",
+      "name": {
+        "es": "No compartir actualizaciones con otros PCs",
+        "en": "Don’t share updates with other PCs"
+      },
+      "description": {
+        "es": "Windows descarga sus actualizaciones solo de Microsoft, sin subirlas a otros equipos por internet (Optimización de distribución).",
+        "en": "Windows downloads its updates only from Microsoft, without uploading them to other PCs over the internet (Delivery Optimization)."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization",
+          "name": "DODownloadMode",
+          "on": 0
+        }
+      ]
     }
   ],
   "appx": [
