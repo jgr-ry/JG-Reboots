@@ -9,6 +9,7 @@ export type View =
   | 'settings'
   | 'inventory'
   | 'tweaks'
+  | 'cleanup'
   | 'recipes'
   | 'recipe'
   | 'scripts'
@@ -18,7 +19,7 @@ export type View =
   | 'diagnostics';
 
 /** A step picker opened from the recipe editor. */
-export type Picker = { kind: 'apps' | 'tweak' | 'appx' | 'script'; onpick: (steps: Step[]) => void };
+export type Picker = { kind: 'apps' | 'tweak' | 'appx' | 'script' | 'uninstall'; onpick: (steps: Step[]) => void };
 
 class UiStore {
   view = $state<View>('home');

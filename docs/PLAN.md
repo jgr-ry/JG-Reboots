@@ -29,6 +29,16 @@
 - [x] Editor de recetas.
 - [x] Modo portable y herramientas avanzadas de diagnóstico (comprobaciones, reparar winget, paquete de diagnóstico).
 
+**1.1 — Limpiar Windows**
+- [x] Pantalla «Limpiar Windows» con limpieza recomendada (se revisa antes de aplicar).
+- [x] 107 apps de la Store con categoría, recomendadas u opcionales, también para cuentas nuevas.
+- [x] Programas de escritorio: lista, basura marcada (`bloat.json`), desinstalar con su propio desinstalador.
+- [x] Antivirus: estado (Seguridad de Windows y Defender), desinstalar pruebas, herramientas oficiales.
+- [x] 30 ajustes nuevos: anuncios y sugerencias, IA de Windows (Recall, Click to Do, Paint, Bloc de notas), tareas de telemetría programadas (CEIP, Appraiser, feedback), lista de idiomas, P2P de actualizaciones.
+- [x] OneDrive se quita del todo (proceso, desinstalador oficial, entrada del Explorador, tareas, arranque, caché), respetando la carpeta del usuario si tiene archivos.
+- [x] Recetas que desinstalan programas basura si están.
+- [ ] Probar en un portátil nuevo de HP, Dell, Lenovo y Acer (los nombres de su software vienen de fuentes públicas).
+
 ## Arquitectura
 
 ```
@@ -36,7 +46,7 @@ crates/jgrcore   el motor, sin ventana: catálogo, perfiles, winget, descargas f
                  ajustes del registro, copias, caché, historial, informes, inventario, diagnóstico
 crates/jgrapp    la app Tauri 2: comandos, eventos, ajustes, elevación, actualizaciones, Mica
 ui/              Svelte 5 + TypeScript; npm run dev = navegador con un PC de ejemplo
-catalog/         catalog.json, tweaks.json, configs.json
+catalog/         catalog.json, tweaks.json, bloat.json, configs.json
 tools/release    clave de actualizaciones y publicación
 docs/API.md      el contrato UI ↔ motor
 ```
@@ -50,6 +60,9 @@ docs/API.md      el contrato UI ↔ motor
 - **Ajustes que se deshacen de verdad**: antes de cambiar un valor se guarda el que había (o que no existía) en `tweaks-state.json`; al desactivarlo se devuelve ese, no un «valor por defecto» supuesto. Solo hay ajustes con documentación oficial o ampliamente comprobados.
 - **Copias sin secretos**: `configs.json` dice qué archivos copiar de cada app y cuáles nunca (claves de stream de OBS, cuentas de subida de ShareX…). Al restaurar, lo que ya había se guarda como `.jgr-bak`.
 - **Astra y Astra Zip** no están en winget: se descargan de su `latest.json` y solo se ejecutan si la firma minisign coincide con su clave pública (la misma que usa su actualizador). Hay un test que lo comprueba contra la versión real publicada.
+- **Desinstalar programas sin ser administrador**: cada programa se quita con su propio desinstalador lanzado con `Start-Process`, que pide permiso (UAC) él mismo si lo necesita; los MSI van con `msiexec /x {GUID} /passive` para que Windows Installer pueda pedirlo. Se da por desinstalado cuando su clave de `Uninstall` desaparece, no por el código de salida (muchos desinstaladores se copian y salen al momento).
+- **Nunca tocar lo que Windows necesita**: un test impide que la Store, winget, la identidad de Xbox, los códecs o los frameworks entren en la lista de apps; los drivers y utilidades de hardware coinciden con `protect` en `bloat.json` y nunca se marcan como basura.
+- **Defender, con honestidad**: no se puede desinstalar ni apagar desde un programa (protección contra alteraciones). JG Reboots lo explica, quita el antivirus de prueba y Windows reactiva Defender solo.
 - **Drivers de NVIDIA y AMD** no están en winget: abren la web oficial, que elige el driver correcto. El inventario dice cuál hace falta.
 - **Iconos**: se descargan una vez de la web oficial de cada app (o de su repositorio) y se guardan en el PC; los que vienen con mucho margen (iconos de tienda) se recortan. Si no se pueden bajar, se ve un monograma.
 - **Registro**: un `.log` de texto por instalación, con el comando, el código de winget, el del instalador y la salida limpia. Se guardan los últimos 30 (ajustable).

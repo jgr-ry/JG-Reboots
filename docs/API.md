@@ -23,7 +23,7 @@ Los comandos se llaman en camelCase desde la UI y se registran en snake_case en 
 | `systemInfo()` | `SystemInfo` | SO, versión, compilación de Windows, Mica, idioma, carpetas, portable, `resume` (abierta con `--resume`). |
 | `appIcons()` | `Record<id, dataUrl>` | Los iconos ya guardados; los que faltan llegan con `icons://update`. Los de JoseGR (`icon: "builtin:…"`) van con la app. |
 | `getInventory(refresh)` | `{ inventory, hints }` | Hardware por WMI/CIM; `hints`: driver de gráfica, chipset o dispositivos sin driver. |
-| `openSystemPage(page)` | — | `deviceManager`, `windowsUpdate`, `appInstaller`, `restore`, `storage`. |
+| `openSystemPage(page)` | — | `deviceManager`, `windowsUpdate`, `appInstaller`, `restore`, `storage`, `security` (Seguridad de Windows), `apps` (Aplicaciones instaladas) o `store:<id>` (la ficha de una app en la Store). |
 
 ## Perfiles y recetas
 
@@ -42,6 +42,7 @@ Todo lo que hace la cola es un `Step`:
 
 ```ts
 { type: 'app', id } | { type: 'download', id } | { type: 'tweak', id, enable } | { type: 'removeAppx', name }
+| { type: 'removeProvisioned', names } | { type: 'uninstall', id, name }
 | { type: 'script', id } | { type: 'restore', path } | { type: 'reboot' }
 ```
 
@@ -55,6 +56,8 @@ Todo lo que hace la cola es un `Step`:
 | `pendingInfo()` | `Pending \| null` | Lo que quedó por hacer tras un paso «Reiniciar». |
 | `resumePending()` / `discardPending()` | `Batch` / — | Seguir (la UI lo hace sola al abrirse con `--resume`) o descartar. |
 | `rebootNow()` | — | Reinicia Windows. |
+
+`uninstall`: `id` es la clave del programa (`HKLM\SOFTWARE\...\Uninstall\X`) o `bloat:<id>` (todo lo instalado que coincida con esa entrada de `bloat.json`; si no hay nada, queda como «ya no estaba»). `removeProvisioned` quita esas apps para las cuentas que se creen después (administrador).
 
 `Batch.state`: `running`, `finished`, `cancelled`, `awaitingReboot`. Al terminar, `reportPath` apunta al informe antes/después (si está activado) y `logPath` al registro.
 
@@ -70,6 +73,15 @@ Todo lo que hace la cola es un `Step`:
 | `getTweaks()` | `TweaksInfo` | Grupos, ajustes con su estado actual (`on`) y si piden administrador; apps de Windows que se pueden quitar y cuáles están instaladas. |
 | `applyTweaks(changes, removeAppx)` | `{ results, restart, declined }` | `changes: { id, enable }[]`. Lo del usuario se escribe directo; lo de administrador, con un solo UAC. `restart`: `none`, `explorer`, `signout`, `reboot`. |
 | `restartExplorer()` | — | |
+
+## Limpiar Windows
+
+| Comando | Devuelve | Notas |
+|---|---|---|
+| `cleanupInfo()` | `{ programs, security, bloat }` | Programas de escritorio (de las tres claves `Uninstall`, sin componentes del sistema ni actualizaciones) con `bloat`, `antivirus` y `hardware` marcados; antivirus de Seguridad de Windows y estado de Defender; la lista `bloat.json`. Tarda unos segundos. |
+| `getBloat()` | `bloat.json` | Para el selector de las recetas. |
+
+Las apps de la Store salen de `getTweaks()` (`appx`, con `category`, `recommended`, `optIn` y `note`). Un `Tweak` puede llevar `tasks` (tareas programadas de telemetría que apaga; reversibles). Para limpiar, la UI aplica los ajustes con `applyTweaks` (un solo aviso de administrador) y lanza el resto como pasos.
 
 ## Copias de seguridad
 

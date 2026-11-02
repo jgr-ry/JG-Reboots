@@ -16,8 +16,9 @@ use jgrcore::{
     elevated::{self, ElevationError, Job, Op},
     install::{self, InstallEvent, InstallOutcome, Installer, Outcome, Phase, SystemInstaller},
     proc,
+    programs::{self, BloatCatalog},
     queue::CancelToken,
-    registry::WinRegistry,
+    registry::{Registry, WinRegistry},
     scripts::{self, Script},
     steps::{Step, StepRunner, Task},
     tweaks::{self, TweakCatalog, TweakStore},
@@ -30,6 +31,7 @@ use crate::settings;
 pub struct SystemRunner {
     pub catalog: Arc<Catalog>,
     pub tweaks: Arc<TweakCatalog>,
+    pub bloat: Arc<BloatCatalog>,
     pub scripts: Vec<Script>,
     pub tweak_store: Arc<Mutex<TweakStore>>,
     pub cache: Arc<Mutex<Cache>>,
@@ -192,6 +194,150 @@ impl SystemRunner {
         }
     }
 
+    /// Store apps for accounts created later: one elevated PowerShell for the whole list.
+    fn run_provisioned(&self, names: &[String]) -> InstallOutcome {
+        let list = names.iter().map(|n| format!("'{}'", tweaks::safe_package_name(n))).collect::<Vec<_>>().join(",");
+        let script = format!(
+            "$names = @({list}); Get-AppxProvisionedPackage -Online | Where-Object {{ $names -contains $_.DisplayName }} | \
+             ForEach-Object {{ Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName -ErrorAction Continue | Out-Null; Write-Output $_.DisplayName }}"
+        );
+        match self.elevated(vec![Op::PowerShell { script }], true) {
+            Ok(out) => ok("Remove-AppxProvisionedPackage (administrator)".into(), out),
+            Err(o) => o,
+        }
+    }
+
+    /// Uninstalls a desktop program (or every program matching a bloat entry) with its own
+    /// uninstaller, and checks that it is really gone.
+    fn run_uninstall(&self, id: &str, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
+        events(InstallEvent::Phase(Phase::Preparing));
+        let list = match programs::list(&self.bloat) {
+            Ok(l) => l,
+            Err(e) => return failed(ErrorKind::Unknown, "list installed programs".into(), e.to_string()),
+        };
+        let targets: Vec<&programs::Program> = match id.strip_prefix("bloat:") {
+            Some(b) => {
+                let mut t: Vec<_> = list.iter().filter(|p| p.bloat.as_deref() == Some(b)).collect();
+                if let Some(e) = self.bloat.entry(b) {
+                    t.sort_by_key(|p| programs::pattern_rank(&e.name_pattern, &p.name));
+                }
+                t
+            }
+            None => list.iter().filter(|p| p.id.eq_ignore_ascii_case(id)).collect(),
+        };
+        if targets.is_empty() {
+            return InstallOutcome { outcome: Outcome::AlreadyInstalled, code: None, installer_code: None, command: format!("uninstall {id}"), output: "not installed".into() };
+        }
+        events(InstallEvent::Phase(Phase::Installing));
+        let mut output = String::new();
+        // A restore point before the first program goes (once per batch, if turned on).
+        // Declining that UAC prompt doesn't stop the uninstall.
+        if self.restore_point && !self.restore_point_done.swap(true, Ordering::SeqCst) {
+            let r = elevated::run_elevated(&settings::exe_path(), &Job { ops: vec![Op::RestorePoint { description: "JG Reboots".into() }] }, &settings::scratch_dir());
+            output.push_str(&match r {
+                Ok(res) => format!("restore point: {}\n", res.first().map(|x| x.message.as_str()).unwrap_or_default()),
+                Err(ElevationError::Declined) => "restore point: UAC declined\n".to_string(),
+                Err(ElevationError::Failed(e)) => format!("restore point: {e}\n"),
+            });
+        }
+        let mut commands = Vec::new();
+        let mut reboot = false;
+        for p in targets {
+            // OneDrive gets a thorough, audited removal instead of its plain uninstaller.
+            if p.bloat.as_deref().and_then(|b| self.bloat.entry(b)).and_then(|e| e.method.as_deref()) == Some("onedrive") {
+                match self.remove_onedrive(p, cancel, &mut output) {
+                    Ok(()) => continue,
+                    Err(o) => return o,
+                }
+            }
+            let plan = programs::plan(p);
+            let command = format!("{} {}", plan.program, plan.args).trim().to_string();
+            commands.push(command.clone());
+            output.push_str(&format!("{} ({})\n", p.name, if plan.silent { "silent" } else { "interactive" }));
+            let r = proc::run_streaming(proc::powershell_command(&programs::run_script(&plan)), cancel, &mut |c| output.push_str(c));
+            let code = match r {
+                Ok((Some(c), _)) => c,
+                Ok((None, _)) => return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command, output },
+                Err(proc::RunError::NotFound) => return failed(ErrorKind::Unknown, command, "PowerShell is not available".into()),
+                Err(proc::RunError::Io(e)) => return failed(ErrorKind::Unknown, command, format!("{output}{e}")),
+            };
+            // Uninstallers often hand over to a copy of themselves (or show a wizard) and return
+            // at once: wait for the program to really go (Cancel stops the wait).
+            let wait = match code {
+                1223 | 1602 => 0,
+                0 | 3010 | 1641 => 10 * 60,
+                _ => 10,
+            };
+            let gone = wait > 0 && wait_gone(&p.id, wait, cancel);
+            if cancel.is_cancelled() {
+                return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: Some(code as i64), command, output };
+            }
+            output.push_str(&format!("exit {code}, {}\n", if gone { "removed" } else { "still installed" }));
+            match code {
+                3010 | 1641 => reboot = true,
+                _ if gone => {}
+                1618 => return InstallOutcome { outcome: Outcome::Failed(ErrorKind::InUse), code: None, installer_code: Some(code as i64), command, output },
+                1223 | 1602 => return InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: Some(code as i64), command, output },
+                _ => return InstallOutcome { outcome: Outcome::Failed(ErrorKind::InstallerFailed), code: None, installer_code: Some(code as i64), command, output },
+            }
+        }
+        let outcome = if reboot { Outcome::InstalledRebootPending } else { Outcome::Installed };
+        InstallOutcome { outcome, code: None, installer_code: None, command: commands.join("\n"), output }
+    }
+
+    /// Removes OneDrive the thorough way: the machine part (its stub uninstaller, its scheduled
+    /// tasks and its ProgramData) through one UAC, then the user part (the Explorer sidebar entry,
+    /// the start-up value, its local cache) as the user. The user's own OneDrive folder is kept
+    /// when it still holds files. `Ok(())` means done; `Err` carries a Cancelled/Failed outcome.
+    fn remove_onedrive(&self, p: &programs::Program, cancel: &CancelToken, output: &mut String) -> Result<(), InstallOutcome> {
+        output.push_str("OneDrive (removal)\n");
+        let machine = "taskkill /f /im OneDrive.exe 2>$null | Out-Null; taskkill /f /im FileCoAuth.exe 2>$null | Out-Null; \
+            foreach ($s in @(\"$env:SystemRoot\\System32\\OneDriveSetup.exe\",\"$env:SystemRoot\\SysWOW64\\OneDriveSetup.exe\")) { if (Test-Path $s) { Start-Process -FilePath $s -ArgumentList '/uninstall' -Wait } }; \
+            Get-ScheduledTask -TaskName 'OneDrive*' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue; \
+            Remove-Item -LiteralPath \"$env:ProgramData\\Microsoft OneDrive\" -Recurse -Force -ErrorAction SilentlyContinue";
+        match self.elevated(vec![Op::PowerShell { script: machine.into() }], false) {
+            Ok(o) => output.push_str(&format!("{o}\n")),
+            Err(o) => return Err(InstallOutcome { output: format!("{output}{}", o.output), ..o }),
+        }
+        // The user's own part: no admin (an elevated process would hit the admin's HKCU, not theirs).
+        let user = "$ErrorActionPreference='SilentlyContinue'; \
+            $stub = \"$env:LocalAppData\\Microsoft\\OneDrive\\OneDrive.exe\"; if (Test-Path $stub) { Start-Process -FilePath $stub -ArgumentList '/uninstall' -Wait }; \
+            New-Item -Path 'HKCU:\\Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}' -Force | Out-Null; \
+            Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}' -Name 'System.IsPinnedToNameSpaceTree' -Type DWord -Value 0; \
+            Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'OneDrive'; \
+            Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'OneDriveSetup'; \
+            Remove-Item -LiteralPath \"$env:LocalAppData\\Microsoft\\OneDrive\" -Recurse -Force; \
+            $data = $env:OneDrive; if (-not $data) { $data = \"$env:UserProfile\\OneDrive\" }; \
+            if (Test-Path -LiteralPath $data) { \
+              $empty = $false; try { $empty = ((Get-ChildItem -LiteralPath $data -Force -ErrorAction Stop | Measure-Object).Count -eq 0) } catch { $empty = $false }; \
+              if ($empty) { try { [IO.Directory]::Delete($data, $false); [Environment]::SetEnvironmentVariable('OneDrive', $null, 'User') } catch { Write-Output \"KEEP_FOLDER: $data\" } } \
+              else { Write-Output \"KEEP_FOLDER: $data\" } \
+            }";
+        let mut kept = false;
+        let r = proc::run_streaming(proc::powershell_command(user), cancel, &mut |c| {
+            if c.contains("KEEP_FOLDER") {
+                kept = true;
+            }
+            output.push_str(c);
+        });
+        if let Err(e) = r {
+            output.push_str(&format!(
+                "user cleanup: {}\n",
+                match e {
+                    proc::RunError::NotFound => "PowerShell not available".into(),
+                    proc::RunError::Io(m) => m,
+                }
+            ));
+        }
+        // Done when its uninstall entry is gone (give the stub a moment to finish).
+        let gone = wait_gone(&p.id, 5 * 60, cancel);
+        if cancel.is_cancelled() {
+            return Err(InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command: "onedrive".into(), output: std::mem::take(output) });
+        }
+        output.push_str(&format!("OneDrive {}{}\n", if gone { "removed" } else { "still present" }, if kept { ", folder kept" } else { "" }));
+        Ok(())
+    }
+
     fn run_script(&self, id: &str, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
         let Some(s) = self.scripts.iter().find(|s| s.id == id) else { return failed(ErrorKind::NotFound, id.into(), String::new()) };
         let dir = settings::scratch_dir();
@@ -236,6 +382,21 @@ impl SystemRunner {
             Err(e) => failed(ErrorKind::Unknown, path.into(), e),
         }
     }
+}
+
+/// Waits a little for an uninstaller that hands over to a copy of itself to finish.
+fn wait_gone(id: &str, seconds: u32, cancel: &CancelToken) -> bool {
+    let Some((hive, key)) = programs::key_of(id) else { return false };
+    for _ in 0..seconds {
+        if !WinRegistry.key_exists(hive, key) {
+            return true;
+        }
+        if cancel.is_cancelled() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
+    !WinRegistry.key_exists(hive, key)
 }
 
 /// Puts back app settings from a backup: files, then registry keys, then VS Code extensions.
@@ -319,6 +480,11 @@ impl StepRunner for SystemRunner {
                 events(InstallEvent::Phase(Phase::Installing));
                 self.run_appx(name)
             }
+            Step::RemoveProvisioned { names } => {
+                events(InstallEvent::Phase(Phase::Installing));
+                self.run_provisioned(names)
+            }
+            Step::Uninstall { id, .. } => self.run_uninstall(id, events, cancel),
             Step::Script { id } => self.run_script(id, events, cancel),
             Step::Restore { path } => {
                 events(InstallEvent::Phase(Phase::Installing));

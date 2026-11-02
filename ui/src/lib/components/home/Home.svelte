@@ -22,6 +22,7 @@
   }
 
   const MORE: { view: View; icon: GlyphName; title: MessageKey; text: MessageKey; color: string }[] = [
+    { view: 'cleanup', icon: 'sparkle', title: 'sidebar.cleanup', text: 'home.moreCleanup', color: '#e5484d' },
     { view: 'tweaks', icon: 'sliders', title: 'sidebar.tweaks', text: 'home.moreTweaks', color: '#7c5cff' },
     { view: 'recipes', icon: 'layers', title: 'sidebar.recipes', text: 'home.moreRecipes', color: '#2f7cf6' },
     { view: 'backups', icon: 'archive', title: 'sidebar.backups', text: 'home.moreBackups', color: '#0ea5a4' },

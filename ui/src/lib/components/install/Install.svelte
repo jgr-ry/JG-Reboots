@@ -14,6 +14,8 @@
   const s = $derived(b ? summarize(b) : null);
   const fraction = $derived(b ? batchFraction(b) : 0);
   const active = $derived(batch.active);
+  /** Installing apps, or other work (a cleanup, tweaks, scripts)? */
+  const installing = $derived(!!b?.items.some((i) => i.kind === 'app'));
   const awaiting = $derived(b?.state === 'awaitingReboot');
   const remaining = $derived(b ? b.items.filter((i) => i.status === 'queued').length : 0);
   /** The steps left are saved (or there are none), so restarting now loses nothing. */
@@ -29,6 +31,7 @@
 
   function statusText(it: BatchItem) {
     if (it.status === 'installed') return t(`install.done.${it.kind}`);
+    if (it.status === 'alreadyInstalled' && (it.kind === 'uninstall' || it.kind === 'removeAppx')) return t('install.status.alreadyGone');
     return t(`install.status.${it.status}`);
   }
 
@@ -73,13 +76,13 @@
           <div class="hero-text">
             <h1>
               {#if b.state === 'running'}
-                {batch.cancelling ? t('install.cancelling') : t('install.running')}
+                {batch.cancelling ? t('install.cancelling') : (installing ? t('install.running') : t('install.runningOther'))}
               {:else if b.state === 'cancelled'}
                 {t('install.cancelled')}
               {:else if awaiting}
                 {t('install.rebootTitle')}
               {:else}
-                {t('install.finished')}
+                {(installing ? t('install.finished') : t('install.finishedOther'))}
               {/if}
             </h1>
             {#if b.state === 'running'}

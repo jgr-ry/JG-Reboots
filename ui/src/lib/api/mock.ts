@@ -3,7 +3,10 @@
 import catalogJson from '../../../../catalog/catalog.json';
 import tweaksJson from '../../../../catalog/tweaks.json';
 import configsJson from '../../../../catalog/configs.json';
+import bloatJson from '../../../../catalog/bloat.json';
 import type {
+  CleanupInfo,
+  Program,
   ApplyResult,
   Backend,
   BackupManifest,
@@ -33,6 +36,25 @@ const tweakCat = tweaksJson as unknown as Omit<TweaksInfo, 'win11'> & { tweaks: 
 // Loaded lazily so it never ends up in the app's own bundle.
 const iconFiles = import.meta.glob('./mock-icons.json', { import: 'default' }) as Record<string, () => Promise<Record<string, string>>>;
 const mockIcons = async (): Promise<Record<string, string>> => (await Object.values(iconFiles)[0]?.()) ?? {};
+
+const bloatCat = bloatJson as unknown as CleanupInfo['bloat'];
+const HKLM = 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\';
+const HKLM32 = 'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\';
+const HKCU = 'HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\';
+/** A new laptop with the usual extras. `bloat`/`antivirus` are filled from bloat.json. */
+const DEMO_PROGRAMS: Omit<Program, 'bloat' | 'antivirus' | 'hardware'>[] = [
+  { id: HKLM + '{8C5E7F11-0A46-4B7A-9B2E-6E1C5A0F2D11}', name: 'McAfee LiveSafe', publisher: 'McAfee, LLC', version: '16.0 R148', size: 412_000_000, installDate: '20260930', machine: true, msi: false, silent: false },
+  { id: HKLM32 + 'McAfee WebAdvisor', name: 'McAfee WebAdvisor', publisher: 'McAfee, LLC', version: '4.1.1.890', size: 38_000_000, installDate: '20260930', machine: true, msi: false, silent: false },
+  { id: HKLM32 + 'WildTangent wildgames Master Uninstall', name: 'WildTangent Games', publisher: 'WildTangent', version: '1.1.1.83', size: 1_200_000, installDate: '20260930', machine: true, msi: false, silent: true },
+  { id: HKLM + 'ExpressVPN', name: 'ExpressVPN', publisher: 'ExpressVPN', version: '12.84.0', size: 210_000_000, installDate: '20260930', machine: true, msi: false, silent: false },
+  { id: HKLM32 + '{6C5D0D25-31AF-4B6F-8E0C-0B1F7C1A7A2D}', name: 'Booking.com', publisher: 'Booking.com', version: '1.0', size: 120_000, installDate: '20260930', machine: true, msi: true, silent: true },
+  { id: HKLM32 + 'Dropbox 25 GB', name: 'Dropbox 25 GB', publisher: 'Dropbox, Inc.', version: '1.0', size: 900_000, installDate: '20260930', machine: true, msi: false, silent: true },
+  { id: HKCU + 'OneDriveSetup.exe', name: 'Microsoft OneDrive', publisher: 'Microsoft Corporation', version: '25.164.0824.0003', size: 312_000_000, installDate: '', machine: false, msi: false, silent: false },
+  { id: HKLM + 'Google Chrome', name: 'Google Chrome', publisher: 'Google LLC', version: '156.0.8078.48', size: 680_000_000, installDate: '20261101', machine: true, msi: false, silent: false },
+  { id: HKLM + 'VLC media player', name: 'VLC media player', publisher: 'VideoLAN', version: '3.0.24', size: 170_000_000, installDate: '20261101', machine: true, msi: false, silent: true },
+  { id: HKLM + '{B7E5E12F-4A9C-4A3B-8F55-7C3B6E0E1A44}', name: 'Realtek Audio Driver', publisher: 'Realtek Semiconductor Corp.', version: '6.0.9581.1', size: 64_000_000, installDate: '20260930', machine: true, msi: true, silent: true },
+  { id: HKLM + 'Lenovo Vantage', name: 'Lenovo Vantage Service', publisher: 'Lenovo Group Ltd.', version: '4.2.43.0', size: 95_000_000, installDate: '20260930', machine: true, msi: false, silent: true },
+];
 
 const INSTALLED = ['7zip', 'discord', 'vscode'];
 /** Scripted results so every state can be seen. */
@@ -148,7 +170,23 @@ export function createMockBackend(): Backend {
     },
   ] as Recipe[]);
   let tweakOn = new Set<string>(load('jgr.tweaks', ['show-extensions']));
-  let appxInstalled = new Set<string>(['Microsoft.BingNews', 'Microsoft.BingWeather', 'Clipchamp.Clipchamp', 'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.YourPhone', 'Microsoft.GamingApp']);
+  const classify = (p: Omit<Program, 'bloat' | 'antivirus' | 'hardware'>): Program => {
+    const hardware = bloatCat.protect.some((r) => new RegExp(r, 'i').test(p.name));
+    return {
+      ...p,
+      hardware,
+      bloat: hardware ? null : (bloatCat.programs.find((b) => new RegExp(b.namePattern, 'i').test(p.name) && (!b.publisherPattern || new RegExp(b.publisherPattern, 'i').test(p.publisher)))?.id ?? null),
+      antivirus: bloatCat.antivirus.find((a) => a.namePatterns.some((r) => new RegExp(r, 'i').test(p.name)))?.vendor ?? null,
+    };
+  };
+  let programs: Program[] = DEMO_PROGRAMS.map(classify);
+  let appxInstalled = new Set<string>([
+    'Microsoft.BingNews', 'Microsoft.BingWeather', 'Microsoft.BingSearch', 'Microsoft.Getstarted', 'Microsoft.WindowsFeedbackHub', 'Clipchamp.Clipchamp',
+    'Microsoft.MicrosoftOfficeHub', 'Microsoft.Todos', 'Microsoft.PowerAutomateDesktop', 'MicrosoftCorporationII.QuickAssist', 'Microsoft.WindowsAlarms',
+    'Microsoft.OutlookForWindows', 'MSTeams', 'Microsoft.YourPhone', 'Microsoft.Copilot', 'Microsoft.ZuneMusic', 'Microsoft.GamingApp', 'Microsoft.XboxGamingOverlay',
+    'Microsoft.MicrosoftSolitaireCollection', 'SpotifyAB.SpotifyMusic', 'king.com.CandyCrushSaga', 'BytedancePte.Ltd.TikTok', 'Disney.37853FC22B2CE',
+    'MicrosoftWindows.Client.WebExperience', 'Microsoft.StartExperiencesApp',
+  ]);
   let cache: CacheEntry[] = [
     { appId: 'vlc', version: '3.0.24', file: 'vlc-3.0.24-win64.exe', sha256: 'ab12…', size: 44_100_000, installerType: 'nullsoft', switches: ['/S'], downloadedMs: now - day * 2 },
     { appId: 'chrome', version: '156.0.8078.48', file: 'googlechromestandaloneenterprise64.msi', sha256: 'cd34…', size: 129_800_000, installerType: 'wix', switches: [], downloadedMs: now - day * 2 },
@@ -214,6 +252,10 @@ export function createMockBackend(): Backend {
         return tweakCat.tweaks.find((t) => t.id === s.id)?.name.es ?? s.id;
       case 'removeAppx':
         return tweakCat.appx.find((a) => a.name === s.name)?.label.es ?? s.name;
+      case 'removeProvisioned':
+        return `Apps de Windows para cuentas nuevas (${s.names.length})`;
+      case 'uninstall':
+        return s.name;
       case 'script':
         return scripts.find((x) => x.id === s.id)?.name ?? s.id;
       case 'restore':
@@ -222,7 +264,7 @@ export function createMockBackend(): Backend {
         return 'Reinicio';
     }
   };
-  const refOf = (s: Step) => ('id' in s ? s.id : 'name' in s ? s.name : 'path' in s ? s.path : '');
+  const refOf = (s: Step) => ('id' in s ? s.id : 'name' in s ? s.name : 'path' in s ? s.path : 'names' in s ? s.names.join(',') : '');
 
   async function runBatch(b: Batch) {
     const log: string[] = [`JG Reboots (demo) · ${new Date().toLocaleString()}`, ''];
@@ -262,6 +304,11 @@ export function createMockBackend(): Backend {
       it.progress = null;
       emit('batch://update', b);
       await sleep(it.kind === 'app' ? 900 + Math.random() * 600 : 600);
+      if (it.step.type === 'removeAppx') appxInstalled.delete(it.step.name);
+      if (it.step.type === 'uninstall') {
+        const st = it.step;
+        programs = programs.filter((p) => (st.id.startsWith('bloat:') ? p.bloat !== st.id.slice(6) : p.id !== st.id));
+      }
       if (it.kind === 'tweak' && it.step.type === 'tweak') {
         if (it.step.enable) tweakOn.add(it.refId);
         else tweakOn.delete(it.refId);
@@ -424,7 +471,7 @@ export function createMockBackend(): Backend {
       await sleep(500);
       return {
         groups: tweakCat.groups,
-        tweaks: tweakCat.tweaks.map((t) => ({ ...t, on: tweakOn.has(t.id), admin: t.values.some((v) => v.hive === 'HKLM' || v.key.toLowerCase().startsWith('software\\policies')) })),
+        tweaks: tweakCat.tweaks.map((t) => ({ ...t, on: tweakOn.has(t.id), admin: !!t.tasks?.length || (t.values ?? []).some((v) => v.hive === 'HKLM' || v.key.toLowerCase().startsWith('software\\policies')) })),
         appx: tweakCat.appx.map((a) => ({ ...a, installed: appxInstalled.has(a.name) })),
         win11: true,
       };
@@ -446,6 +493,22 @@ export function createMockBackend(): Backend {
       return structuredClone(INVENTORY);
     },
     openSystemPage: async () => {},
+    getBloat: async () => structuredClone(bloatCat),
+    async cleanupInfo(): Promise<CleanupInfo> {
+      await sleep(1400);
+      const av = programs.filter((p) => p.antivirus);
+      return {
+        programs: structuredClone(programs),
+        security: {
+          products: [
+            { name: 'Windows Defender', enabled: !av.length, upToDate: true, defender: true, vendor: null, programs: [] },
+            ...av.map((p) => ({ name: p.name, enabled: true, upToDate: false, defender: false, vendor: p.antivirus, programs: [p.id] })),
+          ],
+          defender: { mode: av.length ? 'Passive' : 'Normal', realTime: !av.length, tamperProtected: true },
+        },
+        bloat: structuredClone(bloatCat),
+      };
+    },
 
     listScripts: async () => structuredClone(scripts),
     async saveScript(s) {

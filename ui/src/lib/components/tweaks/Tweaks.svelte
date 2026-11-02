@@ -34,7 +34,7 @@
     return staged.has(tw.id) ? staged.get(tw.id)! : tw.on;
   }
   function supported(tw: Tweak) {
-    return !tw.minBuild || !build || build >= tw.minBuild;
+    return !build || ((!tw.minBuild || build >= tw.minBuild) && (!tw.maxBuild || build <= tw.maxBuild));
   }
   function toggle(tw: Tweak, v: boolean) {
     if (v === tw.on) staged.delete(tw.id);
@@ -99,7 +99,7 @@
         <div class="empty-state"><span class="spinner"></span><p>{t('tweaks.loading')}</p></div>
       {:else}
         {#each info.groups as g (g.id)}
-          {@const items = info.tweaks.filter((x) => x.group === g.id)}
+          {@const items = info.tweaks.filter((x) => x.group === g.id && !(x.maxBuild && build && build > x.maxBuild))}
           {#if items.length}
             <section>
               <h2 class="group-title"><Icon name={g.icon as GlyphName} size={15} /> {l(g.name)}</h2>

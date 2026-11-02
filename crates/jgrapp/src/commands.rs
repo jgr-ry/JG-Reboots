@@ -257,6 +257,38 @@ pub fn delete_script(state: State<'_, AppState>, id: String) -> CmdResult<()> {
 // ── Batches ──────────────────────────────────────────────────────────────
 
 /// What the PC looks like now, for the before/after report.
+/// Scheduled tasks on this PC that aren't disabled, or None when the query couldn't run.
+fn query_enabled_tasks() -> Option<std::collections::HashSet<String>> {
+    if !cfg!(windows) {
+        return Some(Default::default());
+    }
+    jgrcore::proc::powershell_json(
+        "Get-ScheduledTask | Where-Object { $_.State -ne 'Disabled' } | ForEach-Object { $_.TaskPath + $_.TaskName } | ConvertTo-Json -Compress",
+        Duration::from_secs(60),
+    )
+    .ok()
+    .map(|v| match v {
+        serde_json::Value::Array(a) => a.into_iter().filter_map(|x| x.as_str().map(String::from)).collect(),
+        serde_json::Value::String(s) => std::iter::once(s).collect(),
+        _ => Default::default(),
+    })
+}
+
+/// A tweak is on when its registry values match and none of its telemetry tasks are still
+/// enabled. When the task list couldn't be read, a task-bearing tweak counts as off (we can't
+/// claim it is on without proof) so a backup never stores a state it didn't confirm.
+fn tweak_on(t: &jgrcore::tweaks::Tweak, enabled: &Option<std::collections::HashSet<String>>) -> bool {
+    tweaks::is_on(t, &WinRegistry) && (t.tasks.is_empty() || enabled.as_ref().is_some_and(|e| !t.tasks.iter().any(|p| e.contains(p))))
+}
+
+fn tweaks_needing_tasks(tw: &jgrcore::tweaks::TweakCatalog) -> Option<std::collections::HashSet<String>> {
+    if tw.tweaks.iter().any(|t| !t.tasks.is_empty()) {
+        query_enabled_tasks()
+    } else {
+        Some(Default::default())
+    }
+}
+
 fn snapshot(catalog: &Catalog, tw: &jgrcore::tweaks::TweakCatalog) -> Snapshot {
     let det = detect::detect(catalog, &winget_path(), &settings::scratch_dir());
     let inv = inventory::read().ok();
@@ -265,7 +297,10 @@ fn snapshot(catalog: &Catalog, tw: &jgrcore::tweaks::TweakCatalog) -> Snapshot {
         computer: history::computer_name(),
         os: inv.as_ref().map(|i| i.os.name.clone()).unwrap_or_default(),
         installed: det.installed,
-        tweaks_on: tw.tweaks.iter().filter(|t| tweaks::is_on(t, &WinRegistry)).map(|t| t.id.clone()).collect(),
+        tweaks_on: {
+            let enabled = tweaks_needing_tasks(tw);
+            tw.tweaks.iter().filter(|t| tweak_on(t, &enabled)).map(|t| t.id.clone()).collect()
+        },
         volumes: inv.as_ref().map(|i| i.volumes.clone()).unwrap_or_default(),
         problem_devices: inv.as_ref().map(|i| i.problem_devices.len()).unwrap_or(0),
     }
@@ -361,6 +396,7 @@ pub(crate) fn launch(app: &AppHandle, state: &AppState, steps: Vec<Step>, title:
     let runner = SystemRunner {
         catalog: state.catalog.clone(),
         tweaks: state.tweaks.clone(),
+        bloat: state.bloat.clone(),
         scripts,
         tweak_store: state.tweak_store.clone(),
         cache: state.cache.clone(),
@@ -561,9 +597,15 @@ pub async fn get_tweaks(state: State<'_, AppState>) -> CmdResult<TweaksInfo> {
         } else {
             vec![]
         };
+        let enabled_tasks = tweaks_needing_tasks(&tw);
         TweaksInfo {
             groups: tw.groups.clone(),
-            tweaks: tw.tweaks.iter().map(|t| TweakInfo { on: tweaks::is_on(t, &WinRegistry), admin: t.admin(), tweak: t.clone() }).collect(),
+            tweaks: tw
+                .tweaks
+                .iter()
+                .filter(|t| tweaks::available(t, &WinRegistry))
+                .map(|t| TweakInfo { on: tweak_on(t, &enabled_tasks), admin: t.admin(), tweak: t.clone() })
+                .collect(),
             appx: tw.appx.iter().map(|a| AppxInfo { installed: installed.contains(&a.name), app: a.clone() }).collect(),
             win11: windows_build() >= 22000,
         }
@@ -705,7 +747,16 @@ pub async fn get_inventory(state: State<'_, AppState>, refresh: bool) -> CmdResu
 /// Opens a Windows page: deviceManager, windowsUpdate, appInstaller, restore, storage.
 #[tauri::command(rename_all = "camelCase")]
 pub fn open_system_page(page: String) -> CmdResult<()> {
+    // A Store app's page, to install again something removed: `store:<product id>`.
+    if let Some(id) = page.strip_prefix("store:") {
+        if id.is_empty() || id.len() > 20 || !id.chars().all(|c| c.is_ascii_alphanumeric()) {
+            return Err(other("bad product id"));
+        }
+        return std::process::Command::new("explorer.exe").arg(format!("ms-windows-store://pdp/?productid={id}")).spawn().map(|_| ()).map_err(other);
+    }
     let (program, arg) = match page.as_str() {
+        "security" => ("explorer.exe", "ms-settings:windowsdefender"),
+        "apps" => ("explorer.exe", "ms-settings:appsfeatures"),
         "deviceManager" => ("mmc.exe", "devmgmt.msc"),
         "windowsUpdate" => ("explorer.exe", "ms-settings:windowsupdate-optionalupdates"),
         "appInstaller" => ("explorer.exe", "ms-windows-store://pdp/?productid=9NBLGGH4NNS1"),
@@ -760,7 +811,8 @@ pub async fn create_backup(state: State<'_, AppState>, path: String, apps: Vec<S
     blocking(move || {
         let own = OWN_FILES.iter().filter_map(|n| std::fs::read(settings::sub(n)).ok().map(|b| (n.to_string(), b))).collect();
         let installed = detect::detect(&catalog, &winget_path(), &settings::scratch_dir()).installed;
-        let tweaks_on = tw.tweaks.iter().filter(|t| tweaks::is_on(t, &WinRegistry)).map(|t| t.id.clone()).collect();
+        let enabled_tasks = tweaks_needing_tasks(&tw);
+        let tweaks_on = tw.tweaks.iter().filter(|t| tweak_on(t, &enabled_tasks)).map(|t| t.id.clone()).collect();
         let chosen = configs.apps.iter().filter(|a| apps.contains(&a.app)).collect();
         backup::create(
             Path::new(&path),
@@ -920,7 +972,8 @@ pub fn open_app_url(app: AppHandle, state: State<'_, AppState>, url: String) -> 
     let known = state.catalog.apps.iter().any(|a| a.homepage == url || matches!(&a.source, Source::Link { url: u } if *u == url))
         || url == inventory::INTEL_DRIVERS
         || url == inventory::AMD_DRIVERS
-        || url == "https://github.com/jgr-ry/JG-Reboots-Updates";
+        || url == "https://github.com/jgr-ry/JG-Reboots-Updates"
+        || state.bloat.antivirus.iter().any(|a| a.removal_tool_url.as_deref() == Some(url.as_str()));
     if !known || !url.starts_with("https://") {
         return Err(other("unknown link"));
     }
@@ -1015,6 +1068,34 @@ pub fn portable_info() -> serde_json::Value {
 #[tauri::command(rename_all = "camelCase")]
 pub async fn make_portable(dir: String) -> CmdResult<String> {
     blocking(move || settings::make_portable(Path::new(&dir)).map(|p| p.display().to_string()).map_err(Error::from)).await?
+}
+
+// ── Cleanup: installed programs and antivirus ─────────────────────────────
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupInfo {
+    programs: Vec<jgrcore::programs::Program>,
+    security: jgrcore::programs::SecurityInfo,
+    bloat: jgrcore::programs::BloatCatalog,
+}
+
+/// The junk list (for the recipe editor's picker).
+#[tauri::command]
+pub fn get_bloat(state: State<'_, AppState>) -> jgrcore::programs::BloatCatalog {
+    (*state.bloat).clone()
+}
+
+/// Desktop programs (with the junk flagged) and the antivirus Windows Security knows about.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn cleanup_info(state: State<'_, AppState>) -> CmdResult<CleanupInfo> {
+    let bloat = state.bloat.clone();
+    blocking(move || {
+        let programs = jgrcore::programs::list(&bloat)?;
+        let security = jgrcore::programs::security(&programs, &bloat);
+        Ok(CleanupInfo { programs, security, bloat: (*bloat).clone() })
+    })
+    .await?
 }
 
 // ── Settings ─────────────────────────────────────────────────────────────
