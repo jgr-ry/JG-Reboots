@@ -8,7 +8,7 @@ App de la familia Astra, hecha por **JoseGR**, para dejar a punto un Windows rec
 
 | | |
 |---|---|
-| **Catálogo** | 172 apps en 12 categorías y 9 packs (Oficina, Estudiante, Seguridad, Diseño, Runtimes para juegos…), cada una con su icono. Cada ID de winget está comprobado en el repositorio oficial. |
+| **Catálogo** | 184 apps en 12 categorías y 9 packs (Oficina, Estudiante, Seguridad, Diseño, Runtimes para juegos…), cada una con su icono. Cada ID de winget está comprobado en el repositorio oficial. |
 | **Instalar en lote** | Selección múltiple, una app cada vez, sin parar si una falla; los instaladores que abren ventanas van al final. |
 | **Perfiles** | Guardar, editar, cargar, exportar e importar (`.jgr`). Un perfil se convierte en receta con un clic. |
 | **Tus apps, a mano** | Al terminar ves dónde se instaló cada app y la abres, vas a su carpeta o le pones un acceso directo en el escritorio con un clic. «Instaladas» reúne las que ya tienes. |
