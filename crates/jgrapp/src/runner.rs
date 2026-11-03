@@ -53,6 +53,97 @@ fn failed(kind: ErrorKind, command: String, output: String) -> InstallOutcome {
     InstallOutcome { outcome: Outcome::Failed(kind), code: None, installer_code: None, command, output }
 }
 
+/// OneDrive removal, administrator part: block it from coming back (policy + the Default
+/// profile's Run value), drop its scheduled tasks and the Explorer sidebar entry for everyone,
+/// and uninstall a per-machine install if there is one. The per-user uninstall is the user
+/// script below — it can't run here (a per-user package refuses to uninstall elevated).
+const ONEDRIVE_MACHINE: &str = r#"$ErrorActionPreference = 'SilentlyContinue'
+taskkill /f /im OneDrive.exe | Out-Null
+taskkill /f /im FileCoAuth.exe | Out-Null
+New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OneDrive' -Force | Out-Null
+Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OneDrive' -Name 'DisableFileSyncNGSC' -Type DWord -Value 1
+# Stop Windows reinstalling OneDrive for accounts created later (the Run value in the Default profile).
+reg load 'HKU\JgrDefault' "$env:SystemDrive\Users\Default\NTUSER.DAT" | Out-Null
+reg delete 'HKU\JgrDefault\Software\Microsoft\Windows\CurrentVersion\Run' /v OneDriveSetup /f | Out-Null
+[gc]::Collect(); Start-Sleep -Milliseconds 200; reg unload 'HKU\JgrDefault' | Out-Null
+Get-ScheduledTask -TaskName 'OneDrive*' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
+foreach ($c in @('HKLM:\SOFTWARE\Classes\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}', 'HKLM:\SOFTWARE\Classes\Wow6432Node\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}')) {
+  if (Test-Path -LiteralPath $c) { Set-ItemProperty -LiteralPath $c -Name 'System.IsPinnedToNameSpaceTree' -Type DWord -Value 0 }
+}
+if (Get-Service -Name OneSyncSvc -ErrorAction SilentlyContinue) { Set-Service -Name OneSyncSvc -StartupType Disabled -ErrorAction SilentlyContinue }
+# A per-machine install (rare): uninstall it. Never on a normal per-user setup.
+if (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\OneDrive' -Name 'Version' -ErrorAction SilentlyContinue) {
+  foreach ($s in @("$env:ProgramFiles\Microsoft OneDrive\OneDriveSetup.exe", "${env:ProgramFiles(x86)}\Microsoft OneDrive\OneDriveSetup.exe")) {
+    if (Test-Path -LiteralPath $s) { Start-Process -FilePath $s -ArgumentList '/uninstall' -Wait }
+  }
+}
+Remove-Item -LiteralPath "$env:ProgramData\Microsoft OneDrive" -Recurse -Force -ErrorAction SilentlyContinue
+'machine ok'"#;
+
+/// OneDrive removal, user part (unelevated, the real user's session): bring the folders OneDrive
+/// redirected (Desktop/Documents/…) back into the profile so nothing looks lost, then uninstall
+/// with winget (the stub as a fallback), hide the sidebar entry in both CLSID views, clear the
+/// Run value and cache, and remove the empty OneDrive folder. Files are COPIED, not moved, and
+/// the OneDrive folder is kept when it isn't empty, so data is never at risk.
+const ONEDRIVE_USER: &str = r#"$ErrorActionPreference = 'SilentlyContinue'
+$usf = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders'
+$sf  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders'
+$folders = @(
+  @{ n = 'Desktop'; leaf = 'Desktop' },
+  @{ n = 'Personal'; leaf = 'Documents' },
+  @{ n = 'My Pictures'; leaf = 'Pictures' },
+  @{ n = 'My Music'; leaf = 'Music' },
+  @{ n = 'My Video'; leaf = 'Videos' },
+  @{ n = '{374DE290-123F-4565-9164-39C4925E467B}'; leaf = 'Downloads' }
+)
+$moved = $false
+foreach ($f in $folders) {
+  $cur = (Get-ItemProperty -LiteralPath $usf -Name $f.n -ErrorAction SilentlyContinue).($f.n)
+  if (-not $cur) { continue }
+  $curEx = [Environment]::ExpandEnvironmentVariables($cur)
+  if ($curEx -like '*\OneDrive\*' -or $curEx -like '*\OneDrive') {
+    $target = Join-Path $env:UserProfile $f.leaf
+    New-Item -ItemType Directory -Path $target -Force | Out-Null
+    if ((Test-Path -LiteralPath $curEx) -and ($curEx -ne $target)) {
+      robocopy $curEx $target /E /XJ /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+      $moved = $true
+    }
+    Set-ItemProperty -LiteralPath $usf -Name $f.n -Value "%USERPROFILE%\$($f.leaf)" -Type ExpandString
+    Set-ItemProperty -LiteralPath $sf -Name $f.n -Value $target -Type String
+  }
+}
+if ($moved) { Write-Output 'MOVED_FILES' }
+taskkill /f /im OneDrive.exe | Out-Null
+taskkill /f /im FileCoAuth.exe | Out-Null
+$done = $false
+if (Get-Command winget -ErrorAction SilentlyContinue) {
+  winget uninstall --accept-source-agreements --disable-interactivity --id Microsoft.OneDrive | Out-Null
+  if ($LASTEXITCODE -eq 0) { $done = $true }
+}
+if (-not $done) {
+  foreach ($s in @("$env:LocalAppData\Microsoft\OneDrive\OneDriveSetup.exe", "$env:LocalAppData\Microsoft\OneDrive\Update\OneDriveSetup.exe", "$env:SystemRoot\System32\OneDriveSetup.exe")) {
+    if (Test-Path -LiteralPath $s) { Start-Process -FilePath $s -ArgumentList '/uninstall' -Wait; break }
+  }
+}
+foreach ($c in @('HKCU:\Software\Classes\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}', 'HKCU:\Software\Classes\Wow6432Node\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}')) {
+  New-Item -Path $c -Force | Out-Null
+  Set-ItemProperty -LiteralPath $c -Name 'System.IsPinnedToNameSpaceTree' -Type DWord -Value 0
+}
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'OneDrive' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'OneDriveSetup' -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath 'HKCU:\Software\Microsoft\OneDrive' -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath "$env:LocalAppData\Microsoft\OneDrive" -Recurse -Force -ErrorAction SilentlyContinue
+$data = $env:OneDrive; if (-not $data) { $data = "$env:UserProfile\OneDrive" }
+if (Test-Path -LiteralPath $data) {
+  $empty = $false
+  try { $empty = ((Get-ChildItem -LiteralPath $data -Force -ErrorAction Stop | Measure-Object).Count -eq 0) } catch { $empty = $false }
+  if ($empty) {
+    try { [IO.Directory]::Delete($data, $false); [Environment]::SetEnvironmentVariable('OneDrive', $null, 'User') } catch { Write-Output "KEEP_FOLDER: $data" }
+  } else { Write-Output "KEEP_FOLDER: $data" }
+}
+Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+'user ok'"#;
+
 impl SystemRunner {
     /// Runs admin ops through one UAC prompt (with a restore point first, once per batch).
     fn elevated(&self, mut ops: Vec<Op>, with_restore_point: bool) -> Result<String, InstallOutcome> {
@@ -293,32 +384,21 @@ impl SystemRunner {
     /// when it still holds files. `Ok(())` means done; `Err` carries a Cancelled/Failed outcome.
     fn remove_onedrive(&self, p: &programs::Program, cancel: &CancelToken, output: &mut String) -> Result<(), InstallOutcome> {
         output.push_str("OneDrive (removal)\n");
-        let machine = "taskkill /f /im OneDrive.exe 2>$null | Out-Null; taskkill /f /im FileCoAuth.exe 2>$null | Out-Null; \
-            foreach ($s in @(\"$env:SystemRoot\\System32\\OneDriveSetup.exe\",\"$env:SystemRoot\\SysWOW64\\OneDriveSetup.exe\")) { if (Test-Path $s) { Start-Process -FilePath $s -ArgumentList '/uninstall' -Wait } }; \
-            Get-ScheduledTask -TaskName 'OneDrive*' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue; \
-            Remove-Item -LiteralPath \"$env:ProgramData\\Microsoft OneDrive\" -Recurse -Force -ErrorAction SilentlyContinue";
-        match self.elevated(vec![Op::PowerShell { script: machine.into() }], false) {
+        match self.elevated(vec![Op::PowerShell { script: ONEDRIVE_MACHINE.into() }], false) {
             Ok(o) => output.push_str(&format!("{o}\n")),
             Err(o) => return Err(InstallOutcome { output: format!("{output}{}", o.output), ..o }),
         }
-        // The user's own part: no admin (an elevated process would hit the admin's HKCU, not theirs).
-        let user = "$ErrorActionPreference='SilentlyContinue'; \
-            $stub = \"$env:LocalAppData\\Microsoft\\OneDrive\\OneDrive.exe\"; if (Test-Path $stub) { Start-Process -FilePath $stub -ArgumentList '/uninstall' -Wait }; \
-            New-Item -Path 'HKCU:\\Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}' -Force | Out-Null; \
-            Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\CLSID\\{018D5C66-4533-4307-9B53-224DE2ED1FE6}' -Name 'System.IsPinnedToNameSpaceTree' -Type DWord -Value 0; \
-            Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'OneDrive'; \
-            Remove-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'OneDriveSetup'; \
-            Remove-Item -LiteralPath \"$env:LocalAppData\\Microsoft\\OneDrive\" -Recurse -Force; \
-            $data = $env:OneDrive; if (-not $data) { $data = \"$env:UserProfile\\OneDrive\" }; \
-            if (Test-Path -LiteralPath $data) { \
-              $empty = $false; try { $empty = ((Get-ChildItem -LiteralPath $data -Force -ErrorAction Stop | Measure-Object).Count -eq 0) } catch { $empty = $false }; \
-              if ($empty) { try { [IO.Directory]::Delete($data, $false); [Environment]::SetEnvironmentVariable('OneDrive', $null, 'User') } catch { Write-Output \"KEEP_FOLDER: $data\" } } \
-              else { Write-Output \"KEEP_FOLDER: $data\" } \
-            }";
+        // The user's own part: no admin. OneDrive on Windows 11 is installed per user, and
+        // `winget uninstall` (and the stub) refuse to run elevated for a per-user package, so
+        // this must run in the real user's session, where HKCU is theirs too.
         let mut kept = false;
-        let r = proc::run_streaming(proc::powershell_command(user), cancel, &mut |c| {
+        let mut moved = false;
+        let r = proc::run_streaming(proc::powershell_command(ONEDRIVE_USER), cancel, &mut |c| {
             if c.contains("KEEP_FOLDER") {
                 kept = true;
+            }
+            if c.contains("MOVED_FILES") {
+                moved = true;
             }
             output.push_str(c);
         });
@@ -336,7 +416,12 @@ impl SystemRunner {
         if cancel.is_cancelled() {
             return Err(InstallOutcome { outcome: Outcome::Cancelled, code: None, installer_code: None, command: "onedrive".into(), output: std::mem::take(output) });
         }
-        output.push_str(&format!("OneDrive {}{}\n", if gone { "removed" } else { "still present" }, if kept { ", folder kept" } else { "" }));
+        output.push_str(&format!(
+            "OneDrive {}{}{}\n",
+            if gone { "removed" } else { "still present" },
+            if kept { ", folder kept" } else { "" },
+            if moved { ", Desktop/Documents copied back to your profile" } else { "" }
+        ));
         Ok(())
     }
 

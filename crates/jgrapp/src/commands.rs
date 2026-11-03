@@ -661,6 +661,7 @@ pub async fn apply_tweaks(state: State<'_, AppState>, changes: Vec<TweakChange>,
         let mut admin_ops = Vec::new();
         let mut admin_owner = Vec::new();
         let mut restart = tweaks::Restart::None;
+        let mut applied: Vec<String> = Vec::new();
         let mut st = store.lock();
         for c in &changes {
             let Some(t) = tw.tweak(&c.id) else { continue };
@@ -672,6 +673,9 @@ pub async fn apply_tweaks(state: State<'_, AppState>, changes: Vec<TweakChange>,
                 admin_owner.push((c.id.clone(), admin.len()));
                 admin_ops.extend(admin);
             }
+            if bad.is_none() {
+                applied.push(c.id.clone());
+            }
             results.push(TweakResult { id: c.id.clone(), ok: bad.is_none(), message: bad.unwrap_or_default() });
             restart = match (restart, t.restart) {
                 (tweaks::Restart::Reboot, _) | (_, tweaks::Restart::Reboot) => tweaks::Restart::Reboot,
@@ -679,6 +683,13 @@ pub async fn apply_tweaks(state: State<'_, AppState>, changes: Vec<TweakChange>,
                 (tweaks::Restart::Explorer, _) | (_, tweaks::Restart::Explorer) => tweaks::Restart::Explorer,
                 _ => tweaks::Restart::None,
             };
+        }
+        // Appearance tweaks (animations, mouse, menus, colors) only show after a sign-out
+        // otherwise. Push them into the running session now so they take effect immediately.
+        let ids: Vec<&str> = applied.iter().map(String::as_str).collect();
+        if let Some(script) = tweaks::live_refresh_script(&ids) {
+            let cancel = jgrcore::CancelToken::new();
+            let _ = jgrcore::proc::powershell_output(&script, std::time::Duration::from_secs(30), &cancel);
         }
         let mut declined = false;
         if !admin_ops.is_empty() {

@@ -711,6 +711,8 @@ const en: Messages = {
   whatsNew: {
     title: 'What’s new in JG Reboots {version}',
     ok: 'Got it',
+    v1_2_1:
+      "OneDrive now uninstalls properly on Windows 11 24H2 (unelevated, as it must be) and copies your Desktop, Documents and Pictures back into your profile so they don't look empty.\nAppearance tweaks (animations, mouse, menus, transparency) apply right away, without waiting for a sign-out.\nWhen you clean up Windows, the ads and taskbar refresh on their own (Explorer restarts).\n12 new utilities: QuickLook, Snipaste, Files, Open-Shell, Process Explorer, Autoruns, Czkawka, gsudo, Flameshot, Espanso, WinDirStat and Nextcloud.",
     v1_2_0:
       'New “Optimize” screen: free up space (temporary files, Windows Update, caches, Windows.old) seeing how much first, repair Windows with DISM and SFC, check the disk and TRIM your SSDs.\nChoose which programs open when the PC starts, the power plan and whether you want hibernation.\nHardware & drivers now tells you how your disks are doing: remaining life, temperature, hours on, TB written and SMART, with a clear verdict.\nAlso TPM, Secure Boot, BitLocker, activation, RAM per slot (and whether XMP is off), displays running below their max refresh rate, network and battery.\n125 more apps in the catalog: office, communication, security, design and game runtimes, with 5 new packs.\n8 new settings with a real effect (transparency, animations, Storage Sense, Memory integrity…).\nWhen an install finishes you see where each app went: open it, go to its folder or put a shortcut on the desktop. “Installed” gathers the ones you have.',
     v1_1_0:

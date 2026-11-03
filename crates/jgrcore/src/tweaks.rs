@@ -271,6 +271,72 @@ pub fn safe_package_name(name: &str) -> String {
     name.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')).collect()
 }
 
+/// The C# that lets PowerShell push a setting into the running session, so an appearance
+/// tweak shows up now instead of after the next sign-out.
+const SPI_SRC: &str = r#"
+using System;
+using System.Runtime.InteropServices;
+public static class JgSpi {
+  [DllImport("user32.dll", SetLastError=true)] static extern bool SystemParametersInfo(uint a, uint u, IntPtr p, uint f);
+  [DllImport("user32.dll", SetLastError=true)] static extern bool SystemParametersInfo(uint a, uint u, ref int p, uint f);
+  [DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Auto)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint fl, uint to, out IntPtr r);
+  const uint SEND = 0x2; // SPIF_SENDWININICHANGE (registry is already written)
+  [StructLayout(LayoutKind.Sequential)] struct ANIMATIONINFO { public uint cbSize; public int iMinAnimate; }
+  public static void Animation(int on){ var a=new ANIMATIONINFO(); a.cbSize=(uint)Marshal.SizeOf(a); a.iMinAnimate=on; IntPtr p=Marshal.AllocHGlobal((int)a.cbSize); try{ Marshal.StructureToPtr(a,p,false); SystemParametersInfo(0x0049,a.cbSize,p,SEND);}finally{Marshal.FreeHGlobal(p);} }
+  public static void UiEffects(int on){ SystemParametersInfo(0x103F,0,(IntPtr)on,SEND); }
+  public static void MenuDelay(uint ms){ SystemParametersInfo(0x006B,ms,IntPtr.Zero,SEND); }
+  public static void KeyDelay(uint v){ SystemParametersInfo(0x0017,v,IntPtr.Zero,SEND); }
+  public static void KeySpeed(uint v){ SystemParametersInfo(0x000B,v,IntPtr.Zero,SEND); }
+  public static void Mouse(int s,int t1,int t2){ int[] m=new int[]{t1,t2,s}; GCHandle h=GCHandle.Alloc(m,GCHandleType.Pinned); try{ SystemParametersInfo(0x0004,0,h.AddrOfPinnedObject(),SEND);}finally{h.Free();} }
+  public static void Colors(){ IntPtr r; SendMessageTimeout((IntPtr)0xffff,0x1A,IntPtr.Zero,"ImmersiveColorSet",0x2,200,out r); }
+}
+"#;
+
+/// PowerShell that makes the just-changed appearance tweaks take effect in this session
+/// (otherwise they only show after a sign-out). Reads the values it needs from the registry,
+/// so it works for turning a tweak on and off. Runs unelevated (SystemParametersInfo is
+/// per-session). Returns None when none of the ids benefit from it.
+pub fn live_refresh_script(ids: &[&str]) -> Option<String> {
+    const LIVE: &[&str] = &["fewer-animations", "faster-menus", "fast-key-repeat", "no-mouse-acceleration", "no-transparency", "dark-mode"];
+    if !ids.iter().any(|id| LIVE.contains(id)) {
+        return None;
+    }
+    let mut body = String::new();
+    let get = |key: &str, name: &str, default: i64| {
+        format!("$(try {{ [int](Get-ItemProperty -LiteralPath 'HKCU:\\{key}' -Name '{name}' -ErrorAction Stop).'{name}' }} catch {{ {default} }})")
+    };
+    if ids.contains(&"fewer-animations") {
+        body.push_str(&format!(
+            "[JgSpi]::Animation({}); [JgSpi]::UiEffects({});\n",
+            get(r"Control Panel\Desktop\WindowMetrics", "MinAnimate", 1),
+            // Best-performance only matters when the user turned effects off; keep effects on otherwise.
+            "1"
+        ));
+    }
+    if ids.contains(&"faster-menus") {
+        body.push_str(&format!("[JgSpi]::MenuDelay([uint32]{});\n", get(r"Control Panel\Desktop", "MenuShowDelay", 400)));
+    }
+    if ids.contains(&"fast-key-repeat") {
+        body.push_str(&format!(
+            "[JgSpi]::KeyDelay([uint32]{}); [JgSpi]::KeySpeed([uint32]{});\n",
+            get(r"Control Panel\Keyboard", "KeyboardDelay", 1),
+            get(r"Control Panel\Keyboard", "KeyboardSpeed", 31)
+        ));
+    }
+    if ids.contains(&"no-mouse-acceleration") {
+        body.push_str(&format!(
+            "[JgSpi]::Mouse({}, {}, {});\n",
+            get(r"Control Panel\Mouse", "MouseSpeed", 1),
+            get(r"Control Panel\Mouse", "MouseThreshold1", 6),
+            get(r"Control Panel\Mouse", "MouseThreshold2", 10)
+        ));
+    }
+    if ids.iter().any(|id| matches!(*id, "no-transparency" | "dark-mode")) {
+        body.push_str("[JgSpi]::Colors();\n");
+    }
+    Some(format!("try {{ Add-Type -TypeDefinition @'\n{SPI_SRC}\n'@ -ErrorAction Stop }} catch {{}}\ntry {{\n{body}}} catch {{}}\n'ok'"))
+}
+
 /// Restarts Explorer so taskbar and Explorer tweaks show up.
 pub fn restart_explorer() -> std::result::Result<(), String> {
     let r = crate::elevated::execute(
@@ -287,6 +353,16 @@ pub fn restart_explorer() -> std::result::Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn live_refresh_targets_only_appearance() {
+        assert!(live_refresh_script(&["no-telemetry-tasks", "gpu-scheduling"]).is_none());
+        let s = live_refresh_script(&["fewer-animations", "no-mouse-acceleration", "dark-mode"]).unwrap();
+        assert!(s.contains("Add-Type") && s.contains("[JgSpi]::Animation(") && s.contains("[JgSpi]::Mouse(") && s.contains("[JgSpi]::Colors();"));
+        assert!(!s.contains("[JgSpi]::MenuDelay("));
+        // Faster submenus wasn't in the set.
+        assert!(live_refresh_script(&["faster-menus"]).unwrap().contains("[JgSpi]::MenuDelay("));
+    }
     use crate::{elevated, registry::MemRegistry};
 
     fn t(json: &str) -> Tweak {

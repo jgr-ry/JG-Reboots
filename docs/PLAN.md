@@ -48,6 +48,13 @@
 - [x] Equipo y drivers: salud de cada disco (vida útil, temperatura, horas, TB escritos, SMART, registro de salud NVMe) con veredicto Bueno / Atención / Mal, análisis completo como administrador, TPM, Secure Boot, BitLocker, activación, RAM por ranura con aviso de XMP, pantallas y su frecuencia máxima, red, batería, última actualización.
 - [x] Las recetas pueden incluir mantenimiento (solo lo que no borra para siempre ni corta la red).
 - [x] Al terminar de instalar, cada app dice dónde quedó y se abre, se muestra su carpeta o se le crea un acceso directo en el escritorio; «Instaladas» en el catálogo.
+**1.2.1 — arreglos de optimización, OneDrive y más utilidades**
+- [x] OneDrive en 24H2: desinstalar sin elevar (winget; el paquete per-usuario rechaza la elevación), bloquear reinstalación (DisableFileSyncNGSC + Run del perfil Default), entrada del Explorador en las dos vistas CLSID, OneSyncSvc off, y copiar Escritorio/Documentos/Imágenes de vuelta al perfil arreglando `User Shell Folders`.
+- [x] Ajustes de aspecto (animaciones, ratón, menús, transparencias) se aplican en caliente con SystemParametersInfo, no al cerrar sesión.
+- [x] Limpiar Windows reinicia el Explorador para que los anuncios y la barra de tareas se actualicen.
+- [x] 12 utilidades nuevas verificadas (QuickLook, Snipaste, Files, Open-Shell, Process Explorer, Autoruns, Czkawka, gsudo, Flameshot, Espanso, WinDirStat, Nextcloud) → 184 apps.
+- Nota UCPD (24H2): la app escribe el registro con su propia API nativa (no `reg.exe`/`powershell.exe`), así que no la frena el denylist por nombre de proceso del driver UCPD; los widgets usan la directiva `Dsh\AllowNewsAndInterests` (no bloqueada).
+
 - [ ] Probar los scripts de salud en PCs reales: NVMe, SATA, HDD, USB, RAID Intel RST y portátil.
 - [ ] Juntar las tareas de administrador de un mismo mantenimiento en un solo aviso de UAC (hoy, uno por tarea) y poder cancelarlas.
 
