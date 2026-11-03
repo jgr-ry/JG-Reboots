@@ -120,9 +120,12 @@
     try {
       // Settings first, together: one administrator prompt for all of them.
       const tweaks = [...sel].filter((k) => k.startsWith('tweak:')).map((k) => ({ id: k.slice(6), enable: true }));
+      let needExplorer = false;
       if (tweaks.length) {
         const r = await api.applyTweaks(tweaks, []);
         if (r.declined) toasts.error(t('tweaks.declined'));
+        // Ad and taskbar tweaks only show once Explorer restarts; do it so the clean-up is visible.
+        needExplorer = r.restart === 'explorer';
         void data.loadTweaks();
       }
       const names = appx.filter((a) => sel.has(`appx:${a.name}`)).map((a) => a.name);
@@ -134,6 +137,13 @@
       sel.clear();
       if (steps.length) await runSteps(steps, t('cleanup.batchTitle'));
       else if (tweaks.length) toasts.success(t('tweaks.applied'));
+      if (needExplorer) {
+        try {
+          await api.restartExplorer();
+        } catch {
+          // If it can't restart Explorer, the changes still apply after the next sign-in.
+        }
+      }
     } catch (e) {
       toasts.error(t('common.error'), errorText(e));
     } finally {
