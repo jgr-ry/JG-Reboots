@@ -1,7 +1,7 @@
 {
   "format": "jgr-catalog",
   "version": 1,
-  "updated": "2026-11-02",
+  "updated": "2026-11-03",
   "categories": [
     {
       "id": "browsers",
@@ -3474,6 +3474,210 @@
       "tags": [
         "gaming"
       ]
+    },
+    {
+      "id": "quicklook",
+      "name": "QuickLook",
+      "publisher": "Paddy Xu",
+      "category": "utilities",
+      "homepage": "https://github.com/QL-Win/QuickLook",
+      "description": {
+        "es": "Previsualiza cualquier archivo pulsando Espacio, como en Mac.",
+        "en": "Preview any file by pressing Space, like on Mac."
+      },
+      "source": {
+        "type": "winget",
+        "id": "QL-Win.QuickLook"
+      },
+      "color": "#2d7d9a",
+      "tags": []
+    },
+    {
+      "id": "snipaste",
+      "name": "Snipaste",
+      "publisher": "Snipaste",
+      "category": "utilities",
+      "homepage": "https://www.snipaste.com/",
+      "description": {
+        "es": "Captura la pantalla y pega la imagen flotando encima de todo.",
+        "en": "Snip the screen and pin the image floating on top of everything."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Snipaste.Snipaste"
+      },
+      "color": "#ef6c4f",
+      "tags": []
+    },
+    {
+      "id": "files",
+      "name": "Files",
+      "publisher": "Files Community",
+      "category": "utilities",
+      "homepage": "https://files.community/",
+      "description": {
+        "es": "Un explorador de archivos moderno con pestañas y etiquetas.",
+        "en": "A modern file explorer with tabs and tags."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Files-Community.Files"
+      },
+      "color": "#5b8def",
+      "tags": []
+    },
+    {
+      "id": "open-shell",
+      "name": "Open-Shell",
+      "publisher": "Open-Shell",
+      "category": "utilities",
+      "homepage": "https://github.com/Open-Shell/Open-Shell-Menu",
+      "description": {
+        "es": "Devuelve el menú Inicio clásico al estilo de Windows 7.",
+        "en": "Brings back the classic Windows 7-style Start menu."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Open-Shell.Open-Shell-Menu"
+      },
+      "color": "#6b7280",
+      "tags": []
+    },
+    {
+      "id": "process-explorer",
+      "name": "Process Explorer",
+      "publisher": "Microsoft",
+      "category": "utilities",
+      "homepage": "https://learn.microsoft.com/sysinternals/downloads/process-explorer",
+      "description": {
+        "es": "El administrador de tareas avanzado de Sysinternals: ves qué hace cada proceso.",
+        "en": "Sysinternals' advanced task manager: see what every process is doing."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.Sysinternals.ProcessExplorer"
+      },
+      "color": "#0a6cc2",
+      "tags": []
+    },
+    {
+      "id": "autoruns",
+      "name": "Autoruns",
+      "publisher": "Microsoft",
+      "category": "utilities",
+      "homepage": "https://learn.microsoft.com/sysinternals/downloads/autoruns",
+      "description": {
+        "es": "Muestra y desactiva TODO lo que arranca con Windows, de Sysinternals.",
+        "en": "Shows and disables EVERYTHING that starts with Windows, from Sysinternals."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.Sysinternals.Autoruns"
+      },
+      "color": "#0a6cc2",
+      "tags": []
+    },
+    {
+      "id": "czkawka",
+      "name": "Czkawka",
+      "publisher": "Rafał Mikrut",
+      "category": "utilities",
+      "homepage": "https://github.com/qarmin/czkawka",
+      "description": {
+        "es": "Encuentra archivos duplicados, vacíos y basura para liberar espacio.",
+        "en": "Finds duplicate, empty and junk files to free up space."
+      },
+      "source": {
+        "type": "winget",
+        "id": "qarmin.czkawka"
+      },
+      "color": "#d98b2b",
+      "tags": []
+    },
+    {
+      "id": "gsudo",
+      "name": "gsudo",
+      "publisher": "gerardog",
+      "category": "utilities",
+      "homepage": "https://github.com/gerardog/gsudo",
+      "description": {
+        "es": "Un «sudo» para Windows: ejecuta un comando como administrador desde la terminal.",
+        "en": "A 'sudo' for Windows: run a command as admin from the terminal."
+      },
+      "source": {
+        "type": "winget",
+        "id": "gerardog.gsudo"
+      },
+      "color": "#3b3f46",
+      "tags": []
+    },
+    {
+      "id": "flameshot",
+      "name": "Flameshot",
+      "publisher": "Flameshot",
+      "category": "utilities",
+      "homepage": "https://flameshot.org/",
+      "description": {
+        "es": "Capturas de pantalla con anotaciones, flechas y texto al momento.",
+        "en": "Screenshots with instant annotations, arrows and text."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Flameshot.Flameshot"
+      },
+      "color": "#3a9d4a",
+      "tags": []
+    },
+    {
+      "id": "espanso",
+      "name": "Espanso",
+      "publisher": "Espanso",
+      "category": "utilities",
+      "homepage": "https://espanso.org/",
+      "description": {
+        "es": "Escribe abreviaturas y se expanden solas en cualquier app.",
+        "en": "Type short abbreviations and they expand into full text in any app."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Espanso.Espanso"
+      },
+      "color": "#6a5cff",
+      "tags": []
+    },
+    {
+      "id": "windirstat",
+      "name": "WinDirStat",
+      "publisher": "WinDirStat",
+      "category": "utilities",
+      "homepage": "https://windirstat.net/",
+      "description": {
+        "es": "Mapa visual de qué ocupa el disco, carpeta por carpeta.",
+        "en": "A visual map of what's filling your disk, folder by folder."
+      },
+      "source": {
+        "type": "winget",
+        "id": "WinDirStat.WinDirStat"
+      },
+      "color": "#4b8bbe",
+      "tags": []
+    },
+    {
+      "id": "nextcloud",
+      "name": "Nextcloud",
+      "publisher": "Nextcloud",
+      "category": "utilities",
+      "homepage": "https://nextcloud.com/",
+      "description": {
+        "es": "Sincroniza tus archivos con tu propio servidor Nextcloud.",
+        "en": "Sync your files with your own Nextcloud server."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Nextcloud.NextcloudDesktop"
+      },
+      "color": "#0a84c1",
+      "tags": []
     }
   ]
 }
