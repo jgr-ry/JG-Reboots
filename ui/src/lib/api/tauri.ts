@@ -72,6 +72,8 @@ export function createTauriBackend(): Backend {
     getTweaks: () => call('getTweaks'),
     applyTweaks: (changes, removeAppx) => call('applyTweaks', { changes, removeAppx }),
     restartExplorer: () => call('restartExplorer'),
+    themeStatus: () => call('themeStatus'),
+    applyTheme: (parts, enable) => call('applyTheme', { parts, enable }),
 
     getInventory: (refresh) => call('getInventory', { refresh }),
     getHealth: (refresh) => call('getHealth', { refresh }),

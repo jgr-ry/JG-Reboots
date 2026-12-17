@@ -653,6 +653,11 @@ export interface Backend {
   applyTweaks(changes: { id: string; enable: boolean }[], removeAppx: string[]): Promise<ApplyResult>;
   restartExplorer(): Promise<void>;
 
+  /** Which parts of the macOS theme are on. */
+  themeStatus(): Promise<ThemeStatus>;
+  /** Turns parts of the macOS theme on or off; the folder icon asks for administrator. */
+  applyTheme(parts: ThemePart[], enable: boolean): Promise<ThemeStatus>;
+
   getInventory(refresh: boolean): Promise<InventoryInfo>;
   /** Disk wear, battery, TPM, RAM slots, monitors… as the user. */
   getHealth(refresh: boolean): Promise<Health>;
@@ -716,4 +721,21 @@ export interface Backend {
   updateInfo(): Promise<UpdatesInfo>;
   updateCheck(): Promise<UpdateAvailable | null>;
   updateInstall(): Promise<void>;
+}
+
+export type ThemePart = 'sounds' | 'cursors' | 'icons' | 'folderIcons';
+export type ThemeStatus = Record<ThemePart, boolean>;
+
+export interface WindowsMod {
+  id: string;
+  name: string;
+  kind: 'playbook' | 'isoBuilder' | 'tool';
+  level: 'easy' | 'medium' | 'advanced';
+  defender: 'kept' | 'optional' | 'offByDefault';
+  site: string;
+  github: string;
+  windows: Localized;
+  summary: Localized;
+  risk: Localized;
+  reversible: Localized;
 }

@@ -159,6 +159,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_catalog,
+            commands::theme_status,
+            commands::apply_theme,
             commands::detect_installed,
             commands::winget_info,
             commands::system_info,

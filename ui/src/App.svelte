@@ -14,6 +14,8 @@
   import ConfirmDialog from './lib/components/dialogs/ConfirmDialog.svelte';
   import InventoryView from './lib/components/inventory/InventoryView.svelte';
   import Tweaks from './lib/components/tweaks/Tweaks.svelte';
+  import Personalize from './lib/components/personalize/Personalize.svelte';
+  import WindowsMods from './lib/components/winmods/WindowsMods.svelte';
   import Cleanup from './lib/components/cleanup/Cleanup.svelte';
   import Optimize from './lib/components/optimize/Optimize.svelte';
   import Recipes from './lib/components/recipes/Recipes.svelte';
@@ -130,6 +132,10 @@
       <InventoryView />
     {:else if ui.view === 'tweaks'}
       <Tweaks />
+    {:else if ui.view === 'personalize'}
+      <Personalize />
+    {:else if ui.view === 'winmods'}
+      <WindowsMods />
     {:else if ui.view === 'cleanup'}
       <Cleanup />
     {:else if ui.view === 'optimize'}

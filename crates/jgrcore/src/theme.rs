@@ -17,6 +17,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{programs::ps_quote, Error, Result};
 
+/// Where the cursors come from (GPL-3.0): the credits link in the app.
+pub const CURSORS_SOURCE: &str = "https://github.com/ful1e5/apple_cursor";
+
 pub const MACOS_PACK: &[u8] = include_bytes!("../../../assets/themes/macos.zip");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -35,7 +38,7 @@ impl Part {
         matches!(self, Part::FolderIcons)
     }
 
-    fn key(self) -> &'static str {
+    pub fn key(self) -> &'static str {
         match self {
             Part::Sounds => "sounds",
             Part::Cursors => "cursors",

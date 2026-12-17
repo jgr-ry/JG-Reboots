@@ -1000,6 +1000,8 @@ pub fn open_app_url(app: AppHandle, state: State<'_, AppState>, url: String) -> 
         || url == inventory::INTEL_DRIVERS
         || url == inventory::AMD_DRIVERS
         || url == "https://github.com/jgr-ry/JG-Reboots-Updates"
+        || url == jgrcore::theme::CURSORS_SOURCE
+        || jgrcore::windows_mods::WindowsMods::bundled().is_ok_and(|w| w.urls().any(|u| u == url))
         || state.bloat.antivirus.iter().any(|a| a.removal_tool_url.as_deref() == Some(url.as_str()));
     if !known || !url.starts_with("https://") {
         return Err(other("unknown link"));
@@ -1384,6 +1386,63 @@ pub async fn app_desktop_shortcut(state: State<'_, AppState>, id: String) -> Cmd
             Ok((c, out)) => Err(other(format!("exit {c}: {}", out.trim()))),
             Err(e) => Err(other(e)),
         }
+    })
+    .await?
+}
+
+// ── Personalize: the macOS theme ─────────────────────────────────────────
+
+fn theme_dir() -> Result<std::path::PathBuf, Error> {
+    jgrcore::theme::macos_dir().ok_or_else(|| other("no LOCALAPPDATA"))
+}
+
+fn read_theme_status(dir: &std::path::Path) -> Result<jgrcore::theme::ThemeStatus, Error> {
+    let v = jgrcore::proc::powershell_json(&jgrcore::theme::status_script(dir), std::time::Duration::from_secs(60)).map_err(other)?;
+    serde_json::from_value(v).map_err(other)
+}
+
+/// Which parts of the macOS theme are on right now.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn theme_status() -> CmdResult<jgrcore::theme::ThemeStatus> {
+    blocking(|| {
+        if !cfg!(windows) {
+            return Err(other("needs Windows"));
+        }
+        read_theme_status(&theme_dir()?)
+    })
+    .await?
+}
+
+/// Turns parts of the macOS theme on or off. Sounds, cursors and desktop icons are the
+/// user's own settings (HKCU, never elevated, or they would land in another profile); the
+/// folder icon is for the whole PC and asks for administrator once.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn apply_theme(parts: Vec<jgrcore::theme::Part>, enable: bool) -> CmdResult<jgrcore::theme::ThemeStatus> {
+    blocking(move || {
+        if !cfg!(windows) {
+            return Err(other("needs Windows"));
+        }
+        let dir = theme_dir()?;
+        if enable {
+            jgrcore::theme::extract(&dir)?;
+        }
+        let mut parts = parts;
+        parts.sort_by_key(|p| p.key());
+        parts.dedup();
+        let (admin, user): (Vec<_>, Vec<_>) = parts.into_iter().partition(|p| p.admin());
+        if !user.is_empty() {
+            let script: String = user.iter().map(|p| format!("& {{\n{}\n}}\n", jgrcore::theme::script(*p, &dir, enable))).collect();
+            let cancel = jgrcore::CancelToken::new();
+            match jgrcore::proc::powershell_output(&script, std::time::Duration::from_secs(120), &cancel) {
+                Ok((0, _)) => {}
+                Ok((c, out)) => return Err(other(format!("PowerShell exited with {c}: {}", out.trim()))),
+                Err(e) => return Err(other(e)),
+            }
+        }
+        for p in admin {
+            run_admin_ps(jgrcore::theme::script(p, &dir, enable))?;
+        }
+        read_theme_status(&dir)
     })
     .await?
 }

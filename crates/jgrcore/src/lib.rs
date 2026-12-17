@@ -40,6 +40,7 @@ pub mod startup;
 pub mod steps;
 pub mod theme;
 pub mod tweaks;
+pub mod windows_mods;
 pub mod winget;
 
 pub use catalog::{App, Catalog, Category, Pack, Source};

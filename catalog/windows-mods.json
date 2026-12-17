@@ -1,0 +1,133 @@
+{
+  "format": "jg-reboots/windows-mods",
+  "version": 1,
+  "updated": "2026-12-17",
+  "note": "JG Reboots only links to official sites; it never hosts or redistributes Windows images.",
+  "items": [
+    {
+      "id": "win11debloat",
+      "name": "Win11Debloat",
+      "kind": "tool",
+      "level": "easy",
+      "defender": "kept",
+      "site": "https://github.com/Raphire/Win11Debloat",
+      "github": "https://github.com/Raphire/Win11Debloat",
+      "windows": {
+        "es": "Windows 10 y 11, sobre tu Windows actual",
+        "en": "Windows 10 and 11, on your current Windows"
+      },
+      "summary": {
+        "es": "Si no quieres reinstalar Windows, Win11Debloat es la opción más prudente: un script de código abierto que limpia tu Windows actual (quita apps de relleno, anuncios, Copilot, Recall y telemetría) sin tocar la seguridad. Eliges qué cambios aplicar y se pueden deshacer.",
+        "en": "If you don't want to reinstall Windows, Win11Debloat is the most cautious option: an open-source script that cleans your current Windows (removes filler apps, ads, Copilot, Recall and telemetry) without touching security. You choose which changes to apply and they can be undone."
+      },
+      "risk": {
+        "es": "Riesgo bajo: no quita Defender ni Windows Update. Aun así modifica el registro y elimina apps: algunas funciones (widgets, Copilot, Recall) dejarán de estar. Ejecútalo solo desde el GitHub oficial y crea un punto de restauración antes.",
+        "en": "Low risk: does not remove Defender or Windows Update. It still edits the registry and removes apps, so some features (widgets, Copilot, Recall) will be gone. Run it only from the official GitHub and create a restore point first."
+      },
+      "reversible": {
+        "es": "Sí: documenta cómo deshacer cada cambio.",
+        "en": "Yes: it documents how to undo each change."
+      }
+    },
+    {
+      "id": "tiny11builder",
+      "name": "tiny11 Builder",
+      "kind": "isoBuilder",
+      "level": "medium",
+      "defender": "kept",
+      "site": "https://github.com/ntdevlabs/tiny11builder",
+      "github": "https://github.com/ntdevlabs/tiny11builder",
+      "windows": {
+        "es": "Crea instaladores de Windows 11 a partir del ISO oficial",
+        "en": "Builds Windows 11 installers from the official ISO"
+      },
+      "summary": {
+        "es": "tiny11 Builder es una herramienta gratuita que coge el ISO oficial de Windows 11 de Microsoft y crea a partir de él un instalador más ligero, sin Copilot, Teams ni otras apps de relleno, y que funciona en PCs antiguos sin TPM. Tú pones el ISO original; la herramienta no descarga Windows de sitios raros. El modo normal 'Tiny11' mantiene Windows Update y Defender.",
+        "en": "tiny11 Builder is a free tool that takes Microsoft's official Windows 11 ISO and creates a lighter installer from it, without Copilot, Teams and other filler apps, able to run on older PCs without TPM. You supply the original ISO; the tool does not fetch Windows from shady sites. The standard 'Tiny11' mode keeps Windows Update and Defender."
+      },
+      "risk": {
+        "es": "Usa SOLO el modo 'Tiny11' normal: mantiene Windows Update, Defender y recuperación. El modo 'Tiny11 Core' quita Windows Update y la recuperación y desactiva Defender: no se puede actualizar ni reparar, solo vale para máquinas virtuales de pruebas. En modo Custom puedes romper Windows. Instalar en hardware no soportado (sin TPM 2.0) no tiene soporte de Microsoft y alguna actualización grande puede fallar. Pruébalo antes en una máquina virtual. No descargues ISOs 'tiny11' ya hechos de webs de terceros.",
+        "en": "Use ONLY the standard 'Tiny11' mode: it keeps Windows Update, Defender and recovery. 'Tiny11 Core' removes Windows Update and recovery and disables Defender: it cannot be updated or serviced, test VMs only. Custom mode can break Windows. Installing on unsupported hardware (no TPM 2.0) has no Microsoft support and some feature updates may fail. Test in a VM first. Do not download prebuilt 'tiny11' ISOs from third-party sites."
+      },
+      "reversible": {
+        "es": "Es una instalación nueva: se vuelve reinstalando con el ISO oficial.",
+        "en": "It's a fresh install: go back by reinstalling from the official ISO."
+      }
+    },
+    {
+      "id": "winutil-win11creator",
+      "name": "WinUtil · Win11 Creator",
+      "kind": "isoBuilder",
+      "level": "medium",
+      "defender": "kept",
+      "site": "https://winutil.christitus.com/userguide/win11creator/",
+      "github": "https://github.com/ChrisTitusTech/winutil",
+      "windows": {
+        "es": "Crea instaladores de Windows 11 a partir del ISO oficial",
+        "en": "Builds Windows 11 installers from the official ISO"
+      },
+      "summary": {
+        "es": "WinUtil es la utilidad gratuita y de código abierto de Chris Titus para instalar programas y ajustar Windows. Su apartado Win11 Creator (lo que antes se llamaba MicroWin) coge un ISO oficial de Windows 11 y crea un instalador sin apps de relleno, sin Copilot ni OneDrive y sin obligar a usar cuenta Microsoft, listo para grabar en un USB.",
+        "en": "WinUtil is Chris Titus's free, open-source utility for installing apps and tweaking Windows. Its Win11 Creator tab (formerly MicroWin) takes an official Windows 11 ISO and builds an installer without filler apps, Copilot or OneDrive and without forcing a Microsoft account, ready to write to USB."
+      },
+      "risk": {
+        "es": "Sin soporte de Microsoft. No consta que quite Defender, pero desactiva BitLocker (el disco queda sin cifrar) y elimina tareas como WaaSMedic que ayudan a reparar Windows Update; Windows Update se pausa durante la instalación y se reactiva solo al primer inicio de sesión. Salta los requisitos de hardware: en PCs no soportados Microsoft no garantiza actualizaciones. Grabar en USB borra todo el pendrive. Se ejecuta con un comando de PowerShell: escríbelo tú desde la web oficial, nunca copiado de vídeos o webs ajenas.",
+        "en": "No Microsoft support. Defender removal is not listed, but it disables BitLocker (disk left unencrypted) and removes tasks like WaaSMedic that help repair Windows Update; Windows Update is paused during setup and re-enabled at first logon. It bypasses hardware requirements: Microsoft does not guarantee updates on unsupported PCs. Writing to USB wipes the drive. It runs via a PowerShell one-liner: take it from the official site only, never from videos or third-party pages."
+      },
+      "reversible": {
+        "es": "Es una instalación nueva: se vuelve reinstalando con el ISO oficial.",
+        "en": "It's a fresh install: go back by reinstalling from the official ISO."
+      }
+    },
+    {
+      "id": "atlasos",
+      "name": "AtlasOS",
+      "kind": "playbook",
+      "level": "advanced",
+      "defender": "optional",
+      "site": "https://atlasos.net",
+      "github": "https://github.com/Atlas-OS/Atlas",
+      "windows": {
+        "es": "Windows 11 25H2/26H2 Pro, Education o Enterprise (no Home)",
+        "en": "Windows 11 25H2/26H2 Pro, Education or Enterprise (not Home)"
+      },
+      "summary": {
+        "es": "AtlasOS no es un Windows distinto: es un paquete de ajustes de código abierto que se aplica encima de un Windows 11 original recién instalado. Quita publicidad, telemetría y apps que casi nadie usa, y ajusta el sistema para que vaya más ligero, sobre todo pensado para jugar. Se instala con su programa oficial, Atlas Manager, y tú necesitas tu propia licencia de Windows.",
+        "en": "AtlasOS is not a different Windows: it is an open-source set of tweaks applied on top of a fresh, official Windows 11 install. It removes ads, telemetry and rarely used apps and tunes the system for performance, mainly for gaming. It is installed with its official Atlas Manager tool and you need your own Windows licence."
+      },
+      "risk": {
+        "es": "Sin soporte de Microsoft. Durante la instalación puedes quitar Windows Defender (y con él SmartScreen): deja Defender activado, que es lo recomendado. Aun dejándolo, Atlas apaga Smart App Control y la Protección contra phishing mejorada, y desde la 0.6.2 desactiva por defecto VBS/aislamiento del núcleo; también deja elegir desactivar mitigaciones de CPU y las actualizaciones automáticas. Para volver a Windows normal hay que reinstalar Windows desde cero. No recomendado para PCs de trabajo o con cuentas de empresa/escuela. Descárgalo SOLO de atlasos.net o github.com/Atlas-OS: hay ISOs 'AtlasOS' falsos y repackeados en otras webs.",
+        "en": "No Microsoft support. Setup lets you remove Windows Defender (and SmartScreen with it): keep Defender on, as recommended. Even with Defender kept, Atlas turns off Smart App Control and Enhanced Phishing Protection, and since 0.6.2 disables VBS/core isolation by default; it also offers disabling CPU mitigations and automatic updates. Going back to stock Windows requires a clean reinstall. Not recommended for work/school-managed PCs. Download ONLY from atlasos.net or github.com/Atlas-OS: fake/repacked 'AtlasOS ISO' downloads exist elsewhere."
+      },
+      "reversible": {
+        "es": "Para volver al Windows normal hay que reinstalar.",
+        "en": "Going back to stock Windows means reinstalling."
+      }
+    },
+    {
+      "id": "revios",
+      "name": "ReviOS",
+      "kind": "playbook",
+      "level": "advanced",
+      "defender": "offByDefault",
+      "site": "https://revi.cc",
+      "github": "https://github.com/meetrevision/playbook",
+      "windows": {
+        "es": "Windows 10 22H2 y Windows 11 (Home, Pro, Enterprise, LTSC)",
+        "en": "Windows 10 22H2 and Windows 11 (Home, Pro, Enterprise, LTSC)"
+      },
+      "summary": {
+        "es": "ReviOS es otro paquete de ajustes de código abierto que se aplica sobre un Windows original ya instalado, usando el programa AME Wizard. Busca un Windows más limpio, privado y rápido sin romper el uso normal, y trae una app propia (Revision Tool) para volver a activar cosas. Es compatible con más versiones que Atlas, incluida la edición Home y Windows 10.",
+        "en": "ReviOS is another open-source tweak package applied on top of an already installed, official Windows using AME Wizard. It aims for a cleaner, more private and faster Windows without breaking normal use, and ships its own app (Revision Tool) to turn features back on. It supports more versions than Atlas, including Home and Windows 10."
+      },
+      "risk": {
+        "es": "Sin soporte de Microsoft. OJO: por defecto ReviOS DESACTIVA Windows Defender (es una opción del instalador que puedes cambiar: déjalo activado), y además desactiva SmartScreen y VBS (reactivables con Revision Tool). Windows Update queda pausado y sin búsqueda automática: tendrás que activarlo tú en Revision Tool para recibir parches de seguridad, y volver a aplicar el playbook tras cada actualización grande. El propio equipo dice que lo usas bajo tu responsabilidad y que hagas copia de seguridad.",
+        "en": "No Microsoft support. NOTE: by default ReviOS DISABLES Windows Defender (an installer option you can change: keep it on), and also disables SmartScreen and VBS (re-enable via Revision Tool). Windows Update is paused with automatic checks off: you must re-enable it in Revision Tool to get security patches, and re-run the playbook after major updates. The team says use at your own risk and back up first."
+      },
+      "reversible": {
+        "es": "En parte, con su Revision Tool; para volver del todo, reinstalar.",
+        "en": "Partly, with its Revision Tool; fully only by reinstalling."
+      }
+    }
+  ]
+}

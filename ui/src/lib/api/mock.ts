@@ -7,6 +7,7 @@ import bloatJson from '../../../../catalog/bloat.json';
 import maintenanceJson from '../../../../catalog/maintenance.json';
 import type {
   CleanupInfo,
+  ThemeStatus,
   Program,
   ApplyResult,
   Backend,
@@ -308,6 +309,7 @@ export function createMockBackend(): Backend {
     },
   ] as Recipe[]);
   let tweakOn = new Set<string>(load('jgr.tweaks', ['show-extensions']));
+  const themeOn: ThemeStatus = load('jgr.theme', { sounds: false, cursors: false, icons: false, folderIcons: false });
   const classify = (p: Omit<Program, 'bloat' | 'antivirus' | 'hardware'>): Program => {
     const hardware = bloatCat.protect.some((r) => new RegExp(r, 'i').test(p.name));
     return {
@@ -636,6 +638,16 @@ export function createMockBackend(): Backend {
       return { results: [...changes.map((c) => ({ id: c.id, ok: true, message: '' })), ...removeAppx.map((n) => ({ id: n, ok: true, message: '' }))], restart: 'explorer', declined: false };
     },
     restartExplorer: async () => sleep(500),
+    async themeStatus() {
+      await sleep(300);
+      return { ...themeOn };
+    },
+    async applyTheme(parts, enable) {
+      await sleep(parts.includes('folderIcons') ? 1200 : 600);
+      for (const p of parts) themeOn[p] = enable;
+      store('jgr.theme', themeOn);
+      return { ...themeOn };
+    },
 
     async getInventory(refresh) {
       await sleep(refresh ? 1500 : 700);
