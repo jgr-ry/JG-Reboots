@@ -17,6 +17,7 @@ pub mod detect;
 pub mod diag;
 pub mod elevated;
 pub mod fsutil;
+pub mod github;
 pub mod health;
 pub mod history;
 pub mod icons;
@@ -37,6 +38,7 @@ pub mod report;
 pub mod scripts;
 pub mod startup;
 pub mod steps;
+pub mod theme;
 pub mod tweaks;
 pub mod winget;
 

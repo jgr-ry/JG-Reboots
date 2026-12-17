@@ -65,10 +65,10 @@ pub fn detect(catalog: &Catalog, winget: &Path, scratch_dir: &Path) -> Detection
     }
     let names = installed_display_names();
     for a in &catalog.apps {
-        if let Source::TauriUpdater { display_name, .. } = &a.source {
-            if names.iter().any(|n| n.eq_ignore_ascii_case(display_name)) {
-                installed.push(a.id.clone());
-            }
+        match &a.source {
+            Source::TauriUpdater { display_name, .. } if names.iter().any(|n| n.eq_ignore_ascii_case(display_name)) => installed.push(a.id.clone()),
+            Source::GithubRelease { display_name, .. } if names.iter().any(|n| n.to_lowercase().starts_with(&display_name.to_lowercase())) => installed.push(a.id.clone()),
+            _ => {}
         }
     }
     Detection { winget: info, installed }

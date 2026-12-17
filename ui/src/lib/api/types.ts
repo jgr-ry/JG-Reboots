@@ -19,7 +19,8 @@ export interface Pack {
 export type Source =
   | { type: 'winget'; id: string; scope?: 'user' | 'machine'; installerType?: string }
   | { type: 'tauriUpdater'; manifest: string; pubkey: string; displayName: string; args: string[] }
-  | { type: 'link'; url: string };
+  | { type: 'link'; url: string }
+  | { type: 'githubRelease'; repo: string; asset: string; args: string[]; displayName: string };
 
 export interface App {
   id: string;

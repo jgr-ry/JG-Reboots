@@ -113,7 +113,7 @@ pub fn script(apps: &[&App]) -> String {
             Wanted {
                 id: &a.id,
                 name: match &a.source {
-                    Source::TauriUpdater { display_name, .. } => display_name,
+                    Source::TauriUpdater { display_name, .. } | Source::GithubRelease { display_name, .. } => display_name,
                     _ => &a.name,
                 },
                 alt,

@@ -1,7 +1,7 @@
 {
   "format": "jgr-catalog",
   "version": 1,
-  "updated": "2026-11-03",
+  "updated": "2026-12-17",
   "categories": [
     {
       "id": "browsers",
@@ -17,6 +17,14 @@
       "name": {
         "es": "Productividad",
         "en": "Productivity"
+      }
+    },
+    {
+      "id": "ai",
+      "icon": "sparkle",
+      "name": {
+        "es": "Inteligencia artificial",
+        "en": "Artificial intelligence"
       }
     },
     {
@@ -299,6 +307,26 @@
         "directx-legacy",
         "xna-redist",
         "temurin-21-jre"
+      ]
+    },
+    {
+      "id": "ai",
+      "icon": "sparkle",
+      "name": {
+        "es": "IA",
+        "en": "AI"
+      },
+      "description": {
+        "es": "Los asistentes de IA para el día a día y modelos en local.",
+        "en": "Everyday AI assistants and local models."
+      },
+      "apps": [
+        "claude",
+        "chatgpt",
+        "gemini",
+        "copilot",
+        "ollama",
+        "lm-studio"
       ]
     }
   ],
@@ -3017,11 +3045,11 @@
       "id": "chatgpt",
       "name": "ChatGPT",
       "publisher": "OpenAI",
-      "category": "productivity",
+      "category": "ai",
       "homepage": "https://chatgpt.com/",
       "description": {
-        "es": "La app de escritorio de ChatGPT con atajo rápido.",
-        "en": "The ChatGPT desktop app with a quick shortcut."
+        "es": "La app nueva de ChatGPT, que ya incluye Codex y el modo Work.",
+        "en": "The new ChatGPT app, now with Codex and Work mode built in."
       },
       "source": {
         "type": "winget",
@@ -3034,18 +3062,22 @@
       "id": "claude",
       "name": "Claude",
       "publisher": "Anthropic",
-      "category": "productivity",
+      "category": "ai",
       "homepage": "https://claude.ai/download",
       "description": {
-        "es": "La app de escritorio de Claude, el asistente de IA de Anthropic.",
-        "en": "The desktop app for Claude, Anthropic's AI assistant."
+        "es": "Claude en tu escritorio, para charlar, escribir y trabajar con archivos.",
+        "en": "Claude on your desktop, to chat, write and work with files."
       },
       "source": {
         "type": "winget",
         "id": "Anthropic.Claude"
       },
       "color": "#D97757",
-      "tags": []
+      "tags": [],
+      "note": {
+        "es": "Hay plan gratis; Pro y Max dan más uso.",
+        "en": "There's a free plan; Pro and Max give more usage."
+      }
     },
     {
       "id": "mumble",
@@ -3678,6 +3710,386 @@
       },
       "color": "#0a84c1",
       "tags": []
+    },
+    {
+      "id": "rustyfiles",
+      "name": "RustyFiles",
+      "publisher": "gelenmedya",
+      "category": "utilities",
+      "homepage": "https://rustyfiles.com",
+      "description": {
+        "es": "Un explorador de archivos hecho en Rust que vuela comparado con el de Windows.",
+        "en": "A file explorer written in Rust that flies compared with Windows'."
+      },
+      "source": {
+        "type": "githubRelease",
+        "repo": "gelenmedya/rustyfiles",
+        "asset": "rustyfiles-win-Setup.exe",
+        "args": [
+          "--silent"
+        ],
+        "displayName": "RustyFiles"
+      },
+      "color": "#FF6A1A",
+      "tags": [],
+      "note": {
+        "es": "Para Windows 11. Defender a veces lo marca por error (falso positivo); se descarga solo de su GitHub oficial. Ojo: rustyfiles.org es una web falsa con malware.",
+        "en": "For Windows 11. Defender sometimes flags it by mistake (false positive); it is downloaded only from its official GitHub. Beware: rustyfiles.org is a fake site with malware."
+      }
+    },
+    {
+      "id": "spotifast",
+      "name": "Spotifast",
+      "publisher": "crmne",
+      "category": "media",
+      "homepage": "https://spotifast.rocks",
+      "description": {
+        "es": "Spotify en versión nativa y ligera, hecho en Rust, sin Chromium por detrás.",
+        "en": "A native, lightweight Spotify client written in Rust, with no Chromium underneath."
+      },
+      "source": {
+        "type": "githubRelease",
+        "repo": "crmne/spotifast",
+        "asset": "spotifast-v*-x86_64-pc-windows-msvc.msi",
+        "args": [
+          "/qn",
+          "/norestart"
+        ],
+        "displayName": "Spotifast"
+      },
+      "color": "#1DB954",
+      "tags": [],
+      "note": {
+        "es": "Necesita Spotify Premium y crear tu propia app gratis en developer.spotify.com (2 minutos). No quita anuncios: no es un Spotify pirata.",
+        "en": "Needs Spotify Premium and your own free app at developer.spotify.com (2 minutes). It doesn't remove ads: it isn't a cracked Spotify."
+      }
+    },
+    {
+      "id": "yapfast",
+      "name": "YapFast",
+      "publisher": "yapfast",
+      "category": "communication",
+      "homepage": "https://yapfast.com",
+      "description": {
+        "es": "Discord reescrito en Rust: gasta unos 30 MB de RAM en vez de 700.",
+        "en": "Discord rewritten in Rust: about 30 MB of RAM instead of 700."
+      },
+      "source": {
+        "type": "githubRelease",
+        "repo": "yapfast/yapfast",
+        "asset": "Yapfast-*-windows-x64-setup.exe",
+        "args": [
+          "/VERYSILENT",
+          "/SUPPRESSMSGBOXES",
+          "/NORESTART"
+        ],
+        "displayName": "Yapfast"
+      },
+      "color": "#5865F2",
+      "tags": [],
+      "note": {
+        "es": "Está en beta y los Términos de Discord no permiten clientes de terceros: hay un riesgo bajo de que te cierren la cuenta. Si tu cuenta es importante, usa el Discord oficial.",
+        "en": "It's in beta and Discord's Terms don't allow third-party clients: there's a small risk of your account being banned. If your account matters, use the official Discord."
+      }
+    },
+    {
+      "id": "helium",
+      "name": "Helium",
+      "publisher": "imput",
+      "category": "browsers",
+      "homepage": "https://helium.computer",
+      "description": {
+        "es": "Un Chromium limpio y privado, con bloqueador de anuncios de serie.",
+        "en": "A clean, private Chromium with a built-in ad blocker."
+      },
+      "source": {
+        "type": "winget",
+        "id": "ImputNet.Helium"
+      },
+      "color": "#1E1E2E",
+      "tags": []
+    },
+    {
+      "id": "qview",
+      "name": "qView",
+      "publisher": "jurplel",
+      "category": "media",
+      "homepage": "https://interversehq.com/qview/",
+      "description": {
+        "es": "Un visor de fotos simple y rápido, sin menús que estorben.",
+        "en": "A simple, fast photo viewer with no clutter."
+      },
+      "source": {
+        "type": "winget",
+        "id": "jurplel.qView"
+      },
+      "color": "#3D7BF7",
+      "tags": []
+    },
+    {
+      "id": "pcpanel",
+      "name": "PCPanel",
+      "publisher": "nvdweem",
+      "category": "hardware",
+      "homepage": "https://pcpanel.app",
+      "description": {
+        "es": "Controla el volumen de cada app con las ruedas y botones de tu PCPanel.",
+        "en": "Control each app's volume with your PCPanel's knobs and buttons."
+      },
+      "source": {
+        "type": "githubRelease",
+        "repo": "nvdweem/PCPanel",
+        "asset": "PCPanel-*-setup.exe",
+        "args": [
+          "/VERYSILENT",
+          "/SUPPRESSMSGBOXES",
+          "/NORESTART",
+          "/CURRENTUSER"
+        ],
+        "displayName": "PCPanel"
+      },
+      "color": "#2EA043",
+      "tags": [],
+      "note": {
+        "es": "Es la versión de la comunidad (la oficial ha desaparecido). Solo sirve si tienes el aparato PCPanel.",
+        "en": "This is the community edition (the official one is gone). Only useful if you own a PCPanel device."
+      }
+    },
+    {
+      "id": "millennium",
+      "name": "Millennium",
+      "publisher": "SteamClientHomebrew",
+      "category": "gaming",
+      "homepage": "https://steambrew.app",
+      "description": {
+        "es": "Temas y plugins para el Steam oficial, sin tocar tus juegos.",
+        "en": "Themes and plugins for the official Steam, without touching your games."
+      },
+      "source": {
+        "type": "githubRelease",
+        "repo": "SteamClientHomebrew/Installer",
+        "asset": "MillenniumInstaller-Windows.exe",
+        "args": [],
+        "displayName": "Millennium"
+      },
+      "color": "#1B2838",
+      "tags": [],
+      "note": {
+        "es": "Necesita Steam instalado antes. Su instalador abre ventana (elige tú las opciones). Valve no lo respalda, aunque no va contra sus normas; Defender a veces avisa por error.",
+        "en": "Needs Steam installed first. Its installer opens a window (you pick the options). Valve doesn't endorse it, though it doesn't break its rules; Defender sometimes warns by mistake."
+      },
+      "interactive": true
+    },
+    {
+      "id": "copilot",
+      "name": "Microsoft Copilot",
+      "publisher": "Microsoft",
+      "category": "ai",
+      "homepage": "https://copilot.microsoft.com",
+      "description": {
+        "es": "El asistente de IA de Microsoft, en su propia app.",
+        "en": "Microsoft's AI assistant, in its own app."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Microsoft.Copilot"
+      },
+      "color": "#0078D4",
+      "tags": [],
+      "note": {
+        "es": "Gratis con una cuenta de Microsoft.",
+        "en": "Free with a Microsoft account."
+      }
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "publisher": "Google",
+      "category": "ai",
+      "homepage": "https://gemini.google/",
+      "description": {
+        "es": "Gemini de Google en el escritorio, a un atajo de teclado.",
+        "en": "Google's Gemini on your desktop, one shortcut away."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Google.GeminiDesktop"
+      },
+      "color": "#4285F4",
+      "tags": [],
+      "note": {
+        "es": "Gratis con una cuenta de Google; AI Pro/Ultra dan más.",
+        "en": "Free with a Google account; AI Pro/Ultra give more."
+      }
+    },
+    {
+      "id": "comet",
+      "name": "Comet",
+      "publisher": "Perplexity",
+      "category": "ai",
+      "homepage": "https://www.perplexity.ai/comet",
+      "description": {
+        "es": "El navegador de Perplexity, con su IA buscando por ti en cada página.",
+        "en": "Perplexity's browser, with its AI researching for you on every page."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Perplexity.Comet"
+      },
+      "color": "#20808D",
+      "tags": []
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "publisher": "Ollama",
+      "category": "ai",
+      "homepage": "https://ollama.com",
+      "description": {
+        "es": "Modelos de IA en tu PC, sin internet y gratis.",
+        "en": "AI models on your PC, offline and free."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Ollama.Ollama"
+      },
+      "color": "#1F1F1F",
+      "tags": []
+    },
+    {
+      "id": "lm-studio",
+      "name": "LM Studio",
+      "publisher": "Element Labs",
+      "category": "ai",
+      "homepage": "https://lmstudio.ai",
+      "description": {
+        "es": "Prueba modelos de IA en local con una interfaz muy cómoda.",
+        "en": "Try local AI models with a very friendly interface."
+      },
+      "source": {
+        "type": "winget",
+        "id": "ElementLabs.LMStudio"
+      },
+      "color": "#6E56CF",
+      "tags": []
+    },
+    {
+      "id": "jan",
+      "name": "Jan",
+      "publisher": "Jan",
+      "category": "ai",
+      "homepage": "https://jan.ai",
+      "description": {
+        "es": "Un ChatGPT que funciona en tu PC, sin enviar nada fuera.",
+        "en": "A ChatGPT that runs on your PC, sending nothing out."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Jan.Jan"
+      },
+      "color": "#2563EB",
+      "tags": []
+    },
+    {
+      "id": "gpt4all",
+      "name": "GPT4All",
+      "publisher": "Nomic",
+      "category": "ai",
+      "homepage": "https://www.nomic.ai/gpt4all",
+      "description": {
+        "es": "Chatea con modelos de IA en local, incluso con tus documentos.",
+        "en": "Chat with local AI models, even about your documents."
+      },
+      "source": {
+        "type": "winget",
+        "id": "nomic.gpt4all"
+      },
+      "color": "#22C55E",
+      "tags": []
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "publisher": "Anthropic",
+      "category": "ai",
+      "homepage": "https://claude.com/claude-code",
+      "description": {
+        "es": "Claude programando contigo desde la terminal.",
+        "en": "Claude coding with you from the terminal."
+      },
+      "source": {
+        "type": "winget",
+        "id": "Anthropic.ClaudeCode"
+      },
+      "color": "#D97757",
+      "tags": [],
+      "note": {
+        "es": "Necesita un plan de pago de Claude o una clave de la API.",
+        "en": "Needs a paid Claude plan or an API key."
+      }
+    },
+    {
+      "id": "codex-cli",
+      "name": "Codex CLI",
+      "publisher": "OpenAI",
+      "category": "ai",
+      "homepage": "https://github.com/openai/codex",
+      "description": {
+        "es": "El agente de código de OpenAI, desde la terminal.",
+        "en": "OpenAI's coding agent, from the terminal."
+      },
+      "source": {
+        "type": "winget",
+        "id": "OpenAI.Codex"
+      },
+      "color": "#10A37F",
+      "tags": [],
+      "note": {
+        "es": "Necesita una cuenta de ChatGPT o una clave de la API de OpenAI.",
+        "en": "Needs a ChatGPT account or an OpenAI API key."
+      }
+    },
+    {
+      "id": "copilot-cli",
+      "name": "GitHub Copilot CLI",
+      "publisher": "GitHub",
+      "category": "ai",
+      "homepage": "https://github.com/github/copilot-cli",
+      "description": {
+        "es": "Copilot en la terminal para programar con IA.",
+        "en": "Copilot in the terminal for AI coding."
+      },
+      "source": {
+        "type": "winget",
+        "id": "GitHub.Copilot"
+      },
+      "color": "#24292F",
+      "tags": [],
+      "note": {
+        "es": "Necesita una cuenta de GitHub con Copilot (hay plan gratis limitado).",
+        "en": "Needs a GitHub account with Copilot (limited free plan available)."
+      }
+    },
+    {
+      "id": "anythingllm",
+      "name": "AnythingLLM",
+      "publisher": "Mintplex Labs",
+      "category": "ai",
+      "homepage": "https://anythingllm.com",
+      "description": {
+        "es": "Habla con tus PDFs y documentos usando IA, en local.",
+        "en": "Chat with your PDFs and documents using AI, locally."
+      },
+      "source": {
+        "type": "link",
+        "url": "https://anythingllm.com"
+      },
+      "color": "#46C8FF",
+      "tags": [],
+      "note": {
+        "es": "No está en winget: se abre su página oficial de descarga.",
+        "en": "Not in winget: opens its official download page."
+      }
     }
   ]
 }

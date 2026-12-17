@@ -33,6 +33,14 @@
         "es": "Red y Store",
         "en": "Network and Store"
       }
+    },
+    {
+      "id": "system",
+      "icon": "shield",
+      "name": {
+        "es": "Sistema y copias",
+        "en": "System and backups"
+      }
     }
   ],
   "actions": [
@@ -366,6 +374,261 @@
       "script": "Start-Process -FilePath \"$env:SystemRoot\\System32\\wsreset.exe\"\n'result=ok'",
       "minutes": "<1",
       "timeoutSecs": 120
+    },
+    {
+      "id": "create-restore-point",
+      "group": "system",
+      "recommended": true,
+      "admin": true,
+      "name": {
+        "es": "Crear punto de restauración",
+        "en": "Create a restore point"
+      },
+      "description": {
+        "es": "Guarda una «foto» de Windows para volver atrás si algo sale mal. Si Protección del sistema estaba apagada en C:, la enciende.",
+        "en": "Saves a snapshot of Windows so you can roll back if something goes wrong. Turns on System Protection for C: if it was off."
+      },
+      "script": "$drive = \"$env:SystemDrive\\\"\ntry { Enable-ComputerRestore -Drive $drive } catch { Write-Output \"note=enable-restore-failed\" }\n$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\SystemRestore'\n$prev = (Get-ItemProperty -Path $k -Name SystemRestorePointCreationFrequency -ErrorAction SilentlyContinue).SystemRestorePointCreationFrequency\nNew-ItemProperty -Path $k -Name SystemRestorePointCreationFrequency -PropertyType DWord -Value 0 -Force | Out-Null\ntry {\n    Checkpoint-Computer -Description 'JG Reboots' -RestorePointType 'MODIFY_SETTINGS'\n} finally {\n    if ($null -eq $prev) { Remove-ItemProperty -Path $k -Name SystemRestorePointCreationFrequency -ErrorAction SilentlyContinue }\n    else { New-ItemProperty -Path $k -Name SystemRestorePointCreationFrequency -PropertyType DWord -Value $prev -Force | Out-Null }\n}\nWrite-Output 'result=ok'",
+      "minutes": "1–3",
+      "timeoutSecs": 600
+    },
+    {
+      "id": "backup-drivers",
+      "group": "system",
+      "recommended": false,
+      "admin": true,
+      "name": {
+        "es": "Copia de seguridad de drivers",
+        "en": "Back up installed drivers"
+      },
+      "description": {
+        "es": "Copia todos tus drivers a una carpeta en Documentos. Pásala a un USB antes de formatear y los reinstalas en un momento.",
+        "en": "Copies all your drivers to a folder in Documents. Move it to a USB stick before formatting and reinstall them in a moment."
+      },
+      "script": "$dest = Join-Path ([Environment]::GetFolderPath('MyDocuments')) ('JGReboots-Drivers-' + (Get-Date -Format 'yyyyMMdd-HHmm'))\nNew-Item -ItemType Directory -Path $dest -Force | Out-Null\n& pnputil.exe /export-driver * \"$dest\" | Out-Null\nif ($LASTEXITCODE -ne 0) { throw \"pnputil exit code $LASTEXITCODE\" }\n$size = (Get-ChildItem -LiteralPath $dest -Recurse -Force -File | Measure-Object -Property Length -Sum).Sum\nWrite-Output \"path=$dest\"\nWrite-Output \"size=$([int64]$size)\"\nWrite-Output 'result=ok'",
+      "minutes": "1–5",
+      "timeoutSecs": 1800,
+      "note": {
+        "es": "Para reinstalarlos: botón derecho en Inicio › Terminal (administrador) y «pnputil /add-driver <carpeta>\\*.inf /subdirs /install».",
+        "en": "To reinstall them: right-click Start › Terminal (Admin) and run “pnputil /add-driver <folder>\\*.inf /subdirs /install”."
+      }
+    },
+    {
+      "id": "winget-upgrade-all",
+      "group": "system",
+      "recommended": false,
+      "admin": false,
+      "name": {
+        "es": "Actualizar todas las apps (winget)",
+        "en": "Update all apps with winget"
+      },
+      "description": {
+        "es": "Actualiza de golpe todos los programas que winget conoce, también los que no instalaste con JG Reboots.",
+        "en": "Updates every program winget knows about in one go, including ones you didn't install with JG Reboots."
+      },
+      "script": "$winget = Get-Command -Name 'winget.exe' -ErrorAction SilentlyContinue\nif (-not $winget) { throw 'winget (App Installer) not found' }\n& $winget.Source source update | Out-Null\n& $winget.Source upgrade --all --silent --accept-source-agreements --accept-package-agreements --disable-interactivity\n$code = $LASTEXITCODE\nif ($code -ne 0) { Write-Output \"winget_exit=$code\" }\nWrite-Output 'result=ok'",
+      "minutes": "5–30",
+      "timeoutSecs": 3600,
+      "note": {
+        "es": "Algunos instaladores piden permiso de administrador por su cuenta.",
+        "en": "Some installers ask for administrator permission on their own."
+      },
+      "recipe": false
+    },
+    {
+      "id": "check-windows-update",
+      "group": "system",
+      "recommended": false,
+      "admin": false,
+      "name": {
+        "es": "Buscar actualizaciones de Windows ahora",
+        "en": "Check for Windows updates now"
+      },
+      "description": {
+        "es": "Abre Windows Update y busca actualizaciones ahora mismo.",
+        "en": "Opens Windows Update and checks for updates right now."
+      },
+      "script": "Start-Process 'ms-settings:windowsupdate-action'\nWrite-Output 'result=ok'",
+      "minutes": "<1",
+      "timeoutSecs": 120
+    },
+    {
+      "id": "battery-report",
+      "group": "system",
+      "recommended": false,
+      "admin": false,
+      "name": {
+        "es": "Informe de batería",
+        "en": "Battery report"
+      },
+      "description": {
+        "es": "Crea en el Escritorio un informe con la salud de la batería del portátil: capacidad real frente a la de fábrica y ciclos.",
+        "en": "Creates a laptop battery health report on your Desktop: real capacity versus factory capacity, and cycles."
+      },
+      "script": "$battery = Get-CimInstance -ClassName Win32_Battery -ErrorAction SilentlyContinue\nif (-not $battery) { Write-Output 'note=no-battery'; Write-Output 'result=ok'; return }\n$out = Join-Path ([Environment]::GetFolderPath('Desktop')) 'informe-bateria.html'\n& powercfg.exe /batteryreport /output \"$out\" | Out-Null\nif (Test-Path -LiteralPath $out) { Start-Process $out; Write-Output \"path=$out\" }\nWrite-Output 'result=ok'",
+      "minutes": "<1",
+      "timeoutSecs": 300,
+      "note": {
+        "es": "Solo en portátiles; en un PC de sobremesa no hace nada.",
+        "en": "Laptops only; on a desktop PC it does nothing."
+      }
+    },
+    {
+      "id": "rebuild-icon-cache",
+      "group": "repair",
+      "recommended": false,
+      "admin": false,
+      "name": {
+        "es": "Reconstruir caché de iconos",
+        "en": "Rebuild icon cache"
+      },
+      "description": {
+        "es": "Arregla iconos en blanco o equivocados. El Explorador se reinicia un segundo.",
+        "en": "Fixes blank or wrong icons. Explorer restarts for a second."
+      },
+      "script": "$ErrorActionPreference = 'SilentlyContinue'\n$dir = Join-Path $env:LOCALAPPDATA 'Microsoft\\Windows\\Explorer'\n$files = @()\n$files += Get-ChildItem -LiteralPath $dir -Filter 'iconcache*.db' -Force -File\n$legacy = Join-Path $env:LOCALAPPDATA 'IconCache.db'\nif (Test-Path -LiteralPath $legacy) { $files += Get-Item -LiteralPath $legacy -Force }\n[int64]$freed = 0\nforeach ($f in $files) { $freed += $f.Length }\n& \"$env:WINDIR\\System32\\ie4uinit.exe\" -show\nStop-Process -Name explorer -Force\nStart-Sleep -Seconds 2\nforeach ($f in $files) { Remove-Item -LiteralPath $f.FullName -Force }\nStart-Sleep -Seconds 1\nif (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process \"$env:WINDIR\\explorer.exe\" }\nWrite-Output \"freed=$freed\"",
+      "minutes": "<1",
+      "timeoutSecs": 300,
+      "recipe": false
+    },
+    {
+      "id": "rebuild-search-index",
+      "group": "repair",
+      "recommended": false,
+      "admin": true,
+      "name": {
+        "es": "Reconstruir el índice de búsqueda",
+        "en": "Rebuild Windows Search index"
+      },
+      "description": {
+        "es": "Si el buscador de Inicio no encuentra tus archivos, borra el índice y Windows lo vuelve a crear.",
+        "en": "If Start search can't find your files, deletes the index so Windows builds it again."
+      },
+      "script": "$svc = Get-Service -Name 'WSearch' -ErrorAction SilentlyContinue\nif (-not $svc -or $svc.StartType -eq 'Disabled') { Write-Output 'note=search-service-disabled-skipped'; Write-Output 'result=ok'; return }\nSet-Service -Name 'WSearch' -StartupType Disabled\nStop-Service -Name 'WSearch' -Force -ErrorAction SilentlyContinue\n$deadline = (Get-Date).AddSeconds(30)\nwhile ((Get-Service -Name 'WSearch').Status -ne 'Stopped' -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }\nNew-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows Search' -Name 'SetupCompletedSuccessfully' -PropertyType DWord -Value 0 -Force | Out-Null\n$dir = Join-Path $env:ProgramData 'Microsoft\\Search\\Data\\Applications\\Windows'\nforeach ($n in 'Windows.db', 'Windows-gather.db', 'Windows.edb') {\n    $p = Join-Path $dir $n\n    if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }\n}\n& sc.exe config WSearch start= delayed-auto | Out-Null\nStart-Service -Name 'WSearch'\nWrite-Output 'result=ok'",
+      "minutes": "1",
+      "timeoutSecs": 600,
+      "note": {
+        "es": "Durante un rato el PC trabajará más mientras vuelve a indexar.",
+        "en": "The PC will work harder for a while as it re-indexes."
+      }
+    },
+    {
+      "id": "reset-windows-update",
+      "group": "repair",
+      "recommended": false,
+      "admin": true,
+      "name": {
+        "es": "Reiniciar componentes de Windows Update",
+        "en": "Reset Windows Update components"
+      },
+      "description": {
+        "es": "Para cuando Windows Update se queda atascado o da errores: reinicia sus servicios y su caché, como indica Microsoft.",
+        "en": "For when Windows Update gets stuck or fails: resets its services and cache, following Microsoft's steps."
+      },
+      "script": "$services = 'bits', 'wuauserv', 'cryptsvc'\nforeach ($s in $services) { Stop-Service -Name $s -Force -ErrorAction SilentlyContinue }\nStart-Sleep -Seconds 2\nGet-ChildItem -Path (Join-Path $env:ProgramData 'Microsoft\\Network\\Downloader') -Filter 'qmgr*.dat' -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue\n$targets = @(\n    (Join-Path $env:WINDIR 'SoftwareDistribution\\DataStore'),\n    (Join-Path $env:WINDIR 'SoftwareDistribution\\Download'),\n    (Join-Path $env:WINDIR 'System32\\catroot2')\n)\nforeach ($t in $targets) {\n    if (-not (Test-Path -LiteralPath $t)) { continue }\n    $bak = \"$t.bak\"\n    if (Test-Path -LiteralPath $bak) { Remove-Item -LiteralPath $bak -Recurse -Force -ErrorAction SilentlyContinue }\n    $ok = $false\n    for ($i = 0; $i -lt 5 -and -not $ok; $i++) {\n        try { Rename-Item -LiteralPath $t -NewName (Split-Path -Leaf $bak) -ErrorAction Stop; $ok = $true }\n        catch { foreach ($s in $services) { Stop-Service -Name $s -Force -ErrorAction SilentlyContinue }; Start-Sleep -Seconds 2 }\n    }\n    if (-not $ok) { Write-Output \"note=could-not-rename:$t\" }\n}\nforeach ($s in 'cryptsvc', 'bits', 'wuauserv') { Start-Service -Name $s -ErrorAction SilentlyContinue }\nWrite-Output 'result=ok'",
+      "minutes": "1–2",
+      "timeoutSecs": 600,
+      "note": {
+        "es": "El historial de actualizaciones de Configuración aparecerá vacío; las actualizaciones instaladas siguen ahí.",
+        "en": "The update history in Settings will look empty; installed updates are still there."
+      }
+    },
+    {
+      "id": "clear-browser-cache",
+      "group": "clean",
+      "recommended": false,
+      "admin": false,
+      "name": {
+        "es": "Vaciar caché de navegadores",
+        "en": "Clear browser caches"
+      },
+      "description": {
+        "es": "Borra la caché de Chrome, Edge, Brave, Vivaldi, Helium, Firefox y Zen. Nunca toca contraseñas, cookies ni historial.",
+        "en": "Clears the cache of Chrome, Edge, Brave, Vivaldi, Helium, Firefox and Zen. Never touches passwords, cookies or history."
+      },
+      "script": "$ErrorActionPreference = 'SilentlyContinue'\n$L = $env:LOCALAPPDATA\n$targets = @(\n    @{ proc = 'chrome';  root = \"$L\\Google\\Chrome\\User Data\";            kind = 'chromium' },\n    @{ proc = 'msedge';  root = \"$L\\Microsoft\\Edge\\User Data\";           kind = 'chromium' },\n    @{ proc = 'brave';   root = \"$L\\BraveSoftware\\Brave-Browser\\User Data\"; kind = 'chromium' },\n    @{ proc = 'vivaldi'; root = \"$L\\Vivaldi\\User Data\";                  kind = 'chromium' },\n    @{ proc = 'helium';  root = \"$L\\imput\\Helium\\User Data\";             kind = 'chromium' },\n    @{ proc = 'firefox'; root = \"$L\\Mozilla\\Firefox\\Profiles\";           kind = 'gecko' },\n    @{ proc = 'zen';     root = \"$L\\zen\\Profiles\";                       kind = 'gecko' }\n)\n[int64]$freed = 0\nforeach ($t in $targets) {\n    if (-not (Test-Path -LiteralPath $t.root)) { continue }\n    if (Get-Process -Name $t.proc -ErrorAction SilentlyContinue) { Write-Output (\"skipped=\" + $t.proc + \":running\"); continue }\n    $dirs = @()\n    $profiles = Get-ChildItem -LiteralPath $t.root -Directory -Force\n    if ($t.kind -eq 'chromium') {\n        foreach ($p in $profiles) { foreach ($n in 'Cache', 'Code Cache', 'GPUCache') { $dirs += (Join-Path $p.FullName $n) } }\n        $dirs += (Join-Path $t.root 'ShaderCache'); $dirs += (Join-Path $t.root 'GrShaderCache')\n    } else {\n        foreach ($p in $profiles) { $dirs += (Join-Path $p.FullName 'cache2') }\n    }\n    foreach ($d in $dirs) {\n        if (Test-Path -LiteralPath $d) {\n            $size = (Get-ChildItem -LiteralPath $d -Recurse -Force -File | Measure-Object -Property Length -Sum).Sum\n            if ($size) { $freed += [int64]$size }\n            Remove-Item -LiteralPath $d -Recurse -Force\n        }\n    }\n}\nWrite-Output \"freed=$freed\"",
+      "minutes": "<1",
+      "timeoutSecs": 600,
+      "note": {
+        "es": "Se salta los navegadores que estén abiertos: ciérralos antes.",
+        "en": "Skips any browser that's open: close them first."
+      }
+    },
+    {
+      "id": "dns-cloudflare",
+      "group": "network",
+      "recommended": false,
+      "admin": true,
+      "name": {
+        "es": "DNS de Cloudflare",
+        "en": "Cloudflare DNS"
+      },
+      "description": {
+        "es": "Usa los DNS de Cloudflare (1.1.1.1): rápidos y privados.",
+        "en": "Uses Cloudflare's DNS (1.1.1.1): fast and private."
+      },
+      "script": "$servers = @('1.1.1.1', '1.0.0.1', '2606:4700:4700::1111', '2606:4700:4700::1001')\n$adapters = @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })\nif ($adapters.Count -eq 0) { throw 'No active physical network adapter' }\nforeach ($a in $adapters) {\n    Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses $servers\n    Write-Output (\"adapter=\" + $a.Name)\n}\nClear-DnsClientCache\nWrite-Output 'result=ok'",
+      "minutes": "<1",
+      "timeoutSecs": 120,
+      "recipe": false
+    },
+    {
+      "id": "dns-google",
+      "group": "network",
+      "recommended": false,
+      "admin": true,
+      "name": {
+        "es": "DNS de Google",
+        "en": "Google DNS"
+      },
+      "description": {
+        "es": "Usa los DNS de Google (8.8.8.8).",
+        "en": "Uses Google's DNS (8.8.8.8)."
+      },
+      "script": "$servers = @('8.8.8.8', '8.8.4.4', '2001:4860:4860::8888', '2001:4860:4860::8844')\n$adapters = @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })\nif ($adapters.Count -eq 0) { throw 'No active physical network adapter' }\nforeach ($a in $adapters) {\n    Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses $servers\n    Write-Output (\"adapter=\" + $a.Name)\n}\nClear-DnsClientCache\nWrite-Output 'result=ok'",
+      "minutes": "<1",
+      "timeoutSecs": 120,
+      "recipe": false
+    },
+    {
+      "id": "dns-auto",
+      "group": "network",
+      "recommended": false,
+      "admin": true,
+      "name": {
+        "es": "DNS automáticos",
+        "en": "Automatic DNS"
+      },
+      "description": {
+        "es": "Vuelve a los DNS de tu router o tu operador.",
+        "en": "Goes back to your router's or provider's DNS."
+      },
+      "script": "$adapters = @(Get-NetAdapter -Physical)\nforeach ($a in $adapters) {\n    Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses\n    Write-Output (\"adapter=\" + $a.Name)\n}\nClear-DnsClientCache\nWrite-Output 'result=ok'",
+      "minutes": "<1",
+      "timeoutSecs": 120,
+      "recipe": false
+    },
+    {
+      "id": "renew-ip",
+      "group": "network",
+      "recommended": false,
+      "admin": true,
+      "name": {
+        "es": "Renovar IP",
+        "en": "Release and renew IP"
+      },
+      "description": {
+        "es": "Pide al router una dirección IP nueva. Útil si te quedas sin internet tras cambiar de red.",
+        "en": "Asks the router for a new IP address. Useful if internet drops after changing networks."
+      },
+      "script": "$ErrorActionPreference = 'Continue'\n& ipconfig.exe /release | Out-Null\n& ipconfig.exe /renew | Out-Null\n& ipconfig.exe /flushdns | Out-Null\nWrite-Output 'result=ok'",
+      "minutes": "<1",
+      "timeoutSecs": 120,
+      "note": {
+        "es": "Internet se corta unos segundos.",
+        "en": "Internet drops for a few seconds."
+      },
+      "recipe": false
     }
   ]
 }
