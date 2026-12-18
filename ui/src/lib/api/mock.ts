@@ -645,6 +645,19 @@ export function createMockBackend(): Backend {
     async applyTheme(parts, enable) {
       await sleep(parts.includes('folderIcons') ? 1200 : 600);
       for (const p of parts) themeOn[p] = enable;
+      if (parts.includes('cursors')) themeOn.cursorScheme = enable ? 'macOS (JG Reboots)' : null;
+      store('jgr.theme', themeOn);
+      return { ...themeOn };
+    },
+    async findCursorPacks(dir) {
+      await sleep(400);
+      const names = ['MacOS Tahoe Tail Cursor (With Shadow)', 'MacOS Tahoe Tailless Cursor (With Shadow)', 'MacOS Tahoe Tailless Cursor (Without Shadow)'];
+      return names.map((name) => ({ name, dir: `${dir}\\${name}`, files: Array(17).fill('x.cur') }));
+    },
+    async applyCursorPack(dir) {
+      await sleep(700);
+      themeOn.cursors = false;
+      themeOn.cursorScheme = dir.split('\\').pop() ?? dir;
       store('jgr.theme', themeOn);
       return { ...themeOn };
     },

@@ -74,6 +74,8 @@ export function createTauriBackend(): Backend {
     restartExplorer: () => call('restartExplorer'),
     themeStatus: () => call('themeStatus'),
     applyTheme: (parts, enable) => call('applyTheme', { parts, enable }),
+    findCursorPacks: (dir) => call('findCursorPacks', { dir }),
+    applyCursorPack: (dir) => call('applyCursorPack', { dir }),
 
     getInventory: (refresh) => call('getInventory', { refresh }),
     getHealth: (refresh) => call('getHealth', { refresh }),

@@ -1446,3 +1446,32 @@ pub async fn apply_theme(parts: Vec<jgrcore::theme::Part>, enable: bool) -> CmdR
     })
     .await?
 }
+
+/// The cursor packs (folders with an `install.inf`) in a folder the user picked.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn find_cursor_packs(dir: String) -> CmdResult<Vec<jgrcore::theme::CursorPack>> {
+    blocking(move || Ok(jgrcore::theme::find_cursor_packs(std::path::Path::new(&dir)))).await?
+}
+
+/// Copies one of the user's cursor packs next to the theme and applies it as the user
+/// (never elevated: cursors are a per-user setting). Turning "Cursors" off undoes it.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn apply_cursor_pack(dir: String) -> CmdResult<jgrcore::theme::ThemeStatus> {
+    blocking(move || {
+        if !cfg!(windows) {
+            return Err(other("needs Windows"));
+        }
+        let pack = jgrcore::theme::read_cursor_pack(std::path::Path::new(&dir))?;
+        let macos = theme_dir()?;
+        let themes = macos.parent().ok_or_else(|| other("no themes folder"))?.to_path_buf();
+        let script = jgrcore::theme::install_cursor_pack(&pack, &themes, &macos)?;
+        let cancel = jgrcore::CancelToken::new();
+        match jgrcore::proc::powershell_output(&script, std::time::Duration::from_secs(120), &cancel) {
+            Ok((0, _)) => {}
+            Ok((c, out)) => return Err(other(format!("PowerShell exited with {c}: {}", out.trim()))),
+            Err(e) => return Err(other(e)),
+        }
+        read_theme_status(&macos)
+    })
+    .await?
+}

@@ -4,7 +4,7 @@
   import Toggle from '../controls/Toggle.svelte';
   import Icon from '../../icons/Icon.svelte';
   import { t, type MessageKey } from '../../i18n/index.svelte';
-  import { api, type ThemePart, type ThemeStatus } from '../../api';
+  import { api, type CursorPack, type ThemePart, type ThemeStatus } from '../../api';
   import { toasts } from '../../stores/toasts.svelte';
   import { errorText } from '../../stores/actions';
 
@@ -85,6 +85,44 @@
     playing = sound;
     audio.onended = () => (playing = null);
     audio.play().catch(() => (playing = null));
+  }
+
+  // ── The user's own cursor pack ──
+  let packs = $state<CursorPack[] | null>(null);
+  let packBusy = $state<string | null>(null);
+  let appliedPack = $state<string | null>(null);
+  const MACOS_SCHEME = 'macOS (JG Reboots)';
+  const otherScheme = $derived(status?.cursorScheme && status.cursorScheme !== MACOS_SCHEME ? status.cursorScheme : null);
+
+  async function pickPacks() {
+    try {
+      const dir = await api.pickFolder();
+      if (!dir) return;
+      packBusy = 'search';
+      packs = await api.findCursorPacks(dir);
+      if (!packs.length) toasts.error(t('personalize.mine.none'), t('personalize.mine.noneHint'));
+    } catch (e) {
+      toasts.error(t('common.error'), errorText(e));
+    } finally {
+      packBusy = null;
+    }
+  }
+  async function usePack(p: CursorPack) {
+    if (packBusy || busy) return;
+    packBusy = p.dir;
+    try {
+      status = await api.applyCursorPack(p.dir);
+      appliedPack = p.name;
+      toasts.success(t('personalize.mine.applied', { name: p.name }));
+    } catch (e) {
+      toasts.error(t('common.error'), errorText(e));
+    } finally {
+      packBusy = null;
+    }
+  }
+  async function undoPack() {
+    await set(['cursors'], false, 'cursors');
+    appliedPack = null;
   }
 
   async function restartExplorer() {
@@ -181,6 +219,43 @@
             {/each}
           </div>
         {/if}
+      </section>
+
+      <section>
+        <h2 class="group-title"><Icon name="pointer" size={15} /> {t('personalize.mine.title')}</h2>
+        <div class="group">
+          <div class="row">
+            <span class="label">
+              {t('personalize.mine.lead')}
+              <small>{t('personalize.mine.hint')}</small>
+              {#if otherScheme}<span class="meta"><span class="tag accent">{t('personalize.mine.current', { name: otherScheme })}</span></span>{/if}
+            </span>
+            {#if appliedPack && otherScheme}
+              <button type="button" class="btn sm" disabled={!!busy || !!packBusy} onclick={undoPack}><Icon name="restart" size={14} />{t('personalize.mine.undo')}</button>
+            {/if}
+            <button type="button" class="btn sm" disabled={!!packBusy} onclick={pickPacks}>
+              {#if packBusy === 'search'}<span class="spinner"></span>{:else}<Icon name="folder" size={14} />{/if}
+              {t('personalize.mine.pick')}
+            </button>
+          </div>
+          {#each packs ?? [] as p (p.dir)}
+            <div class="row compact">
+              <span class="chip-icon"><Icon name="pointer" size={15} /></span>
+              <span class="label">
+                {p.name}
+                <small>{t('personalize.mine.count', { count: p.files.filter(Boolean).length })}</small>
+              </span>
+              {#if otherScheme === p.name}
+                <span class="tag ok"><Icon name="check" size={11} />{t('personalize.mine.inUse')}</span>
+              {:else}
+                <button type="button" class="btn sm primary" disabled={!!packBusy || !!busy} onclick={() => usePack(p)}>
+                  {#if packBusy === p.dir}<span class="spinner"></span>{/if}
+                  {t('personalize.mine.use')}
+                </button>
+              {/if}
+            </div>
+          {/each}
+        </div>
       </section>
 
       <section>
