@@ -4090,6 +4090,32 @@
         "es": "No está en winget: se abre su página oficial de descarga.",
         "en": "Not in winget: opens its official download page."
       }
+    },
+    {
+      "id": "snapt",
+      "name": "Snapt",
+      "publisher": "vkardin",
+      "category": "utilities",
+      "homepage": "https://vkardin.github.io/snapt/",
+      "description": {
+        "es": "Capturas como LightShot, hecho en Rust: selecciona, dibuja flechas o texto y copia. También fija capturas encima, saca texto (OCR) y graba GIF.",
+        "en": "LightShot-style screenshots built in Rust: select, draw arrows or text and copy. It also pins shots on top, grabs text (OCR) and records GIFs."
+      },
+      "source": {
+        "type": "githubRelease",
+        "repo": "vkardin/snapt",
+        "asset": "snapt_*_x64-setup.exe",
+        "args": [
+          "/S"
+        ],
+        "displayName": "Snapt"
+      },
+      "color": "#7C3AED",
+      "tags": [],
+      "note": {
+        "es": "Puede quedarse con la tecla Impr Pant si activas «Replace system screenshots» en sus ajustes; al desinstalarla, Windows la recupera.",
+        "en": "It can take over the Print Screen key if you turn on “Replace system screenshots” in its settings; uninstall it and Windows gets the key back."
+      }
     }
   ]
 }

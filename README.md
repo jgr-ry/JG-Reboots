@@ -8,7 +8,7 @@ App de la familia Astra, hecha por **JoseGR**, para dejar a punto un Windows rec
 
 | | |
 |---|---|
-| **Catálogo** | 202 apps en 13 categorías y 10 packs (Oficina, Estudiante, Seguridad, Diseño, IA, Runtimes para juegos…), cada una con su icono. Cada ID de winget está comprobado en el repositorio oficial; las apps que solo publican en GitHub (RustyFiles, Spotifast, YapFast…) se bajan de su release oficial comprobando tamaño y SHA-256. |
+| **Catálogo** | 203 apps en 13 categorías y 10 packs (Oficina, Estudiante, Seguridad, Diseño, IA, Runtimes para juegos…), cada una con su icono. Cada ID de winget está comprobado en el repositorio oficial; las apps que solo publican en GitHub (RustyFiles, Spotifast, YapFast, Snapt…) se bajan de su release oficial comprobando tamaño y SHA-256. |
 | **Instalar en lote** | Selección múltiple, una app cada vez, sin parar si una falla; los instaladores que abren ventanas van al final. |
 | **Perfiles** | Guardar, editar, cargar, exportar e importar (`.jgr`). Un perfil se convierte en receta con un clic. |
 | **Tus apps, a mano** | Al terminar ves dónde se instaló cada app y la abres, vas a su carpeta o le pones un acceso directo en el escritorio con un clic. «Instaladas» reúne las que ya tienes. |
