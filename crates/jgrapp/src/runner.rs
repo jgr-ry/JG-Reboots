@@ -249,6 +249,31 @@ impl SystemRunner {
                 }
             }
             Source::Link { url } => failed(ErrorKind::NoApplicableInstaller, url.clone(), String::new()),
+            Source::GithubRelease { repo, asset, args, .. } => {
+                let (data, a, tag, log) = match jgrcore::github::fetch(repo, asset, events, cancel) {
+                    Ok(x) => x,
+                    Err(o) => return *o,
+                };
+                let file = format!("{id}-{}", install::sanitize(&a.name));
+                let path = dir.join(&file);
+                if let Err(e) = std::fs::write(&path, &data) {
+                    return failed(ErrorKind::DiskFull, a.browser_download_url, e.to_string());
+                }
+                let entry = CacheEntry {
+                    app_id: id.into(),
+                    version: tag,
+                    sha256: cache::sha256_file(&path).unwrap_or_default(),
+                    size: data.len() as u64,
+                    file,
+                    installer_type: jgrcore::github::cache_type(&a.name).into(),
+                    switches: args.clone(),
+                    downloaded_ms: jgrcore::queue::now_ms(),
+                };
+                match self.cache.lock().put(entry) {
+                    Ok(()) => ok(a.browser_download_url, log),
+                    Err(e) => failed(ErrorKind::DiskFull, a.browser_download_url, e.to_string()),
+                }
+            }
         }
     }
 

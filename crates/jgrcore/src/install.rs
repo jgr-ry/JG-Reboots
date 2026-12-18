@@ -88,6 +88,7 @@ impl Installer for SystemInstaller {
             Source::Winget { id, scope, installer_type } => install_winget(&self.winget, id, scope.as_deref(), installer_type.as_deref(), events, cancel),
             Source::TauriUpdater { manifest, pubkey, args, .. } => install_tauri(&self.download_dir, &app.id, manifest, pubkey, args, events, cancel),
             Source::Link { url } => InstallOutcome::failed(ErrorKind::NoApplicableInstaller, format!("open {url}"), String::new()),
+            Source::GithubRelease { repo, asset, args, .. } => install_github(&self.download_dir, &app.id, repo, asset, args, events, cancel),
         }
     }
 }
@@ -295,6 +296,27 @@ fn install_tauri(dir: &Path, app_id: &str, manifest_url: &str, pubkey: &str, arg
     }
     events(InstallEvent::Phase(Phase::Installing));
     let r = run_installer(&path.display().to_string(), args, cancel, log);
+    let _ = std::fs::remove_file(&path);
+    r
+}
+
+fn install_github(dir: &Path, app_id: &str, repo: &str, pattern: &str, args: &[String], events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
+    let (data, asset, _tag, log) = match crate::github::fetch(repo, pattern, events, cancel) {
+        Ok(x) => x,
+        Err(o) => return *o,
+    };
+    let path = dir.join(format!("{app_id}-{}", sanitize(&asset.name)));
+    let write = std::fs::create_dir_all(dir).and_then(|_| {
+        let mut f = std::fs::File::create(&path)?;
+        f.write_all(&data)?;
+        f.sync_all()
+    });
+    if let Err(e) = write {
+        return InstallOutcome::failed(ErrorKind::DiskFull, asset.browser_download_url, format!("{log}Saving {}: {e}\n", path.display()));
+    }
+    events(InstallEvent::Phase(Phase::Installing));
+    let (program, a) = crate::github::command_for(&path.display().to_string(), &asset.name, args);
+    let r = run_installer(&program, &a, cancel, log);
     let _ = std::fs::remove_file(&path);
     r
 }

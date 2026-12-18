@@ -55,6 +55,17 @@
 - [x] 12 utilidades nuevas verificadas (QuickLook, Snipaste, Files, Open-Shell, Process Explorer, Autoruns, Czkawka, gsudo, Flameshot, Espanso, WinDirStat, Nextcloud) → 184 apps.
 - Nota UCPD (24H2): la app escribe el registro con su propia API nativa (no `reg.exe`/`powershell.exe`), así que no la frena el denylist por nombre de proceso del driver UCPD; los widgets usan la directiva `Dsh\AllowNewsAndInterests` (no bloqueada).
 
+**1.3 — IA, apps de GitHub, Personalizar y Windows optimizados**
+- [x] Origen `githubRelease`: última versión estable (sin drafts, prereleases ni nightly) de un repo, URL limitada a `github.com/{repo}/releases/download/`, tamaño y SHA-256 (`digest` de la API) comprobados; MSI con `msiexec`, EXE con sus argumentos silenciosos o en modo interactivo.
+- [x] Apps de GitHub: RustyFiles (aviso de la web falsa rustyfiles.org), Spotifast (Premium + app propia de Spotify), YapFast (beta, riesgo con los Términos de Discord), PCPanel Community Edition, Millennium (temas para Steam, interactivo). Snapt (capturas en Rust, MIT). Más Helium y qView → 203 apps.
+- [x] Categoría y pack IA: Claude, ChatGPT, Copilot, Gemini, Comet, Ollama, LM Studio, Jan, GPT4All, Claude Code, Codex CLI, Copilot CLI y AnythingLLM (enlace).
+- [x] Personalizar: «Tus cursores»: busca packs con install.inf en una carpeta del usuario, los copia y los aplica (deshacer compartido con los cursores macOS). Nunca se reparten packs de terceros.
+- [x] Personalizar: el tema macOS del usuario (sonidos, cursores, iconos de Equipo y Papelera en HKCU sin elevar; icono de carpetas en HKLM con UAC), copia del estado previo y deshacer; vista previa de sonidos (Opus) e imágenes.
+- [x] Windows optimizados (`windows-mods.json`): AtlasOS, ReviOS, tiny11 Builder, Win11 Creator, Win11Debloat; solo fichas e enlaces oficiales (lista blanca en `open_app_url`), nunca ISOs.
+- [x] 39 ajustes nuevos (Explorador, barra de tareas, Edge y Chrome en segundo plano, Windows Update, privacidad…); test que impide que dos ajustes escriban el mismo valor.
+- [x] 13 tareas de mantenimiento nuevas y grupo «Sistema y copias»: punto de restauración y copia de drivers primero, winget upgrade --all, DNS (exclusivos entre sí), reparar Windows Update y la búsqueda, cachés de navegadores e iconos, renovar IP, informe de batería.
+- Descartado: Steam «en Rust» (no hay cliente legítimo y bien valorado); clientes con piratería o DRM (SteamTools, GreenLuma, CreamAPI…); quitar Defender a la fuerza; ISOs modificados de terceros; cursores Golden Gate (sin licencia para redistribuir).
+
 - [ ] Probar los scripts de salud en PCs reales: NVMe, SATA, HDD, USB, RAID Intel RST y portátil.
 - [ ] Juntar las tareas de administrador de un mismo mantenimiento en un solo aviso de UAC (hoy, uno por tarea) y poder cancelarlas.
 

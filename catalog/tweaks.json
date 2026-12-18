@@ -186,6 +186,195 @@
       ]
     },
     {
+      "id": "hide-home-nav",
+      "group": "explorer",
+      "name": {
+        "es": "Quitar «Inicio» del panel lateral",
+        "en": "Hide Home from navigation pane"
+      },
+      "description": {
+        "es": "Quita la entrada «Inicio» de la izquierda del Explorador. Va mejor junto con «Abrir en Este equipo».",
+        "en": "Removes the Home entry from File Explorer's navigation pane. Pair with open-this-pc."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Classes\\CLSID\\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}",
+          "name": "System.IsPinnedToNameSpaceTree",
+          "on": 0
+        }
+      ],
+      "minBuild": 22621
+    },
+    {
+      "id": "hide-gallery-nav",
+      "group": "explorer",
+      "name": {
+        "es": "Quitar «Galería» del panel lateral",
+        "en": "Hide Gallery from navigation pane"
+      },
+      "description": {
+        "es": "Quita la «Galería» de fotos del panel izquierdo del Explorador.",
+        "en": "Removes Gallery from File Explorer's navigation pane."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Classes\\CLSID\\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}",
+          "name": "System.IsPinnedToNameSpaceTree",
+          "on": 0
+        }
+      ],
+      "recommended": true,
+      "minBuild": 22621
+    },
+    {
+      "id": "drive-letters-first",
+      "group": "explorer",
+      "name": {
+        "es": "Letra de unidad delante del nombre",
+        "en": "Show drive letters first"
+      },
+      "description": {
+        "es": "En «Este equipo» verás «(C:) Disco local» en vez de «Disco local (C:)».",
+        "en": "Shows '(C:) Local Disk' instead of 'Local Disk (C:)'."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "ShowDriveLettersFirst",
+          "on": 4
+        }
+      ]
+    },
+    {
+      "id": "compact-view",
+      "group": "explorer",
+      "name": {
+        "es": "Vista compacta en el Explorador",
+        "en": "File Explorer compact view"
+      },
+      "description": {
+        "es": "Reduce el espacio entre archivos para que quepan más en pantalla (como en Windows 10).",
+        "en": "Reduces padding between items in File Explorer (Windows 10-like density)."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "UseCompactMode",
+          "on": 1
+        }
+      ],
+      "minBuild": 22000
+    },
+    {
+      "id": "file-transfer-details",
+      "group": "explorer",
+      "name": {
+        "es": "Ver detalles al copiar archivos",
+        "en": "Show file transfer details"
+      },
+      "description": {
+        "es": "La ventana de copiar/mover sale abierta con la velocidad y el gráfico desde el principio.",
+        "en": "Copy/move dialog opens in 'More details' mode by default."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\OperationStatusManager",
+          "name": "EnthusiastMode",
+          "on": 1
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "no-shortcut-suffix",
+      "group": "explorer",
+      "name": {
+        "es": "Quitar « - Acceso directo» del nombre",
+        "en": "Remove ' - Shortcut' suffix"
+      },
+      "description": {
+        "es": "Los accesos directos nuevos ya no llevan la coletilla « - Acceso directo».",
+        "en": "New shortcuts no longer get the ' - Shortcut' suffix."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\NamingTemplates",
+          "name": "ShortcutNameTemplate",
+          "on": "%s.lnk"
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "no-give-access-menu",
+      "group": "explorer",
+      "name": {
+        "es": "Quitar «Conceder acceso a» del menú contextual",
+        "en": "Remove 'Give access to' context menu"
+      },
+      "description": {
+        "es": "Quita la opción de compartir en red del clic derecho, que casi nadie usa.",
+        "en": "Removes the 'Give access to' (network sharing) entry from the right-click menu."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Blocked",
+          "name": "{f81e9010-6ea4-11ce-a7ff-00aa003ca9f6}",
+          "on": ""
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "no-ask-copilot-menu",
+      "group": "explorer",
+      "name": {
+        "es": "Quitar «Preguntar a Copilot» del clic derecho",
+        "en": "Remove 'Ask Copilot' context menu"
+      },
+      "description": {
+        "es": "Quita la entrada de Copilot que aparece al hacer clic derecho en archivos.",
+        "en": "Removes the 'Ask Copilot' entry from the file context menu."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Blocked",
+          "name": "{CB3B0003-8088-4EDE-8769-8B354AB2FF8C}",
+          "on": ""
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Blocked",
+          "name": "{ED215C26-C810-49CE-929E-31D7E83A82E9}",
+          "on": ""
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Blocked",
+          "name": "{DB6BACB1-FC31-4B28-9C53-7240A4F98404}",
+          "on": ""
+        }
+      ],
+      "recommended": true,
+      "minBuild": 22000
+    },
+    {
       "id": "dark-mode",
       "group": "appearance",
       "name": {
@@ -620,6 +809,87 @@
       ]
     },
     {
+      "id": "no-accessibility-hotkeys",
+      "group": "gaming",
+      "name": {
+        "es": "Que Shift x5 no te saque del juego",
+        "en": "Disable Sticky/Filter/Toggle Keys shortcuts"
+      },
+      "description": {
+        "es": "Quita los avisos de Teclas especiales (Shift 5 veces), Teclas filtro (Shift derecho 8 s) y Teclas de alternancia (Bloq Num 8 s). Las funciones siguen disponibles en Configuración.",
+        "en": "Disables the Sticky Keys (Shift x5), Filter Keys (right Shift 8s) and Toggle Keys (NumLock 8s) hotkeys."
+      },
+      "restart": "signOut",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Control Panel\\Accessibility\\StickyKeys",
+          "name": "Flags",
+          "on": "506",
+          "default": "510"
+        },
+        {
+          "hive": "HKCU",
+          "key": "Control Panel\\Accessibility\\Keyboard Response",
+          "name": "Flags",
+          "on": "122",
+          "default": "126"
+        },
+        {
+          "hive": "HKCU",
+          "key": "Control Panel\\Accessibility\\ToggleKeys",
+          "name": "Flags",
+          "on": "58",
+          "default": "62"
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "no-gamebar-controller",
+      "group": "gaming",
+      "name": {
+        "es": "El botón Xbox del mando no abre la Game Bar",
+        "en": "Controller Xbox button doesn't open Game Bar"
+      },
+      "description": {
+        "es": "Pulsar el botón Xbox del mando ya no abre la Game Bar encima del juego (útil con Steam Big Picture).",
+        "en": "The controller's Xbox/guide button no longer opens Game Bar."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\GameBar",
+          "name": "UseNexusForGameBarEnabled",
+          "on": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "no-gamebar-tips",
+      "group": "gaming",
+      "name": {
+        "es": "Sin aviso de Game Bar al abrir juegos",
+        "en": "No Game Bar tips at game start"
+      },
+      "description": {
+        "es": "Quita el aviso de «pulsa Win+G» que sale al arrancar un juego.",
+        "en": "Removes the Game Bar startup tip shown when a game launches."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\GameBar",
+          "name": "ShowStartupPanel",
+          "on": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
       "id": "no-startup-delay",
       "group": "performance",
       "name": {
@@ -701,6 +971,225 @@
           "hive": "HKLM",
           "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppModelUnlock",
           "name": "AllowDevelopmentWithoutDevLicense",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "no-auto-reboot",
+      "group": "system",
+      "name": {
+        "es": "Que Windows Update no reinicie solo con sesión abierta",
+        "en": "No auto-restart with signed-in users"
+      },
+      "description": {
+        "es": "Si estás con la sesión iniciada, Windows no reiniciará por su cuenta para instalar actualizaciones; te avisará. Windows Update dirá que «algunas opciones las administra tu organización».",
+        "en": "Windows Update won't auto-restart while a user is signed in. Windows Update will say “some settings are managed by your organization”."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+          "name": "NoAutoRebootWithLoggedOnUsers",
+          "on": 1
+        },
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+          "name": "AUOptions",
+          "on": 4
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "restart-notification",
+      "group": "system",
+      "name": {
+        "es": "Avisar cuando haga falta reiniciar por actualizaciones",
+        "en": "Notify when an update restart is required"
+      },
+      "description": {
+        "es": "Windows te avisa con una notificación cuando una actualización necesita reiniciar, en vez de hacerlo en silencio.",
+        "en": "Shows a notification when Windows Update needs a restart."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings",
+          "name": "RestartNotificationsAllowed2",
+          "on": 1
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "no-driver-updates",
+      "group": "system",
+      "name": {
+        "es": "Que Windows Update no instale drivers",
+        "en": "Exclude drivers from Windows Update"
+      },
+      "description": {
+        "es": "Windows Update deja de cambiarte drivers (por ejemplo el de la gráfica NVIDIA/AMD). Tendrás que actualizarlos tú. Windows Update dirá que «algunas opciones las administra tu organización».",
+        "en": "Windows Update stops installing driver-class updates (keep your own GPU driver). Windows Update will say “some settings are managed by your organization”."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+          "name": "ExcludeWUDriversInQualityUpdate",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "verbose-status",
+      "group": "system",
+      "name": {
+        "es": "Mensajes detallados al arrancar y apagar",
+        "en": "Verbose startup/shutdown status"
+      },
+      "description": {
+        "es": "En vez de «Espera…», Windows dice qué está haciendo al encender/apagar. Útil para ver qué tarda.",
+        "en": "Shows detailed status messages during startup, shutdown, logon and logoff."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+          "name": "VerboseStatus",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "bsod-details",
+      "group": "system",
+      "name": {
+        "es": "Pantallazo azul con detalles técnicos",
+        "en": "Detailed BSoD parameters"
+      },
+      "description": {
+        "es": "Si hay pantallazo, muestra los códigos técnicos del error para poder buscarlo.",
+        "en": "Shows stop-error parameters on the blue/black screen."
+      },
+      "restart": "reboot",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Control\\CrashControl",
+          "name": "DisplayParameters",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "no-autoplay",
+      "group": "system",
+      "name": {
+        "es": "Desactivar reproducción automática",
+        "en": "Disable AutoPlay"
+      },
+      "description": {
+        "es": "Al meter un USB o una tarjeta ya no salta el menú de «¿qué quieres hacer?».",
+        "en": "No AutoPlay prompt when inserting USB drives/media."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\AutoplayHandlers",
+          "name": "DisableAutoplay",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "printer-no-auto-default",
+      "group": "system",
+      "name": {
+        "es": "Que Windows no cambie la impresora predeterminada",
+        "en": "Don't let Windows manage default printer"
+      },
+      "description": {
+        "es": "Windows deja de cambiar la impresora predeterminada a la última que usaste.",
+        "en": "Stops Windows from switching the default printer to the last used one."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows NT\\CurrentVersion\\Windows",
+          "name": "LegacyDefaultPrinterMode",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "clipboard-history",
+      "group": "system",
+      "name": {
+        "es": "Activar historial del portapapeles (Win+V)",
+        "en": "Enable clipboard history (Win+V)"
+      },
+      "description": {
+        "es": "Con Win+V ves lo último que has copiado, no solo lo último. Se queda en tu PC.",
+        "en": "Enables clipboard history (Win+V). Stored locally."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Clipboard",
+          "name": "EnableClipboardHistory",
+          "on": 1
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "no-lock-screen",
+      "group": "system",
+      "name": {
+        "es": "Saltar la pantalla de bloqueo",
+        "en": "Skip the lock screen"
+      },
+      "description": {
+        "es": "Al encender o bloquear vas directo a meter el PIN/contraseña, sin la pantalla de la foto y la hora.",
+        "en": "Goes straight to the sign-in prompt, skipping the lock screen."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Personalization",
+          "name": "NoLockScreen",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "no-startup-sound",
+      "group": "system",
+      "name": {
+        "es": "Quitar el sonido de inicio de Windows",
+        "en": "Disable Windows startup sound"
+      },
+      "description": {
+        "es": "Windows deja de sonar al encender (para todos los usuarios).",
+        "en": "Turns off the startup sound for all users."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+          "name": "DisableStartupSound",
           "on": 1
         }
       ]
@@ -1518,6 +2007,214 @@
       ]
     },
     {
+      "id": "taskbar-never-combine",
+      "group": "appearance",
+      "name": {
+        "es": "Barra de tareas: no agrupar nunca",
+        "en": "Taskbar: never combine buttons"
+      },
+      "description": {
+        "es": "Cada ventana sale como su propio botón con su nombre, como en Windows 10 clásico.",
+        "en": "Each window gets its own labelled taskbar button."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarGlomLevel",
+          "on": 2
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "MMTaskbarGlomLevel",
+          "on": 2
+        }
+      ]
+    },
+    {
+      "id": "taskbar-last-active-click",
+      "group": "appearance",
+      "name": {
+        "es": "Clic en la barra = última ventana activa",
+        "en": "Taskbar click opens last active window"
+      },
+      "description": {
+        "es": "Si una app tiene varias ventanas, al pulsar su icono te lleva directo a la última que usaste en vez de enseñar miniaturas.",
+        "en": "Clicking a grouped taskbar icon focuses the last active window instead of showing thumbnails."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "LastActiveClick",
+          "on": 1
+        }
+      ]
+    },
+    {
+      "id": "alt-tab-windows-only",
+      "group": "appearance",
+      "name": {
+        "es": "Alt+Tab solo con ventanas (sin pestañas de Edge)",
+        "en": "Alt+Tab shows windows only"
+      },
+      "description": {
+        "es": "Alt+Tab deja de llenarse con pestañas de Edge; solo salen ventanas.",
+        "en": "Stops Edge tabs from appearing in Alt+Tab."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "MultiTaskingAltTabFilter",
+          "on": 3
+        }
+      ],
+      "recommended": true,
+      "minBuild": 19042
+    },
+    {
+      "id": "no-snap-flyout",
+      "group": "appearance",
+      "name": {
+        "es": "Quitar el menú de Snap al pasar por maximizar",
+        "en": "Disable Snap layouts flyout"
+      },
+      "description": {
+        "es": "Ya no sale el cuadro de diseños al pasar el ratón por el botón maximizar ni al arrastrar la ventana arriba. Win+Z sigue funcionando.",
+        "en": "Disables the Snap layouts flyout on the maximize button and the top-of-screen snap bar."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "EnableSnapAssistFlyout",
+          "on": 0
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "EnableSnapBar",
+          "on": 0
+        }
+      ],
+      "minBuild": 22000
+    },
+    {
+      "id": "no-aero-shake",
+      "group": "appearance",
+      "name": {
+        "es": "Desactivar «agitar para minimizar»",
+        "en": "Disable title bar shake"
+      },
+      "description": {
+        "es": "Si sacudes una ventana ya no se minimizan las demás sin querer.",
+        "en": "Shaking a window no longer minimizes all others."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "DisallowShaking",
+          "on": 1
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "jpeg-wallpaper-100",
+      "group": "appearance",
+      "name": {
+        "es": "Fondo de pantalla a máxima calidad",
+        "en": "Full-quality JPEG wallpaper"
+      },
+      "description": {
+        "es": "Windows comprime los fondos JPG y se ven peor; esto lo deja al 100%. Vuelve a poner tu fondo después para que se note.",
+        "en": "Stops Windows from recompressing JPEG wallpapers (import quality 100). Re-apply the wallpaper afterwards."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Control Panel\\Desktop",
+          "name": "JPEGImportQuality",
+          "on": 100
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "always-show-scrollbars",
+      "group": "appearance",
+      "name": {
+        "es": "Barras de desplazamiento siempre visibles",
+        "en": "Always show scrollbars"
+      },
+      "description": {
+        "es": "Las barras de scroll no se esconden solas en las apps modernas.",
+        "en": "Scrollbars in modern apps stay visible instead of auto-hiding."
+      },
+      "restart": "signOut",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Control Panel\\Accessibility",
+          "name": "DynamicScrollbars",
+          "on": 0
+        }
+      ]
+    },
+    {
+      "id": "this-pc-desktop-icon",
+      "group": "appearance",
+      "name": {
+        "es": "Icono «Este equipo» en el escritorio",
+        "en": "Show This PC on desktop"
+      },
+      "description": {
+        "es": "Pone el icono de «Este equipo» en el escritorio.",
+        "en": "Shows the This PC icon on the desktop."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\HideDesktopIcons\\NewStartPanel",
+          "name": "{20D04FE0-3AEA-1069-A2D8-08002B30309D}",
+          "on": 0
+        }
+      ]
+    },
+    {
+      "id": "hide-spotlight-icon",
+      "group": "appearance",
+      "name": {
+        "es": "Quitar el icono «Más información sobre esta imagen»",
+        "en": "Hide 'Learn about this picture' icon"
+      },
+      "description": {
+        "es": "Si usas Windows Spotlight de fondo, quita el icono pesado que sale en el escritorio.",
+        "en": "Hides the Spotlight 'Learn about this picture' desktop icon."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\HideDesktopIcons\\NewStartPanel",
+          "name": "{2cc5ca98-6485-489a-920e-b3e88a6ccce3}",
+          "on": 1
+        }
+      ],
+      "recommended": true,
+      "minBuild": 22621
+    },
+    {
       "id": "no-telemetry-tasks",
       "group": "privacy",
       "name": {
@@ -1563,6 +2260,117 @@
           "name": "HttpAcceptLanguageOptOut",
           "on": 1,
           "default": 0
+        }
+      ]
+    },
+    {
+      "id": "no-error-reporting",
+      "group": "privacy",
+      "name": {
+        "es": "No enviar informes de errores a Microsoft",
+        "en": "Disable Windows Error Reporting"
+      },
+      "description": {
+        "es": "Cuando algo se cuelga, Windows deja de mandar el informe a Microsoft.",
+        "en": "Windows Error Reporting stops sending problem reports to Microsoft."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Error Reporting",
+          "name": "Disabled",
+          "on": 1
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "edge-no-telemetry",
+      "group": "privacy",
+      "name": {
+        "es": "Edge: no mandar datos de uso",
+        "en": "Edge: no diagnostic/personalization data"
+      },
+      "description": {
+        "es": "Edge deja de mandar tu historial y uso a Microsoft para anuncios y deja de enviar diagnósticos opcionales. Edge mostrará «Tu organización administra el explorador»: es normal, solo indica que hay una directiva puesta.",
+        "en": "Stops Edge from sending browsing data for ad personalization and optional diagnostic data. Edge will show “Your browser is managed by your organization”: that's normal, it only means a policy is set."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "PersonalizationReportingEnabled",
+          "on": 0
+        },
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "DiagnosticData",
+          "on": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "edge-no-ads",
+      "group": "privacy",
+      "name": {
+        "es": "Edge: sin sugerencias, Rewards ni cupones",
+        "en": "Edge: no recommendations, Rewards or shopping"
+      },
+      "description": {
+        "es": "Quita los avisos de «prueba esto», Microsoft Rewards, el asistente de compras y la pantalla de primer inicio de Edge. Edge mostrará «Tu organización administra el explorador»: es normal, solo indica que hay una directiva puesta.",
+        "en": "Disables Edge feature recommendations, Microsoft Rewards, shopping assistant and the first-run experience. Edge will show “Your browser is managed by your organization”: that's normal, it only means a policy is set."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "ShowRecommendationsEnabled",
+          "on": 0
+        },
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "EdgeShoppingAssistantEnabled",
+          "on": 0
+        },
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "ShowMicrosoftRewards",
+          "on": 0
+        },
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "HideFirstRunExperience",
+          "on": 1
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "edge-no-sidebar",
+      "group": "privacy",
+      "name": {
+        "es": "Edge: quitar la barra lateral",
+        "en": "Edge: hide sidebar"
+      },
+      "description": {
+        "es": "Quita la barra lateral derecha de Edge (herramientas, apps…). Edge mostrará «Tu organización administra el explorador»: es normal, solo indica que hay una directiva puesta.",
+        "en": "Hides the Edge sidebar (hubs). Edge will show “Your browser is managed by your organization”: that's normal, it only means a policy is set."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "HubsSidebarEnabled",
+          "on": 0
         }
       ]
     },
@@ -1647,6 +2455,114 @@
           "key": "SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling",
           "name": "PowerThrottlingOff",
           "on": 1
+        }
+      ]
+    },
+    {
+      "id": "edge-no-startup-boost",
+      "group": "performance",
+      "name": {
+        "es": "Edge: que no arranque en segundo plano al encender",
+        "en": "Edge: disable Startup boost"
+      },
+      "description": {
+        "es": "Edge se carga a escondidas al iniciar sesión aunque no lo uses. Esto lo para y ahorra RAM y arranque. Edge mostrará «Tu organización administra el explorador»: es normal, solo indica que hay una directiva puesta.",
+        "en": "Stops Edge processes from starting at sign-in and relaunching in the background. Edge will show “Your browser is managed by your organization”: that's normal, it only means a policy is set."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "StartupBoostEnabled",
+          "on": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "edge-no-background",
+      "group": "performance",
+      "name": {
+        "es": "Edge: cerrar del todo al cerrar la ventana",
+        "en": "Edge: no background mode"
+      },
+      "description": {
+        "es": "Cuando cierras Edge se cierra de verdad, sin quedarse en la bandeja gastando memoria. Edge mostrará «Tu organización administra el explorador»: es normal, solo indica que hay una directiva puesta.",
+        "en": "Edge fully exits when its last window closes. Edge will show “Your browser is managed by your organization”: that's normal, it only means a policy is set."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "BackgroundModeEnabled",
+          "on": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "chrome-no-background",
+      "group": "performance",
+      "name": {
+        "es": "Chrome: no seguir abierto en segundo plano",
+        "en": "Chrome: no background mode"
+      },
+      "description": {
+        "es": "Impide que Chrome (o extensiones) lo dejen corriendo escondido tras cerrarlo.",
+        "en": "Prevents Chrome from staying resident after closing."
+      },
+      "restart": "none",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Google\\Chrome",
+          "name": "BackgroundModeEnabled",
+          "on": 0
+        }
+      ]
+    },
+    {
+      "id": "no-folder-type-discovery",
+      "group": "performance",
+      "name": {
+        "es": "Explorador más rápido en carpetas grandes",
+        "en": "Disable automatic folder type discovery"
+      },
+      "description": {
+        "es": "El Explorador deja de analizar cada carpeta para adivinar si es de fotos, música… Las carpetas con muchos archivos abren más rápido. Todas usan la misma vista.",
+        "en": "Stops Explorer from sniffing folder contents to pick a template; large folders open faster. All folders use the generic view."
+      },
+      "restart": "explorer",
+      "values": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\Bags\\AllFolders\\Shell",
+          "name": "FolderType",
+          "on": "NotSpecified"
+        }
+      ]
+    },
+    {
+      "id": "search-indexing-off",
+      "group": "performance",
+      "name": {
+        "es": "Apagar el indexado de búsqueda de Windows",
+        "en": "Disable Windows Search indexing service"
+      },
+      "description": {
+        "es": "Para el servicio que indexa tus archivos todo el rato. Útil si usas «Everything» para buscar. La búsqueda de archivos del menú Inicio y de Outlook irá más lenta.",
+        "en": "Disables the WSearch service. Use with Everything; Start/Outlook file search gets slower."
+      },
+      "restart": "reboot",
+      "values": [
+        {
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Services\\WSearch",
+          "name": "Start",
+          "on": 4,
+          "default": 2
         }
       ]
     }

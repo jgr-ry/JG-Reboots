@@ -19,6 +19,8 @@
     { view: 'cleanup', icon: 'sparkle', key: 'sidebar.cleanup' },
     { view: 'optimize', icon: 'bolt', key: 'sidebar.optimize' },
     { view: 'tweaks', icon: 'sliders', key: 'sidebar.tweaks' },
+    { view: 'personalize', icon: 'paint', key: 'sidebar.personalize' },
+    { view: 'winmods', icon: 'windows', key: 'sidebar.winmods' },
   ];
   const AUTOMATE: NavItem[] = [
     { view: 'recipes', icon: 'layers', key: 'sidebar.recipes' },

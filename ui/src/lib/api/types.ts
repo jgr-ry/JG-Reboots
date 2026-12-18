@@ -19,7 +19,8 @@ export interface Pack {
 export type Source =
   | { type: 'winget'; id: string; scope?: 'user' | 'machine'; installerType?: string }
   | { type: 'tauriUpdater'; manifest: string; pubkey: string; displayName: string; args: string[] }
-  | { type: 'link'; url: string };
+  | { type: 'link'; url: string }
+  | { type: 'githubRelease'; repo: string; asset: string; args: string[]; displayName: string };
 
 export interface App {
   id: string;
@@ -652,6 +653,15 @@ export interface Backend {
   applyTweaks(changes: { id: string; enable: boolean }[], removeAppx: string[]): Promise<ApplyResult>;
   restartExplorer(): Promise<void>;
 
+  /** Which parts of the macOS theme are on. */
+  themeStatus(): Promise<ThemeStatus>;
+  /** Turns parts of the macOS theme on or off; the folder icon asks for administrator. */
+  applyTheme(parts: ThemePart[], enable: boolean): Promise<ThemeStatus>;
+  /** Cursor packs inside a folder the user picked. */
+  findCursorPacks(dir: string): Promise<CursorPack[]>;
+  /** Copies and applies one of the user's cursor packs; turning cursors off undoes it. */
+  applyCursorPack(dir: string): Promise<ThemeStatus>;
+
   getInventory(refresh: boolean): Promise<InventoryInfo>;
   /** Disk wear, battery, TPM, RAM slots, monitors… as the user. */
   getHealth(refresh: boolean): Promise<Health>;
@@ -715,4 +725,30 @@ export interface Backend {
   updateInfo(): Promise<UpdatesInfo>;
   updateCheck(): Promise<UpdateAvailable | null>;
   updateInstall(): Promise<void>;
+}
+
+export type ThemePart = 'sounds' | 'cursors' | 'icons' | 'folderIcons';
+export type ThemeStatus = Record<ThemePart, boolean> & {
+  /** The cursor scheme in use (null for Windows' own). */
+  cursorScheme?: string | null;
+};
+/** A cursor pack the user already has (a folder with its install.inf). */
+export interface CursorPack {
+  name: string;
+  dir: string;
+  files: string[];
+}
+
+export interface WindowsMod {
+  id: string;
+  name: string;
+  kind: 'playbook' | 'isoBuilder' | 'tool';
+  level: 'easy' | 'medium' | 'advanced';
+  defender: 'kept' | 'optional' | 'offByDefault';
+  site: string;
+  github: string;
+  windows: Localized;
+  summary: Localized;
+  risk: Localized;
+  reversible: Localized;
 }

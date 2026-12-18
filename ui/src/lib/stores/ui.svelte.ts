@@ -9,6 +9,8 @@ export type View =
   | 'settings'
   | 'inventory'
   | 'tweaks'
+  | 'personalize'
+  | 'winmods'
   | 'cleanup'
   | 'optimize'
   | 'recipes'

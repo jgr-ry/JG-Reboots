@@ -106,6 +106,17 @@ pub enum Source {
     /// the vendor's site): the app opens the official download page instead.
     #[serde(rename_all = "camelCase")]
     Link { url: String },
+    /// An installer published on the app's official GitHub repository (not in winget): the
+    /// newest stable release's asset named like `asset` (`*` = version), run with `args`.
+    #[serde(rename_all = "camelCase")]
+    GithubRelease {
+        repo: String,
+        asset: String,
+        #[serde(default)]
+        args: Vec<String>,
+        /// Start of its name in "Apps & features", used to tell whether it is installed.
+        display_name: String,
+    },
 }
 
 impl Source {
@@ -209,6 +220,21 @@ impl Catalog {
                 Source::Link { url } => {
                     if !url.starts_with("https://") {
                         errs.push(format!("{at}: link must be https"));
+                    }
+                }
+                Source::GithubRelease { repo, asset, display_name, args } => {
+                    if !crate::github::valid_repo(repo) {
+                        errs.push(format!("{at}: invalid GitHub repo {repo}"));
+                    }
+                    if !crate::github::valid_pattern(asset) {
+                        errs.push(format!("{at}: invalid asset name {asset}"));
+                    }
+                    if display_name.trim().len() < 3 {
+                        errs.push(format!("{at}: displayName is too short"));
+                    }
+                    // Without silent switches an exe opens its wizard: the app must say so.
+                    if args.is_empty() && !asset.to_ascii_lowercase().ends_with(".msi") && !a.interactive {
+                        errs.push(format!("{at}: no silent arguments, mark it interactive"));
                     }
                 }
             }

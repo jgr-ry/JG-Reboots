@@ -47,9 +47,13 @@
   const selectedActions = $derived((cat?.actions ?? []).filter((a) => sel.has(a.id)));
   const selectedFree = $derived(selectedActions.reduce((n, a) => n + (sizes?.[a.id] ?? 0), 0));
 
+  /** Only one DNS choice at a time: picking one unticks the others. */
+  const DNS = ['dns-cloudflare', 'dns-google', 'dns-auto'];
   function toggle(id: string, v: boolean) {
-    if (v) sel.add(id);
-    else sel.delete(id);
+    if (v) {
+      if (DNS.includes(id)) for (const d of DNS) sel.delete(d);
+      sel.add(id);
+    } else sel.delete(id);
   }
   function selectRecommended() {
     for (const a of recommended) sel.add(a.id);
@@ -73,8 +77,11 @@
   async function run() {
     busy = true;
     try {
-      // Quick cleanups first, the long repairs after, and anything that needs a restart last.
-      const order = (a: MaintenanceAction) => (a.reboot ? 3 : a.group === 'clean' ? 0 : a.group === 'repair' ? 1 : 2);
+      // The restore point and the driver copy before anything changes, then the quick
+      // cleanups, the long repairs after, and anything that needs a restart last.
+      const FIRST = ['create-restore-point', 'backup-drivers'];
+      const order = (a: MaintenanceAction) =>
+        FIRST.includes(a.id) ? -1 : a.reboot ? 3 : a.group === 'clean' ? 0 : a.group === 'repair' ? 1 : 2;
       const steps: Step[] = [...selectedActions].sort((a, b) => order(a) - order(b)).map((a) => ({ type: 'maintenance', id: a.id }));
       sel.clear();
       await runSteps(steps, t('optimize.batchTitle'));

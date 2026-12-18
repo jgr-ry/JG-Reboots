@@ -77,6 +77,8 @@ Todo lo que hace la cola es un `Step`:
 | `getTweaks()` | `TweaksInfo` | Grupos, ajustes con su estado actual (`on`) y si piden administrador; apps de Windows que se pueden quitar y cuáles están instaladas. |
 | `applyTweaks(changes, removeAppx)` | `{ results, restart, declined }` | `changes: { id, enable }[]`. Lo del usuario se escribe directo; lo de administrador, con un solo UAC. `restart`: `none`, `explorer`, `signout`, `reboot`. |
 | `restartExplorer()` | — | |
+| `themeStatus()` | `{ sounds, cursors, icons, folderIcons }` | Qué partes del tema macOS están puestas. |
+| `applyTheme(parts, enable)` | lo mismo | `parts`: `sounds`, `cursors`, `icons`, `folderIcons`. Las tres primeras se escriben en HKCU sin elevar; `folderIcons` pide administrador. Guarda el estado previo y lo devuelve al quitar. |
 
 ## Limpiar Windows
 

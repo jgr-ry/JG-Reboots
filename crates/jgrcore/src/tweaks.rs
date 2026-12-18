@@ -355,6 +355,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn no_two_tweaks_write_the_same_value() {
+        // Undo restores what was there before: two tweaks owning one value would fight.
+        let c = TweakCatalog::bundled().unwrap();
+        let mut seen = std::collections::HashMap::new();
+        for t in &c.tweaks {
+            for v in &t.values {
+                let k = (format!("{:?}", v.hive), v.key.to_lowercase(), v.name.to_lowercase());
+                if let Some(other) = seen.insert(k.clone(), t.id.clone()) {
+                    panic!("{} and {other} both write {k:?}", t.id);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn live_refresh_targets_only_appearance() {
         assert!(live_refresh_script(&["no-telemetry-tasks", "gpu-scheduling"]).is_none());
         let s = live_refresh_script(&["fewer-animations", "no-mouse-acceleration", "dark-mode"]).unwrap();
