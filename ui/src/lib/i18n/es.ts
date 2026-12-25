@@ -796,6 +796,8 @@ const es = {
   whatsNew: {
     title: 'Novedades de JG Reboots {version}',
     ok: 'Entendido',
+    v1_3_2:
+      "Quitar OneDrive ya no reemplaza archivos más nuevos de tu PC al devolver Escritorio y Documentos.\nDeshacer un ajuste o el tema de macOS devuelve siempre lo que tenía este PC, también si dices que no al permiso de administrador.\nRestaurar una copia que falla deja el archivo que había, y una copia solo puede tocar lo que es de cada app.\nSi volver a descargar una app falla, se conserva el instalador que ya tenías.\n«Continuar» después de reiniciar ya no pierde los pasos pendientes.",
     v1_3_1:
       'JG Reboots vuelve a actualizarse solo: ahora busca las versiones nuevas directamente en su página de GitHub y comprueba cada descarga antes de instalarla.\nAstra y Astra Zip se instalan desde sus páginas oficiales de GitHub.\nActualizar ya no puede cortar una instalación o unos ajustes a medias: espera a que terminen.',
     v1_3_0:

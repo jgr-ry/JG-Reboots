@@ -795,6 +795,8 @@ const en: Messages = {
   whatsNew: {
     title: 'What’s new in JG Reboots {version}',
     ok: 'Got it',
+    v1_3_2:
+      "Removing OneDrive no longer replaces newer files on your PC when it brings Desktop and Documents back.\nUndoing a tweak or the macOS theme always restores what this PC had, even if you decline the administrator prompt.\nA restore that fails leaves the file that was there, and a backup can only touch what belongs to each app.\nIf downloading an app again fails, the installer you already had is kept.\n“Continue” after a restart no longer loses the pending steps.",
     v1_3_1:
       'JG Reboots updates itself again: it now looks for new versions straight on its GitHub page and checks every download before installing it.\nAstra and Astra Zip are installed from their official GitHub pages.\nUpdating can no longer cut an install or a set of tweaks short: it waits for them to finish.',
     v1_3_0:
