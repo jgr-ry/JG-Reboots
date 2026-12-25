@@ -256,6 +256,8 @@ impl SystemRunner {
         let Some(tw) = self.tweaks.tweak(id) else { return failed(ErrorKind::NotFound, id.into(), String::new()) };
         let mut store = self.tweak_store.lock();
         let ops = tweaks::plan(tw, enable, &WinRegistry, &mut store.state);
+        // Before changing anything: closing the app halfway must not lose the values to go back to.
+        let _ = store.save();
         let summary: Vec<String> = ops
             .iter()
             .map(|o| match o {
@@ -273,7 +275,10 @@ impl SystemRunner {
             Ok(s) => s,
             Err(o) => return o,
         };
-        let _ = store.save();
+        if !enable {
+            store.state.forget(tw);
+            let _ = store.save();
+        }
         ok(format!("tweak {id} {}", if enable { "on" } else { "off" }), format!("{admin_out}\n{}", summary.join(" · ")))
     }
 

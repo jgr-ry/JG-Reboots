@@ -197,6 +197,16 @@ fn slot(v: &TweakValue) -> String {
     format!("{}\\{}\\{}", if v.hive == Hive::CurrentUser { "HKCU" } else { "HKLM" }, v.key.to_ascii_lowercase(), v.name.to_ascii_lowercase())
 }
 
+impl TweakState {
+    /// The tweak was turned off for good: its saved values are no longer needed. Only after
+    /// the undo ran, or a declined administrator prompt would lose what this PC had.
+    pub fn forget(&mut self, t: &Tweak) {
+        for v in &t.values {
+            self.saved.remove(&slot(v));
+        }
+    }
+}
+
 pub struct TweakStore {
     path: PathBuf,
     pub state: TweakState,
@@ -220,19 +230,24 @@ pub fn is_on(t: &Tweak, reg: &dyn Registry) -> bool {
 }
 
 /// The registry operations that turn `t` on or off. Turning on records the current values
-/// in `state` (only the first time, so repeated applies keep the original).
+/// in `state` (only the first time, so repeated applies keep the original; and not when the
+/// tweak was already on, or undoing it would turn it "off" into on). Turning off leaves them
+/// there: [`TweakState::forget`] them once it is done.
 pub fn plan(t: &Tweak, enable: bool, reg: &dyn Registry, state: &mut TweakState) -> Vec<Op> {
     let mut ops = Vec::new();
     if !available(t, reg) {
         return ops;
     }
+    let already_on = is_on(t, reg);
     for v in &t.values {
         let k = slot(v);
         if enable {
-            state.saved.entry(k).or_insert_with(|| reg.get(v.hive, &v.key, &v.name));
+            if !already_on {
+                state.saved.entry(k).or_insert_with(|| reg.get(v.hive, &v.key, &v.name));
+            }
             ops.push(Op::RegSet { hive: v.hive, key: v.key.clone(), name: v.name.clone(), value: v.on.clone() });
         } else {
-            let before = state.saved.remove(&k).unwrap_or_else(|| v.default.clone());
+            let before = state.saved.get(&k).cloned().unwrap_or_else(|| v.default.clone());
             match (before, &v.delete_key_on_undo) {
                 (_, Some(key)) => ops.push(Op::RegDelete { hive: v.hive, key: key.clone(), name: None }),
                 (Some(val), None) => ops.push(Op::RegSet { hive: v.hive, key: v.key.clone(), name: v.name.clone(), value: val }),
@@ -492,6 +507,7 @@ mod tests {
         let again = plan(&tw, true, &reg, &mut st);
         elevated::execute(&elevated::Job { ops: again }, &mut reg);
         elevated::execute(&elevated::Job { ops: plan(&tw, false, &reg, &mut st) }, &mut reg);
+        st.forget(&tw);
         assert_eq!(reg.get(Hive::CurrentUser, &tw.values[0].key, "HideFileExt"), Some(RegValue::Dword(1)));
         assert!(st.saved.is_empty());
     }
@@ -526,5 +542,33 @@ mod tests {
         assert_eq!(appx_remove_script("Microsoft.BingNews'; rm -r C:\\"), "Get-AppxPackage -Name 'Microsoft.BingNewsrm-rC' | Remove-AppxPackage");
         assert_eq!(safe_package_name("x\u{2019}); evil"), "xevil");
         assert!(appx_list_script(&["A".into(), "B".into()]).contains("@('A','B')"));
+    }
+
+    #[test]
+    fn turning_on_what_was_already_on_can_still_be_turned_off() {
+        // On already, from before JG Reboots; a recipe turns it "on" again.
+        let tw = t(EXT);
+        let mut reg = MemRegistry::default();
+        let mut st = TweakState::default();
+        reg.set(Hive::CurrentUser, &tw.values[0].key, "HideFileExt", &RegValue::Dword(0)).unwrap();
+        elevated::execute(&elevated::Job { ops: plan(&tw, true, &reg, &mut st) }, &mut reg);
+        elevated::execute(&elevated::Job { ops: plan(&tw, false, &reg, &mut st) }, &mut reg);
+        assert!(!is_on(&tw, &reg));
+    }
+
+    #[test]
+    fn an_undo_that_did_not_run_keeps_the_original_values() {
+        let tw = t(r#"{"id":"svc","group":"privacy","name":{"es":"a","en":"a"},"description":{"es":"a","en":"a"},"restart":"reboot",
+            "values":[{"hive":"HKLM","key":"SYSTEM\\Svc","name":"Start","on":4,"default":2}]}"#);
+        let mut reg = MemRegistry::default();
+        let mut st = TweakState::default();
+        // This PC had it on manual (3), not Windows' 2.
+        reg.set(Hive::LocalMachine, r"SYSTEM\Svc", "Start", &RegValue::Dword(3)).unwrap();
+        elevated::execute(&elevated::Job { ops: plan(&tw, true, &reg, &mut st) }, &mut reg);
+        // The user says no to the administrator prompt: this undo never runs.
+        let _ = plan(&tw, false, &reg, &mut st);
+        // The next one does, and it still restores this PC's own value.
+        elevated::execute(&elevated::Job { ops: plan(&tw, false, &reg, &mut st) }, &mut reg);
+        assert_eq!(reg.get(Hive::LocalMachine, r"SYSTEM\Svc", "Start"), Some(RegValue::Dword(3)));
     }
 }

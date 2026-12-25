@@ -666,6 +666,8 @@ pub async fn apply_tweaks(state: State<'_, AppState>, changes: Vec<TweakChange>,
         for c in &changes {
             let Some(t) = tw.tweak(&c.id) else { continue };
             let ops = tweaks::plan(t, c.enable, &WinRegistry, &mut st.state);
+            // Before changing anything: closing the app halfway must not lose the values to go back to.
+            let _ = st.save();
             let (user, admin) = tweaks::split_by_hive(ops);
             let r = elevated::execute(&Job { ops: user }, &mut WinRegistry);
             let bad = r.iter().find(|x| !x.ok).map(|x| x.message.clone());
@@ -724,6 +726,11 @@ pub async fn apply_tweaks(state: State<'_, AppState>, changes: Vec<TweakChange>,
                         }
                     }
                 }
+            }
+        }
+        for c in changes.iter().filter(|c| !c.enable && results.iter().any(|r| r.id == c.id && r.ok)) {
+            if let Some(t) = tw.tweak(&c.id) {
+                st.state.forget(t);
             }
         }
         let _ = st.save();
