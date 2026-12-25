@@ -1,4 +1,4 @@
-//! Local package cache: installers downloaded ahead of time (`winget download`, or the signed
+//! Local package cache: installers downloaded ahead of time (`winget download`, or the checked
 //! installers of Astra and Astra Zip), so a profile can be installed later without internet,
 //! from a USB stick in portable mode for instance.
 //!

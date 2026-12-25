@@ -2,6 +2,7 @@
 //! The contract with the UI is in docs/API.md.
 
 mod commands;
+mod release;
 mod runner;
 mod settings;
 mod updates;
@@ -120,7 +121,6 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| focus(app)))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState {
             catalog,
             tweaks,

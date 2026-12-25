@@ -28,7 +28,18 @@
     }
   }
   function reason(code: string) {
-    return code === 'network' || code === 'server' || code === 'signature' ? t(`updates.reason.${code}`) : t('updates.reason.other');
+    switch (code) {
+      case 'network':
+      case 'server':
+      case 'noRelease':
+      case 'noBuild':
+      case 'corrupt':
+      case 'disk':
+      case 'jobsRunning':
+        return t(`updates.reason.${code}`);
+      default:
+        return t('updates.reason.other');
+    }
   }
   const winget = $derived(catalog.detection?.winget);
 </script>
@@ -139,8 +150,6 @@
             {:else if updates.available}
               {t('updates.available', { version: updates.available.version })}
               {#if updates.available.notes}<small class="notes">{updates.available.notes}</small>{/if}
-            {:else if updates.info && !updates.info.configured}
-              {t('updates.notConfigured')}
             {:else if updates.checked}
               {t('updates.upToDate')}
             {:else}
@@ -150,7 +159,7 @@
           {#if updates.available && !updates.progress}
             <button type="button" class="btn sm primary" onclick={() => void updates.install()}>{t('updates.install')}</button>
           {:else if !updates.progress}
-            <button type="button" class="btn sm" disabled={updates.checking || (!!updates.info && !updates.info.configured)} onclick={() => void updates.check()}>
+            <button type="button" class="btn sm" disabled={updates.checking || updates.info?.supported === false} onclick={() => void updates.check()}>
               {#if updates.checking}<span class="spinner"></span>{t('updates.checking')}{:else}{t('updates.check')}{/if}
             </button>
           {/if}

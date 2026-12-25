@@ -15,8 +15,6 @@ thiserror.workspace = true
 regex = "1"
 # Direct downloads (apps outside winget, like Astra and Astra Zip).
 ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier"] }
-# Tauri's updater signs installers with minisign: we check that signature before running them.
-minisign-verify = "0.2"
 base64 = "0.22"
 sha2 = "0.10"
 time = { version = "0.3", features = ["formatting", "local-offset", "macros"] }

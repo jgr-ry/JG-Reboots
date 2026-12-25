@@ -4,7 +4,7 @@
 //! - [`catalog`]: the app catalog (categories, packs, apps and where each one comes from).
 //! - [`profile`]: saved selections of apps, and the `.jgr` export format.
 //! - [`winget`]: building winget command lines and reading what winget says back.
-//! - [`install`]: installing one app (winget or a signed direct download).
+//! - [`install`]: installing one app (winget or a checked direct download).
 //! - [`queue`]: installing a batch, one app at a time, with progress and a result per app.
 //! - [`log`]: the error log written for every batch.
 //! - [`detect`]: which catalog apps are already installed.

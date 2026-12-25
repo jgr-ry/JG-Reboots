@@ -223,31 +223,6 @@ impl SystemRunner {
                     Err(proc::RunError::Io(e)) => failed(ErrorKind::Unknown, command, e),
                 }
             }
-            Source::TauriUpdater { manifest, pubkey, .. } => {
-                let (data, release, log) = match install::fetch_signed(manifest, pubkey, events, cancel) {
-                    Ok(x) => x,
-                    Err(o) => return *o,
-                };
-                let file = format!("{id}-{}-setup.exe", install::sanitize(&release.version));
-                let path = dir.join(&file);
-                if let Err(e) = std::fs::write(&path, &data) {
-                    return failed(ErrorKind::DiskFull, release.url, e.to_string());
-                }
-                let entry = CacheEntry {
-                    app_id: id.into(),
-                    version: release.version.clone(),
-                    sha256: cache::sha256_file(&path).unwrap_or_default(),
-                    size: data.len() as u64,
-                    file,
-                    installer_type: "tauri".into(),
-                    switches: vec![],
-                    downloaded_ms: jgrcore::queue::now_ms(),
-                };
-                match self.cache.lock().put(entry) {
-                    Ok(()) => ok(release.url, log),
-                    Err(e) => failed(ErrorKind::DiskFull, release.url, e.to_string()),
-                }
-            }
             Source::Link { url } => failed(ErrorKind::NoApplicableInstaller, url.clone(), String::new()),
             Source::GithubRelease { repo, asset, args, .. } => {
                 let (data, a, tag, log) = match jgrcore::github::fetch(repo, asset, events, cancel) {

@@ -366,7 +366,7 @@ mod tests {
     }
 
     #[test]
-    fn missing_winget_is_reported_once_and_spares_signed_downloads() {
+    fn missing_winget_is_reported_once_and_spares_direct_downloads() {
         let a = apps(&["chrome", "astra-zip", "vlc"]);
         struct NoWinget(Mutex<Vec<String>>);
         impl StepRunner for NoWinget {

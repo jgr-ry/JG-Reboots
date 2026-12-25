@@ -66,12 +66,22 @@ pub fn detect(catalog: &Catalog, winget: &Path, scratch_dir: &Path) -> Detection
     let names = installed_display_names();
     for a in &catalog.apps {
         match &a.source {
-            Source::TauriUpdater { display_name, .. } if names.iter().any(|n| n.eq_ignore_ascii_case(display_name)) => installed.push(a.id.clone()),
-            Source::GithubRelease { display_name, .. } if names.iter().any(|n| n.to_lowercase().starts_with(&display_name.to_lowercase())) => installed.push(a.id.clone()),
+            Source::GithubRelease { display_name, exact_name, .. } if names.iter().any(|n| is_named(n, display_name, *exact_name)) => installed.push(a.id.clone()),
             _ => {}
         }
     }
     Detection { winget: info, installed }
+}
+
+/// Whether an entry of "Apps & features" is the app `display_name`: the start of its name
+/// (the version often follows) or, with `exact`, all of it ("Astra Zip" is not "ASTRA").
+fn is_named(entry: &str, display_name: &str, exact: bool) -> bool {
+    let (entry, name) = (entry.trim().to_lowercase(), display_name.trim().to_lowercase());
+    if exact {
+        entry == name
+    } else {
+        entry.starts_with(&name)
+    }
 }
 
 /// Catalog apps whose winget id is in `ids` (winget ids are case-insensitive).
@@ -113,6 +123,17 @@ mod tests {
         let mut got = map_winget_ids(&c, &ids);
         got.sort();
         assert_eq!(got, ["chrome", "vlc"]);
+    }
+
+    #[test]
+    fn astra_and_astra_zip_are_told_apart() {
+        assert!(is_named("Yapfast version 0.5.1", "Yapfast", false));
+        assert!(is_named("ASTRA", "astra", true));
+        assert!(!is_named("Astra Zip", "ASTRA", true));
+        let c = Catalog::bundled().unwrap();
+        for id in ["astra", "astra-zip"] {
+            assert!(matches!(c.app(id).unwrap().source, Source::GithubRelease { exact_name: true, .. }), "{id}");
+        }
     }
 
     #[test]

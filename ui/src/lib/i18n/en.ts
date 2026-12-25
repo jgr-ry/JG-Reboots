@@ -172,7 +172,7 @@ const en: Messages = {
     phase: {
       preparing: 'Preparing…',
       downloading: 'Downloading',
-      verifying: 'Checking the signature…',
+      verifying: 'Checking the download…',
       installing: 'Working…',
     },
     status: {
@@ -795,6 +795,8 @@ const en: Messages = {
   whatsNew: {
     title: 'What’s new in JG Reboots {version}',
     ok: 'Got it',
+    v1_3_1:
+      'JG Reboots updates itself again: it now looks for new versions straight on its GitHub page and checks every download before installing it.\nAstra and Astra Zip are installed from their official GitHub pages.\nUpdating can no longer cut an install or a set of tweaks short: it waits for them to finish.',
     v1_3_0:
       'New “Personalize” screen: your macOS theme (sounds, cursors and icons) in one click, with every sound to preview first and an easy way back.\nNew “Optimized Windows” screen: AtlasOS, ReviOS, tiny11 Builder, Win11 Creator and Win11Debloat explained, with their risks and only their official sites.\nAI category: Claude, ChatGPT, Copilot, Gemini, Comet, Ollama, LM Studio, Jan, GPT4All, Claude Code, Codex and more, with its own pack.\nApps fetched straight from their official GitHub with an integrity check: RustyFiles, Spotifast, YapFast, Snapt, PCPanel and Millennium. Plus Helium and qView.\n39 new tweaks: a cleaner Explorer, taskbar options, Edge without ads or background processes, Windows Update restarts under control and more.\n13 new actions in Optimize: restore point, a driver backup before formatting, update every app, Cloudflare or Google DNS, repair Windows Update and search, browser and icon caches, and a battery report.',
     v1_2_1:
@@ -814,13 +816,12 @@ const en: Messages = {
     available: 'Version {version} available',
     install: 'Download and install',
     installing: 'Downloading {percent}…',
-    notConfigured: 'Automatic updates turn on with the first published version.',
-    error: 'Couldn’t check ({reason}).',
+    error: 'Couldn’t update: {reason}.',
     auto: 'Check at start',
     banner: 'JG Reboots {version} is available',
     installingNow: 'Installing… JG Reboots will restart by itself.',
     later: 'Later',
-    reason: { network: 'no connection', server: 'the server didn’t answer properly', signature: 'the signature isn’t valid', other: 'unexpected error' },
+    reason: { network: 'no connection', server: 'the server didn’t answer properly', noRelease: 'no version has been published yet', noBuild: 'the latest version has no installer', corrupt: 'the download arrived damaged', disk: 'no room or permission to save it', jobsRunning: 'something is still running: wait for it to finish', other: 'unexpected error' },
   },
   settings: {
     title: 'Settings',

@@ -134,4 +134,4 @@ Una tarea de mantenimiento termina con `freed=<bytes>` o `result=<ok|fixed|parti
 
 `getSettings()` / `setSettings(settings)`: `{ theme, language, accent, showInstalled, keepLogs, setupDone, loadIcons, useCache, reports, restorePoint, checkUpdates, seenVersion }`. El motor corrige valores fuera de rango.
 
-`updateInfo()` → `{ current, configured, host, supported }`; `updateCheck()` → `{ version, notes, date } | null`; `updateInstall()` descarga, comprueba la firma, instala y reinicia la app.
+`updateInfo()` → `{ current, supported }`; `updateCheck()` → `{ version, notes, date } | null`; `updateInstall()` descarga, comprueba tamaño y SHA-256, instala y reinicia la app.

@@ -1,7 +1,7 @@
-// Prints the "what's new" of one version in every language, as JSON ({ "es": [...], "en": [...] }),
-// straight from the app's own translations (ui/src/lib/i18n/*.ts), so they are written once.
-// Used by publish.ps1:  node tools/release/notes.mjs 1.0.0 [out.json]
-// (to a file, in UTF-8: Windows PowerShell would read the console output in the old code page)
+// Writes the release notes of one version (Spanish and English) straight from the app's own
+// translations (ui/src/lib/i18n/*.ts), so they are written once. The headings are the ones
+// the app looks for (release.rs).
+//   node tools/release/notes.mjs 1.4.0 [NOTES.md]
 import { build } from 'esbuild';
 import { readdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -22,5 +22,7 @@ for (const file of readdirSync(dir).filter((f) => /^[a-z]{2}\.ts$/.test(f))) {
   }
   out[file.slice(0, 2)] = text.split('\n').map((s) => s.trim()).filter(Boolean);
 }
-if (process.argv[3]) writeFileSync(process.argv[3], JSON.stringify(out), 'utf8');
-else process.stdout.write(JSON.stringify(out));
+const list = (l) => out[l].map((x) => `- ${x}`).join('\n');
+const notes = `## Novedades\n\n${list('es')}\n\n## What's new\n\n${list('en')}\n\n---\n\nDescarga el archivo \`-setup.exe\`. / Download the \`-setup.exe\` file.\n`;
+if (process.argv[3]) writeFileSync(process.argv[3], notes, 'utf8');
+else process.stdout.write(notes);

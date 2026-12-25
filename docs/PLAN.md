@@ -11,8 +11,7 @@
 - [x] Barra de progreso y registro de errores.
 - [x] Interfaz premium (la de la familia Astra: claro/oscuro, Mica, color de acento).
 - [x] Bienvenida de primer arranque (idioma, aspecto, comprobar winget) y «Novedades» tras actualizar.
-- [x] Actualizaciones firmadas (repo público `JG-Reboots-Updates`, scripts en `tools/release`).
-- [ ] Crear la clave de actualizaciones en el PC de JoseGR y publicar la 1.0.0.
+- [x] Actualizaciones desde las Releases de este repositorio, sin claves (`tools/release/publish.cmd`).
 - [ ] Probar en un Windows recién instalado (10 y 11).
 
 **Versión 2**
@@ -25,7 +24,7 @@
 **Versión 3**
 - [x] Historial por ordenador (por `MachineGuid`, viaja en modo portable).
 - [x] Informes antes/después (HTML: apps, ajustes, espacio libre).
-- [x] Caché local de paquetes (`winget download` o descarga firmada; SHA-256 antes de instalar).
+- [x] Caché local de paquetes (`winget download` o descarga de GitHub; SHA-256 antes de instalar).
 - [x] Editor de recetas.
 - [x] Modo portable y herramientas avanzadas de diagnóstico (comprobaciones, reparar winget, paquete de diagnóstico).
 
@@ -72,12 +71,12 @@
 ## Arquitectura
 
 ```
-crates/jgrcore   el motor, sin ventana: catálogo, perfiles, winget, descargas firmadas, cola de pasos,
+crates/jgrcore   el motor, sin ventana: catálogo, perfiles, winget, descargas de GitHub, cola de pasos,
                  ajustes del registro, copias, caché, historial, informes, inventario, diagnóstico
 crates/jgrapp    la app Tauri 2: comandos, eventos, ajustes, elevación, actualizaciones, Mica
 ui/              Svelte 5 + TypeScript; npm run dev = navegador con un PC de ejemplo
 catalog/         catalog.json, tweaks.json, bloat.json, maintenance.json, configs.json
-tools/release    clave de actualizaciones y publicación
+tools/release    publicación de versiones
 docs/API.md      el contrato UI ↔ motor
 ```
 
@@ -89,7 +88,7 @@ docs/API.md      el contrato UI ↔ motor
 - **Todo es un paso** (`Step`): instalar, descargar, ajuste, quitar app de Windows, script, restaurar copia, reiniciar. Una instalación normal es una lista de pasos `app`; una receta, cualquier mezcla. La cola se para en «Reiniciar», guarda lo que falta en `pending.json` y deja `RunOnce` apuntando a `--resume`.
 - **Ajustes que se deshacen de verdad**: antes de cambiar un valor se guarda el que había (o que no existía) en `tweaks-state.json`; al desactivarlo se devuelve ese, no un «valor por defecto» supuesto. Solo hay ajustes con documentación oficial o ampliamente comprobados.
 - **Copias sin secretos**: `configs.json` dice qué archivos copiar de cada app y cuáles nunca (claves de stream de OBS, cuentas de subida de ShareX…). Al restaurar, lo que ya había se guarda como `.jgr-bak`.
-- **Astra y Astra Zip** no están en winget: se descargan de su `latest.json` y solo se ejecutan si la firma minisign coincide con su clave pública (la misma que usa su actualizador). Hay un test que lo comprueba contra la versión real publicada.
+- **Astra y Astra Zip** no están en winget: se descargan de las Releases de sus repositorios (`githubRelease`), con tamaño y SHA-256 comprobados.
 - **Desinstalar programas sin ser administrador**: cada programa se quita con su propio desinstalador lanzado con `Start-Process`, que pide permiso (UAC) él mismo si lo necesita; los MSI van con `msiexec /x {GUID} /passive` para que Windows Installer pueda pedirlo. Se da por desinstalado cuando su clave de `Uninstall` desaparece, no por el código de salida (muchos desinstaladores se copian y salen al momento).
 - **Nunca tocar lo que Windows necesita**: un test impide que la Store, winget, la identidad de Xbox, los códecs o los frameworks entren en la lista de apps; los drivers y utilidades de hardware coinciden con `protect` en `bloat.json` y nunca se marcan como basura.
 - **Defender, con honestidad**: no se puede desinstalar ni apagar desde un programa (protección contra alteraciones). JG Reboots lo explica, quita el antivirus de prueba y Windows reactiva Defender solo.
@@ -102,4 +101,4 @@ docs/API.md      el contrato UI ↔ motor
 - **Registro**: un `.log` de texto por instalación, con el comando, el código de winget, el del instalador y la salida limpia. Se guardan los últimos 30 (ajustable).
 - **Datos**: `%LOCALAPPDATA%\JG Reboots`, o «JG Reboots Data» junto al programa en modo portable (archivo `portable` al lado del exe o `--portable`).
 - **Perfiles, recetas y scripts**: JSON versionado y escrito de forma atómica; si está dañado se aparta (`.corrupt-N`), nunca se borra (con los perfiles, además, se avisa).
-- **Actualizaciones**: como Astra Zip, firmadas con una clave que solo está en el PC de JoseGR; el código sigue privado y solo los instaladores van al repo público `JG-Reboots-Updates`.
+- **Actualizaciones sin claves**: la app mira la última Release pública de `jgr-ry/JG-Reboots` y solo acepta un instalador de ese repositorio con el tamaño y el SHA-256 que da GitHub. Las claves de firma se perdieron al formatear y dejaron a todas las copias sin actualizaciones; ahora la confianza es la cuenta de GitHub (como la ADR 0024 de Astra).

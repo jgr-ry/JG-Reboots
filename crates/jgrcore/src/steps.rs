@@ -107,11 +107,10 @@ impl Context<'_> {
                 }
                 let (detail, winget) = match &a.source {
                     Source::Winget { id, scope, .. } => (format!("winget {id}{}", scope.as_ref().map(|s| format!(", {s}")).unwrap_or_default()), true),
-                    Source::TauriUpdater { manifest, .. } => (format!("signed download, {manifest}"), false),
                     Source::Link { url } => (url.clone(), false),
                     Source::GithubRelease { repo, asset, .. } => (format!("github.com/{repo} · {asset}"), false),
                 };
-                if matches!(step, Step::Download { .. }) && !winget && !matches!(a.source, Source::TauriUpdater { .. } | Source::GithubRelease { .. }) {
+                if matches!(step, Step::Download { .. }) && !winget && !matches!(a.source, Source::GithubRelease { .. }) {
                     return Err(format!("{} cannot be cached", a.name));
                 }
                 Ok(Task { step: step.clone(), name: a.name.clone(), detail, interactive: a.interactive && matches!(step, Step::App { .. }), winget })

@@ -26,8 +26,8 @@ jobs:
         run: cargo clippy -p jgrcore --all-targets -- -D warnings
       - name: Tests
         run: cargo test -p jgrcore
-      - name: Real Astra Zip download and signature
-        run: cargo test -p jgrcore -- --ignored real_astra_zip_signature
+      - name: Real GitHub release: download and check
+        run: cargo test -p jgrcore -- --ignored real_astra_download
 
   # The whole app on Windows: UI checks, engine and app tests, and the installer.
   windows:

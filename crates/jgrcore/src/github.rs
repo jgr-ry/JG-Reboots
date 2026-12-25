@@ -207,4 +207,16 @@ mod tests {
         assert_eq!((p.as_str(), a.len()), (r"C:\c\y.exe", 1));
         assert_eq!(cache_type("A.MSI"), "msi");
     }
+
+    /// The catalog's own entry for Astra, end to end without running the installer.
+    /// `cargo test -p jgrcore -- --ignored real_astra_download`
+    #[test]
+    #[ignore]
+    fn real_astra_download() {
+        let c = crate::Catalog::bundled().unwrap();
+        let crate::catalog::Source::GithubRelease { repo, asset, .. } = &c.app("astra").unwrap().source else { panic!("astra is not a GitHub release") };
+        let (data, a, tag, log) = fetch(repo, asset, &mut |_| {}, &CancelToken::default()).map_err(|o| o.output).unwrap();
+        assert_eq!(data.len() as u64, a.size);
+        assert!(tag.starts_with('v') && log.contains("SHA-256 checked"), "{log}");
+    }
 }

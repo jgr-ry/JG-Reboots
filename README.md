@@ -26,8 +26,8 @@ App de la familia Astra, hecha por **JoseGR**, para dejar a punto un Windows rec
 | **Sin internet** | Descarga los instaladores antes y úsalos después, comprobando su SHA-256. |
 | **Historial e informes** | Lo que se hizo en cada PC, y un informe antes/después de cada instalación. |
 | **Portable y diagnóstico** | Lleva JG Reboots en un USB con todo lo tuyo; comprueba winget, red, disco y reinicios pendientes. |
-| **Astra y Astra Zip** | Se descargan de sus repos de actualizaciones y solo se instalan si su firma es válida. |
-| **Aspecto** | Claro/oscuro, Mica en Windows 11, color de acento; español e inglés. Se actualiza solo con versiones firmadas. |
+| **Astra y Astra Zip** | Se descargan de las Releases de sus repositorios y solo se instalan si su tamaño y SHA-256 coinciden. |
+| **Aspecto** | Claro/oscuro, Mica en Windows 11, color de acento; español e inglés. Se actualiza solo desde las Releases de este repositorio. |
 
 | | |
 |---|---|

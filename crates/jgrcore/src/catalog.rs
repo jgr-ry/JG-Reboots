@@ -91,17 +91,6 @@ pub enum Source {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         installer_type: Option<String>,
     },
-    /// An app published with Tauri's updater (Astra, Astra Zip): `manifest` is its
-    /// `latest.json`, and the installer must carry a valid minisign signature for `pubkey`.
-    #[serde(rename_all = "camelCase")]
-    TauriUpdater {
-        manifest: String,
-        pubkey: String,
-        /// Name in "Apps & features", used to tell whether it is installed.
-        display_name: String,
-        #[serde(default = "default_nsis_args")]
-        args: Vec<String>,
-    },
     /// Not installable silently (GPU drivers, which pick the right package for the card on
     /// the vendor's site): the app opens the official download page instead.
     #[serde(rename_all = "camelCase")]
@@ -116,6 +105,9 @@ pub enum Source {
         args: Vec<String>,
         /// Start of its name in "Apps & features", used to tell whether it is installed.
         display_name: String,
+        /// `display_name` is the whole name: other apps start the same way.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        exact_name: bool,
     },
 }
 
@@ -124,10 +116,6 @@ impl Source {
     pub fn installable(&self) -> bool {
         !matches!(self, Source::Link { .. })
     }
-}
-
-fn default_nsis_args() -> Vec<String> {
-    vec!["/S".into()]
 }
 
 impl Catalog {
@@ -206,23 +194,12 @@ impl Catalog {
                         }
                     }
                 }
-                Source::TauriUpdater { manifest, pubkey, display_name, .. } => {
-                    if !manifest.starts_with("https://") {
-                        errs.push(format!("{at}: manifest must be https"));
-                    }
-                    if crate::install::decode_pubkey(pubkey).is_err() {
-                        errs.push(format!("{at}: pubkey is not a valid minisign key"));
-                    }
-                    if display_name.trim().is_empty() {
-                        errs.push(format!("{at}: displayName is empty"));
-                    }
-                }
                 Source::Link { url } => {
                     if !url.starts_with("https://") {
                         errs.push(format!("{at}: link must be https"));
                     }
                 }
-                Source::GithubRelease { repo, asset, display_name, args } => {
+                Source::GithubRelease { repo, asset, display_name, args, .. } => {
                     if !crate::github::valid_repo(repo) {
                         errs.push(format!("{at}: invalid GitHub repo {repo}"));
                     }

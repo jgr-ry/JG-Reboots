@@ -65,13 +65,5 @@
         "startMenuFolder": "JG Reboots"
       }
     }
-  },
-  "plugins": {
-    "updater": {
-      "pubkey": "",
-      "windows": {
-        "installMode": "passive"
-      }
-    }
   }
 }

@@ -330,7 +330,7 @@ export function createMockBackend(): Backend {
   let cache: CacheEntry[] = [
     { appId: 'vlc', version: '3.0.24', file: 'vlc-3.0.24-win64.exe', sha256: 'ab12…', size: 44_100_000, installerType: 'nullsoft', switches: ['/S'], downloadedMs: now - day * 2 },
     { appId: 'chrome', version: '156.0.8078.48', file: 'googlechromestandaloneenterprise64.msi', sha256: 'cd34…', size: 129_800_000, installerType: 'wix', switches: [], downloadedMs: now - day * 2 },
-    { appId: 'astra-zip', version: '0.2.0', file: 'astra-zip-0.2.0-setup.exe', sha256: 'ef56…', size: 7_597_432, installerType: 'tauri', switches: [], downloadedMs: now - day },
+    { appId: 'astra-zip', version: '0.2.0', file: 'astra-zip-0.2.0-setup.exe', sha256: 'ef56…', size: 7_597_432, installerType: 'exe', switches: [], downloadedMs: now - day },
   ];
   const histEntry = (id: number, title: string | null, daysAgo: number, items: HistoryEntry['items']): HistoryEntry => ({
     batchId: id,
@@ -854,9 +854,9 @@ export function createMockBackend(): Backend {
       return { ...settings };
     },
 
-    updateInfo: async () => ({ current: '1.0.0', configured: false, host: null, supported: true }),
+    updateInfo: async () => ({ current: '1.0.0', supported: true }),
     updateCheck: async () => {
-      throw 'notConfigured';
+      throw 'noRelease';
     },
     updateInstall: async () => {},
   };

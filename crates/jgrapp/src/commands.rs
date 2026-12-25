@@ -999,7 +999,7 @@ pub fn open_app_url(app: AppHandle, state: State<'_, AppState>, url: String) -> 
     let known = state.catalog.apps.iter().any(|a| a.homepage == url || matches!(&a.source, Source::Link { url: u } if *u == url))
         || url == inventory::INTEL_DRIVERS
         || url == inventory::AMD_DRIVERS
-        || url == "https://github.com/jgr-ry/JG-Reboots-Updates"
+        || url == "https://github.com/jgr-ry/JG-Reboots"
         || url == jgrcore::theme::CURSORS_SOURCE
         || jgrcore::windows_mods::WindowsMods::bundled().is_ok_and(|w| w.urls().any(|u| u == url))
         || state.bloat.antivirus.iter().any(|a| a.removal_tool_url.as_deref() == Some(url.as_str()));

@@ -479,19 +479,20 @@
       "name": "Astra Zip",
       "publisher": "JoseGR",
       "category": "compression",
-      "homepage": "https://github.com/jgr-ry/Astra-Zip-Updates",
+      "homepage": "https://github.com/jgr-ry/Astra-Zip",
       "description": {
         "es": "Abre RAR, ZIP, 7Z, ISO y más, y comprime con todos los núcleos.",
         "en": "Opens RAR, ZIP, 7Z, ISO and more, and compresses on every core."
       },
       "source": {
-        "type": "tauriUpdater",
-        "manifest": "https://raw.githubusercontent.com/jgr-ry/Astra-Zip-Updates/main/latest.json",
-        "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVGOTg4RUY2MTk3OURDNDUKUldSRjNIa1o5bzZZWDk0NTJiS2FEa1RlTmpiVzliRDVCNHJlTXkwdFZ4SmdMYk9vYUJ2M0JEa3MK",
-        "displayName": "Astra Zip",
+        "type": "githubRelease",
+        "repo": "jgr-ry/Astra-Zip",
+        "asset": "Astra*Zip_*_x64-setup.exe",
         "args": [
           "/S"
-        ]
+        ],
+        "displayName": "Astra Zip",
+        "exactName": true
       },
       "color": "#6d4aff",
       "tags": [
@@ -1103,19 +1104,20 @@
       "name": "Astra",
       "publisher": "JoseGR",
       "category": "utilities",
-      "homepage": "https://github.com/jgr-ry/ASTRA-UPDATES",
+      "homepage": "https://github.com/jgr-ry/Astra",
       "description": {
         "es": "Una capa en el borde superior de la pantalla: música, avisos, chat con IA y más.",
         "en": "A layer on the top edge of your screen: music, alerts, AI chat and more."
       },
       "source": {
-        "type": "tauriUpdater",
-        "manifest": "https://raw.githubusercontent.com/jgr-ry/ASTRA-UPDATES/main/latest.json",
-        "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERCODdCREYyNjM2Njk4MkQKUldRdG1HWmo4cjJIMjQvUTdodFdTdGVkaXFGdVdPMm9xTDNGc2FZQlErSkd6dzllaXo3V1BHZXgK",
-        "displayName": "ASTRA",
+        "type": "githubRelease",
+        "repo": "jgr-ry/Astra",
+        "asset": "ASTRA_*_x64-setup.exe",
         "args": [
           "/S"
-        ]
+        ],
+        "displayName": "ASTRA",
+        "exactName": true
       },
       "color": "#111111",
       "tags": [
