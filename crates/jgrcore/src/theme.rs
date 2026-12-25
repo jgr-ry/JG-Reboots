@@ -136,6 +136,16 @@ pub fn extract(dest: &Path) -> Result<()> {
 
 /// Shared PowerShell helpers: read, write and delete registry values through .NET (works for
 /// the default value too), save what is there once, and put it back.
+/// Reads the values saved in a backup, only the ones in `$allowed` (the file is in a folder
+/// any program of the user can write to). Never touches the registry. The JSON goes through a
+/// variable: Windows PowerShell 5.1 would hand over the whole list as one item in `@(...)`.
+const READ_SAVED: &str = r#"
+function JgRead($file, $allowed) {
+  $saved = ConvertFrom-Json -InputObject (Get-Content -LiteralPath $file -Raw)
+  foreach ($i in $saved) { foreach ($a in $allowed) { if ($i.h -eq $a.h -and $i.s -eq $a.s -and $i.n -eq $a.n) { $i; break } } }
+}
+"#;
+
 const HELPERS: &str = r#"
 function JgRoot($h) { if ($h -eq 'HKLM') { [Microsoft.Win32.Registry]::LocalMachine } else { [Microsoft.Win32.Registry]::CurrentUser } }
 function JgGet($e) {
@@ -152,9 +162,9 @@ function JgSave($file, $entries) {
   $out = foreach ($e in $entries) { $c = JgGet $e; [ordered]@{ h = $e.h; s = $e.s; n = $e.n; v = $(if ($c) { $c.v } else { $null }); t = $(if ($c) { $c.t } else { $null }) } }
   ConvertTo-Json -InputObject @($out) -Depth 3 | Set-Content -LiteralPath $file -Encoding UTF8
 }
-function JgRestore($file) {
+function JgRestore($file, $allowed) {
   if (-not (Test-Path -LiteralPath $file)) { return }
-  foreach ($i in @(Get-Content -LiteralPath $file -Raw | ConvertFrom-Json)) { if ($null -eq $i.v) { JgDel $i } else { JgSet $i $i.v $i.t } }
+  foreach ($i in @(JgRead $file $allowed)) { if ($null -eq $i.v) { JgDel $i } else { JgSet $i $i.v $i.t } }
   Remove-Item -LiteralPath $file -Force
 }
 "#;
@@ -168,17 +178,29 @@ fn entry(h: &str, s: &str, n: &str) -> String {
     format!("@{{ h = '{h}'; s = {}; n = {} }}", ps_quote(s), ps_quote(n))
 }
 
+/// The registry values a part changes: saved before turning it on, put back when turning it off.
+fn entries(part: Part) -> String {
+    let v: Vec<String> = match part {
+        Part::Sounds => {
+            SOUNDS.iter().map(|(a, e, _)| entry("HKCU", &format!(r"AppEvents\Schemes\Apps\{a}\{e}\.Current"), "")).chain([entry("HKCU", r"AppEvents\Schemes", "")]).collect()
+        }
+        Part::Cursors => CURSORS.iter().map(|(n, _)| *n).chain(["", "Scheme Source"]).map(|n| entry("HKCU", r"Control Panel\Cursors", n)).collect(),
+        Part::Icons => vec![entry("HKCU", RECYCLE_ICON, ""), entry("HKCU", RECYCLE_ICON, "Full"), entry("HKCU", RECYCLE_ICON, "Empty"), entry("HKCU", PC_ICON, "")],
+        Part::FolderIcons => vec![entry("HKLM", SHELL_ICONS, "3"), entry("HKLM", SHELL_ICONS, "4")],
+    };
+    format!("@({})", v.join(", "))
+}
+
 /// PowerShell that turns one part on or off. `dir` is where the pack was unpacked.
 pub fn script(part: Part, dir: &Path, enable: bool) -> String {
     let base = dir.display().to_string();
     let backup = ps_quote(&format!("{base}\\backup-{}.json", part.key()));
     let file = |folder: &str, f: &str| ps_quote(&format!("{base}\\{folder}\\{f}"));
-    let mut s = String::from(HELPERS);
+    let mut s = format!("{READ_SAVED}{HELPERS}");
+    let entries = entries(part);
     match (part, enable) {
         (Part::Sounds, true) => {
-            let mut entries: Vec<String> = SOUNDS.iter().map(|(a, e, _)| entry("HKCU", &format!(r"AppEvents\Schemes\Apps\{a}\{e}\.Current"), "")).collect();
-            entries.push(entry("HKCU", r"AppEvents\Schemes", ""));
-            s.push_str(&format!("JgSave {backup} @({})\n", entries.join(", ")));
+            s.push_str(&format!("JgSave {backup} {entries}\n"));
             for (a, e, f) in SOUNDS {
                 let p = file("Sonidos", f);
                 s.push_str(&format!("JgSet {} {p} 'String'\n", entry("HKCU", &format!(r"AppEvents\Schemes\Apps\{a}\{e}\.Current"), "")));
@@ -188,7 +210,7 @@ pub fn script(part: Part, dir: &Path, enable: bool) -> String {
             s.push_str(&format!("JgSet {} '{SOUND_SCHEME}' 'String'\n", entry("HKCU", r"AppEvents\Schemes", "")));
         }
         (Part::Sounds, false) => {
-            s.push_str(&format!("JgRestore {backup}\n"));
+            s.push_str(&format!("JgRestore {backup} {entries}\n"));
             s.push_str(&format!("Remove-Item -LiteralPath 'HKCU:\\AppEvents\\Schemes\\Names\\{SOUND_SCHEME}' -Recurse -Force -ErrorAction SilentlyContinue\n"));
             for (a, e, _) in SOUNDS {
                 s.push_str(&format!(
@@ -202,13 +224,12 @@ pub fn script(part: Part, dir: &Path, enable: bool) -> String {
             push_cursors(&mut s, &backup, SCHEME, &files);
         }
         (Part::Cursors, false) => {
-            s.push_str(&format!("JgRestore {backup}\n"));
+            s.push_str(&format!("JgRestore {backup} {entries}\n"));
             s.push_str(&format!("JgDel {}\n", entry("HKCU", r"Control Panel\Cursors\Schemes", SCHEME)));
             s.push_str(SPI_CURSORS);
         }
         (Part::Icons, true) => {
-            let entries = [entry("HKCU", RECYCLE_ICON, ""), entry("HKCU", RECYCLE_ICON, "Full"), entry("HKCU", RECYCLE_ICON, "Empty"), entry("HKCU", PC_ICON, "")];
-            s.push_str(&format!("JgSave {backup} @({})\n", entries.join(", ")));
+            s.push_str(&format!("JgSave {backup} {entries}\n"));
             let ico = |f: &str| ps_quote(&format!("{base}\\Iconos\\{f},0"));
             s.push_str(&format!("JgSet {} {} 'ExpandString'\n", entry("HKCU", RECYCLE_ICON, ""), ico("bin_empty.ico")));
             s.push_str(&format!("JgSet {} {} 'ExpandString'\n", entry("HKCU", RECYCLE_ICON, "Empty"), ico("bin_empty.ico")));
@@ -217,17 +238,16 @@ pub fn script(part: Part, dir: &Path, enable: bool) -> String {
             s.push_str("try { & \"$env:SystemRoot\\System32\\ie4uinit.exe\" -show } catch {}\n");
         }
         (Part::Icons, false) => {
-            s.push_str(&format!("JgRestore {backup}\n"));
+            s.push_str(&format!("JgRestore {backup} {entries}\n"));
             s.push_str("try { & \"$env:SystemRoot\\System32\\ie4uinit.exe\" -show } catch {}\n");
         }
         (Part::FolderIcons, true) => {
-            let entries = [entry("HKLM", SHELL_ICONS, "3"), entry("HKLM", SHELL_ICONS, "4")];
-            s.push_str(&format!("JgSave {backup} @({})\n", entries.join(", ")));
+            s.push_str(&format!("JgSave {backup} {entries}\n"));
             let ico = ps_quote(&format!("{base}\\Iconos\\folder.ico,0"));
             s.push_str(&format!("JgSet {} {ico} 'String'\nJgSet {} {ico} 'String'\n", entry("HKLM", SHELL_ICONS, "3"), entry("HKLM", SHELL_ICONS, "4")));
         }
         (Part::FolderIcons, false) => {
-            s.push_str(&format!("JgRestore {backup}\n"));
+            s.push_str(&format!("JgRestore {backup} {entries}\n"));
         }
     }
     s.push_str("'result=ok'\n");
@@ -237,10 +257,7 @@ pub fn script(part: Part, dir: &Path, enable: bool) -> String {
 /// Writes a cursor scheme: each role's file, the scheme in the list of schemes, its name as
 /// the current one, and tells Windows to reload. What was there is saved once in `backup`.
 fn push_cursors(s: &mut String, backup: &str, scheme: &str, files: &[(&str, String)]) {
-    let mut entries: Vec<String> = CURSORS.iter().map(|(n, _)| entry("HKCU", r"Control Panel\Cursors", n)).collect();
-    entries.push(entry("HKCU", r"Control Panel\Cursors", ""));
-    entries.push(entry("HKCU", r"Control Panel\Cursors", "Scheme Source"));
-    s.push_str(&format!("JgSave {backup} @({})\n", entries.join(", ")));
+    s.push_str(&format!("JgSave {backup} {}\n", entries(Part::Cursors)));
     let mut list = Vec::new();
     for (role, _) in CURSORS {
         let path = files.iter().find(|(r, _)| r == role).map(|(_, p)| p.as_str()).unwrap_or("");
@@ -577,5 +594,55 @@ mod tests {
         assert!(script.contains("My Pack (Shadow)") && script.contains("JgSave") && script.contains("backup-cursors.json"));
         assert!(script.find("\nJgSave ").unwrap() < script.find("\nJgSet @").unwrap());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// What an undo would put back, read by Windows PowerShell from a saved backup. Only
+    /// [`READ_SAVED`] runs: nothing here can touch the registry.
+    #[cfg(windows)]
+    fn read_saved(allowed: &[String], saved: &str) -> Vec<String> {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("backup.json");
+        std::fs::write(&file, saved).unwrap();
+        let s = format!("{READ_SAVED}\nforeach ($i in JgRead {} @({})) {{ \"$($i.s)|$($i.n)|$($i.v)\" }}\n", ps_quote(&file.display().to_string()), allowed.join(", "));
+        assert!(!s.contains("CreateSubKey") && !s.contains("DeleteValue"));
+        let (code, out) = crate::proc::powershell_output(&s, std::time::Duration::from_secs(60), &crate::CancelToken::new()).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(code, 0, "{out}");
+        out.lines().map(str::to_string).collect()
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn undo_reads_back_every_saved_value() {
+        let allowed = [entry("HKCU", "K", "Arrow"), entry("HKCU", "K", "Pin")];
+        let saved = r#"[{"h":"HKCU","s":"K","n":"Arrow","v":"C:\\a.cur","t":"ExpandString"},{"h":"HKCU","s":"K","n":"Pin","v":null,"t":null}]"#;
+        assert_eq!(read_saved(&allowed, saved), [r"K|Arrow|C:\a.cur", "K|Pin|"]);
+        // One value only.
+        assert_eq!(read_saved(&allowed, r#"[{"h":"HKCU","s":"K","n":"Pin","v":"x","t":"String"}]"#), ["K|Pin|x"]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn undo_only_takes_the_parts_own_values() {
+        let allowed = [entry("HKLM", "K", "3")];
+        let saved = r#"[{"h":"HKLM","s":"K","n":"3","v":null,"t":null},{"h":"HKLM","s":"Other","n":"3","v":"x","t":"String"},{"h":"HKCU","s":"K","n":"3","v":"x","t":"String"}]"#;
+        assert_eq!(read_saved(&allowed, saved), ["K|3|"]);
+    }
+
+    /// Every script is valid PowerShell: parsed, never run.
+    #[cfg(windows)]
+    #[test]
+    fn scripts_parse() {
+        let dir = tempfile::tempdir().unwrap();
+        for p in Part::ALL {
+            for on in [true, false] {
+                std::fs::write(dir.path().join(format!("{}-{on}.ps1", p.key())), script(p, Path::new(r"C:\x"), on)).unwrap();
+            }
+        }
+        let s = format!(
+            "foreach ($f in Get-ChildItem -LiteralPath {} -Filter *.ps1) {{ $e = $null; [void][Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$e); foreach ($x in $e) {{ \"$($f.Name): $x\" }} }}",
+            ps_quote(&dir.path().display().to_string())
+        );
+        let (_, out) = crate::proc::powershell_output(&s, std::time::Duration::from_secs(60), &crate::CancelToken::new()).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(out.trim(), "");
     }
 }
