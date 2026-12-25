@@ -129,12 +129,12 @@ fn execute_op(op: &Op, reg: &mut dyn Registry) -> OpResult {
         }
         Op::RestorePoint { description } => {
             // Windows allows one restore point per 24 h by default; this key lifts that for us.
-            let d = description.replace('\'', "''");
+            let d = crate::programs::ps_quote(description);
             run_ps(
                 &format!(
                     "Enable-ComputerRestore -Drive \"$env:SystemDrive\\\" -ErrorAction SilentlyContinue; \
                      New-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\SystemRestore' -Name SystemRestorePointCreationFrequency -Value 0 -PropertyType DWord -Force | Out-Null; \
-                     Checkpoint-Computer -Description '{d}' -RestorePointType MODIFY_SETTINGS"
+                     Checkpoint-Computer -Description {d} -RestorePointType MODIFY_SETTINGS"
                 ),
                 Duration::from_secs(600),
             )
@@ -205,6 +205,18 @@ pub enum ElevationError {
     Failed(String),
 }
 
+/// The PowerShell that shows the UAC prompt and waits for the elevated copy.
+fn elevation_script(exe: &Path, job_path: &Path, result_path: &Path, hash: &str) -> String {
+    let q = |s: String| crate::programs::ps_quote(&s);
+    format!(
+        "try {{ $p = Start-Process -FilePath {} -ArgumentList @('--elevated', {}, {}, '{hash}') -Verb RunAs -Wait -PassThru -WindowStyle Hidden; Write-Output (ConvertTo-Json @{{ code = $p.ExitCode }} -Compress) }} \
+         catch {{ Write-Output (ConvertTo-Json @{{ code = -1; declined = $true; message = \"$_\" }} -Compress) }}",
+        q(exe.display().to_string()),
+        q(format!("\"{}\"", job_path.display())),
+        q(format!("\"{}\"", result_path.display()))
+    )
+}
+
 /// Runs `job` as administrator: one UAC prompt, waits for it to finish.
 pub fn run_elevated(exe: &Path, job: &Job, work_dir: &Path) -> Result<Vec<OpResult>, ElevationError> {
     if job.ops.is_empty() {
@@ -217,14 +229,7 @@ pub fn run_elevated(exe: &Path, job: &Job, work_dir: &Path) -> Result<Vec<OpResu
     let bytes = serde_json::to_vec(job).unwrap_or_default();
     crate::fsutil::write_atomic(&job_path, &bytes).map_err(|e| ElevationError::Failed(e.to_string()))?;
     let hash = job_hash(&bytes);
-    let q = |p: &Path| p.display().to_string().replace('\'', "''");
-    let script = format!(
-        "try {{ $p = Start-Process -FilePath '{}' -ArgumentList @('--elevated', '\"{}\"', '\"{}\"', '{hash}') -Verb RunAs -Wait -PassThru -WindowStyle Hidden; Write-Output (ConvertTo-Json @{{ code = $p.ExitCode }} -Compress) }} \
-         catch {{ Write-Output (ConvertTo-Json @{{ code = -1; declined = $true; message = \"$_\" }} -Compress) }}",
-        q(exe),
-        q(&job_path),
-        q(&result_path)
-    );
+    let script = elevation_script(exe, &job_path, &result_path, &hash);
     let out = proc::powershell_json(&script, job_timeout(job)).map_err(ElevationError::Failed);
     let _ = std::fs::remove_file(&job_path);
     let v = out?;
@@ -297,5 +302,16 @@ mod tests {
         let long = Job { ops: vec![Op::PowerShellTimed { script: String::new(), timeout_secs: 14_400 }] };
         assert!(job_timeout(&long) > Duration::from_secs(14_400));
         assert_eq!(job_timeout(&Job::default()), Duration::from_secs(3600));
+    }
+
+    /// PowerShell also ends a single-quoted string at a typographic quote: a folder called
+    /// "Joe’s tools" left every administrator step unable to start.
+    #[test]
+    fn a_folder_with_a_typographic_quote_can_ask_for_permission() {
+        let odd = Path::new("C:\\Joe\u{2019}s tools\\jgreboots.exe");
+        let s = elevation_script(odd, Path::new("C:\\j\u{2019}b.json"), Path::new("C:\\r\u{2019}s.json"), "abc");
+        for p in ["Joe\u{2019}\u{2019}s", "j\u{2019}\u{2019}b", "r\u{2019}\u{2019}s"] {
+            assert!(s.contains(p), "{p} in {s}");
+        }
     }
 }

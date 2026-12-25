@@ -254,8 +254,8 @@ pub fn install_command(file: &Path, e: &CacheEntry) -> Option<(String, Vec<Strin
         "inno" => &["/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
         "exe" => &[],
         "msix" | "appx" => {
-            let p = f.replace('\'', "''");
-            return Some(("powershell.exe".into(), vec!["-NoProfile".into(), "-NonInteractive".into(), "-Command".into(), format!("Add-AppxPackage -Path '{p}'")]));
+            let p = crate::programs::ps_quote(&f);
+            return Some(("powershell.exe".into(), vec!["-NoProfile".into(), "-NonInteractive".into(), "-Command".into(), format!("Add-AppxPackage -Path {p}")]));
         }
         _ => return None,
     };
@@ -403,5 +403,21 @@ ManifestType: singleton
         save(&mut c, "two");
         assert_eq!(fs::read_to_string(c.verified_file("vlc").unwrap().0).unwrap(), "two");
         assert_eq!(fs::read_dir(d.path().join("cache")).unwrap().count(), 2, "vlc and index.json, no leftovers");
+    }
+
+    #[test]
+    fn a_store_package_in_a_folder_with_a_typographic_quote_is_quoted() {
+        let e = CacheEntry {
+            app_id: "a".into(),
+            version: "1".into(),
+            file: "a.msix".into(),
+            sha256: String::new(),
+            size: 0,
+            installer_type: "msix".into(),
+            switches: Vec::new(),
+            downloaded_ms: 0,
+        };
+        let (_, args) = install_command(Path::new("C:\\Joe\u{2019}s\\a.msix"), &e).unwrap();
+        assert_eq!(args.last().unwrap(), "Add-AppxPackage -Path 'C:\\Joe\u{2019}\u{2019}s\\a.msix'");
     }
 }

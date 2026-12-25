@@ -53,7 +53,10 @@ pub fn detect(catalog: &Catalog, winget: &Path, scratch_dir: &Path) -> Detection
     let mut installed = Vec::new();
     if info.available {
         let _ = std::fs::create_dir_all(scratch_dir);
-        let out = scratch_dir.join("winget-export.json");
+        // A file of its own: two looks at once must not take each other's list away.
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let out = scratch_dir.join(format!("winget-export-{}-{n}.json", std::process::id()));
         let _ = std::fs::remove_file(&out);
         let ran = command(winget).args(winget::export_args(&out.to_string_lossy())).output();
         if ran.is_ok() {
@@ -140,5 +143,31 @@ mod tests {
     fn missing_winget_is_reported() {
         let i = winget_info(Path::new("/definitely/not/winget"));
         assert!(!i.available);
+    }
+
+    /// Two looks at the same time (the start and a profile being opened) shared one file: the
+    /// first to finish deleted it and the other said that nothing was installed.
+    #[cfg(windows)]
+    #[test]
+    fn two_looks_at_the_same_time_do_not_disturb_each_other() {
+        let d = tempfile::tempdir().unwrap();
+        let winget = d.path().join("winget.cmd");
+        // export --output <file> …: writes the list, and takes a while to leave.
+        std::fs::write(
+            &winget,
+            "@echo off\r\nif \"%~1\"==\"--version\" (echo v1.0& exit /b 0)\r\n\
+             echo {\"Sources\":[{\"Packages\":[{\"PackageIdentifier\":\"VideoLAN.VLC\"}]}]}> \"%~3\"\r\n\
+             ping -n 3 127.0.0.1 >nul\r\n",
+        )
+        .unwrap();
+        let c = Catalog::bundled().unwrap();
+        let look = || detect(&c, &winget, d.path()).installed.contains(&"vlc".to_string());
+        let (a, b) = std::thread::scope(|s| {
+            let a = s.spawn(look);
+            std::thread::sleep(std::time::Duration::from_millis(1000));
+            let b = s.spawn(look);
+            (a.join().unwrap(), b.join().unwrap())
+        });
+        assert!(a && b, "{a} {b}");
     }
 }
