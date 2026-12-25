@@ -116,6 +116,35 @@ impl Cache {
         self.index.apps.values().map(|e| e.size).sum()
     }
 
+    /// Where the installer there was waits while a newer one downloads.
+    fn previous_dir(&self, app_id: &str) -> PathBuf {
+        self.dir.join(format!("{app_id}.previous"))
+    }
+
+    /// An empty folder to download `app_id` into. The installer there was is set aside until
+    /// [`Cache::end`]: a download that fails must not leave the PC without it.
+    pub fn begin(&self, app_id: &str) -> std::io::Result<PathBuf> {
+        let (dir, previous) = (self.app_dir(app_id), self.previous_dir(app_id));
+        if self.verified_file(app_id).is_some() {
+            let _ = fs::remove_dir_all(&previous);
+            fs::rename(&dir, &previous)?;
+        }
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir)?;
+        Ok(dir)
+    }
+
+    /// The download into [`Cache::begin`]'s folder ended.
+    pub fn end(&self, app_id: &str, ok: bool) {
+        let (dir, previous) = (self.app_dir(app_id), self.previous_dir(app_id));
+        if ok {
+            let _ = fs::remove_dir_all(&previous);
+        } else if previous.is_dir() {
+            let _ = fs::remove_dir_all(&dir);
+            let _ = fs::rename(&previous, &dir);
+        }
+    }
+
     /// After `winget download` into `app_dir`: finds the installer and its manifest and
     /// records the entry.
     pub fn record_winget_download(&mut self, app_id: &str) -> Result<CacheEntry> {
@@ -346,5 +375,33 @@ ManifestType: singleton
         c3.remove("vlc").unwrap();
         assert!(!dir.exists());
         assert!(c3.remove("../x").is_err());
+    }
+
+    #[test]
+    fn a_failed_download_keeps_the_installer_there_was() {
+        let d = tempfile::tempdir().unwrap();
+        let mut c = Cache::open(d.path().join("cache"));
+        let save = |c: &mut Cache, body: &str| {
+            let dir = c.begin("vlc").unwrap();
+            assert_eq!(fs::read_dir(&dir).unwrap().count(), 0);
+            fs::write(dir.join("vlc.msi"), body).unwrap();
+            c.record_winget_download("vlc").unwrap();
+            c.end("vlc", true);
+        };
+        save(&mut c, "one");
+        // Again, without internet: half a file and an error.
+        let dir = c.begin("vlc").unwrap();
+        fs::write(dir.join("vlc.msi"), "ha").unwrap();
+        c.end("vlc", false);
+        let (file, _) = c.verified_file("vlc").expect("the installer there was");
+        assert_eq!(fs::read_to_string(file).unwrap(), "one");
+        // The app was closed halfway: the next download still has something to go back to.
+        c.begin("vlc").unwrap();
+        c.begin("vlc").unwrap();
+        c.end("vlc", false);
+        assert!(c.verified_file("vlc").is_some());
+        save(&mut c, "two");
+        assert_eq!(fs::read_to_string(c.verified_file("vlc").unwrap().0).unwrap(), "two");
+        assert_eq!(fs::read_dir(d.path().join("cache")).unwrap().count(), 2, "vlc and index.json, no leftovers");
     }
 }

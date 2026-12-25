@@ -188,12 +188,18 @@ impl SystemRunner {
     }
 
     fn run_download(&self, id: &str, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
+        let begun = self.cache.lock().begin(id);
+        let dir = match begun {
+            Ok(d) => d,
+            Err(e) => return failed(ErrorKind::DiskFull, id.into(), e.to_string()),
+        };
+        let r = self.download_into(id, dir, events, cancel);
+        self.cache.lock().end(id, r.outcome == Outcome::Installed);
+        r
+    }
+
+    fn download_into(&self, id: &str, dir: PathBuf, events: &mut dyn FnMut(InstallEvent), cancel: &CancelToken) -> InstallOutcome {
         let Some(app) = self.catalog.app(id) else { return failed(ErrorKind::NotFound, id.into(), String::new()) };
-        let dir = self.cache.lock().app_dir(id);
-        let _ = std::fs::remove_dir_all(&dir);
-        if let Err(e) = std::fs::create_dir_all(&dir) {
-            return failed(ErrorKind::DiskFull, dir.display().to_string(), e.to_string());
-        }
         match &app.source {
             Source::Winget { id: wid, installer_type, .. } => {
                 let args = cache::download_args_with(wid, installer_type.as_deref(), &dir);
