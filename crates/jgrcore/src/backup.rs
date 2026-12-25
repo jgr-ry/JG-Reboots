@@ -88,7 +88,9 @@ pub fn expand(path: &str, var: &dyn Fn(&str) -> Option<PathBuf>) -> Option<PathB
     let tail = rest[end + 1..].trim_start_matches(['\\', '/']);
     let mut p = base;
     for part in tail.split(['\\', '/']).filter(|s| !s.is_empty()) {
-        if part == ".." {
+        // Nothing that leaves the folder: "..", "C:" (joining it would drop the folder) or a
+        // name of only dots and spaces, which Windows shortens.
+        if part.contains(':') || (part != "." && part.trim_end_matches(['.', ' ']).is_empty()) {
             return None;
         }
         p.push(part);
@@ -363,17 +365,62 @@ pub struct RestoreReport {
     pub extensions: Vec<String>,
 }
 
+/// Whether a backup of `app` could have saved this file: a backup may come from someone
+/// else, so what it says about where its files go isn't enough.
+fn file_allowed(cat: &ConfigCatalog, app: &str, target: &str) -> bool {
+    let norm = |s: &str| s.replace('/', "\\").to_ascii_lowercase();
+    let t = norm(target);
+    cat.apps.iter().filter(|a| a.app == app).flat_map(|a| &a.items).any(|i| match i {
+        ConfigItem::File { path } => norm(path) == t,
+        ConfigItem::Dir { path, include, exclude } => t
+            .strip_prefix(&format!("{}\\", norm(path).trim_end_matches('\\')))
+            .is_some_and(|rel| !rel.is_empty() && (include.is_empty() || include.iter().any(|g| glob_match(g, rel))) && !exclude.iter().any(|g| glob_match(g, rel))),
+        _ => false,
+    })
+}
+
+/// Whether a registry export only holds `key` (one the app is known to use) and what's under it.
+fn registry_allowed(cat: &ConfigCatalog, app: &str, key: &str, reg: &[u8]) -> bool {
+    let known = cat.apps.iter().filter(|a| a.app == app).flat_map(|a| &a.items).any(|i| matches!(i, ConfigItem::Registry { key: k } if k == key));
+    let Some(sub) = key.strip_prefix("HKCU\\").filter(|_| known) else { return false };
+    let text = match reg.strip_prefix(&[0xFF, 0xFE]) {
+        Some(b) => String::from_utf16_lossy(&b.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect::<Vec<u16>>()),
+        None => String::from_utf8_lossy(reg).into_owned(),
+    };
+    let root = format!("hkey_current_user\\{}", sub.to_ascii_lowercase());
+    let mut lines = text.split(['\r', '\n']).map(str::trim).filter(|l| !l.is_empty());
+    lines.next().is_some_and(|l| l.starts_with("Windows Registry Editor Version 5.00") || l == "REGEDIT4")
+        && lines.filter_map(|l| l.strip_prefix('[')).all(|l| {
+            let k = l.trim_end_matches(']').to_ascii_lowercase();
+            k.strip_prefix(&root).is_some_and(|rest| rest.is_empty() || rest.starts_with('\\'))
+        })
+}
+
+/// Moves a file about to be replaced to `<name>.jgr-bak` (`.jgr-bak2`… when an earlier restore
+/// already left one). `None` when it can't be moved.
+fn keep_aside(dest: &Path) -> Option<PathBuf> {
+    (1..1000)
+        .map(|n| {
+            let mut aside = dest.as_os_str().to_os_string();
+            aside.push(if n == 1 { ".jgr-bak".to_string() } else { format!(".jgr-bak{n}") });
+            PathBuf::from(aside)
+        })
+        .find(|p| !p.exists())
+        .filter(|p| fs::rename(dest, p).is_ok())
+}
+
 /// Puts back the files of the chosen `apps`. Registry exports are extracted to
 /// `scratch` for the caller to import (that needs `reg.exe`).
 pub fn restore_files(path: &Path, apps: &[String], var: &dyn Fn(&str) -> Option<PathBuf>, scratch: &Path) -> Result<RestoreReport> {
     let m = read_manifest(path)?;
+    let cat = ConfigCatalog::bundled()?;
     let mut z = open_zip(path)?;
     let mut rep = RestoreReport::default();
     for app in m.apps.iter().filter(|a| apps.contains(&a.app)) {
         for e in &app.entries {
             match e {
                 Entry::File { target, zip, .. } => {
-                    let Some(dest) = expand(target, var) else {
+                    let Some(dest) = expand(target, var).filter(|_| file_allowed(&cat, &app.app, target)) else {
                         rep.failed.push(target.clone());
                         continue;
                     };
@@ -388,19 +435,33 @@ pub fn restore_files(path: &Path, apps: &[String], var: &dyn Fn(&str) -> Option<
                         rep.restored.push(target.clone());
                         continue;
                     }
-                    if dest.exists() {
-                        let mut aside = dest.clone().into_os_string();
-                        aside.push(".jgr-bak");
-                        if fs::rename(&dest, &aside).is_ok() {
-                            rep.kept_aside.push(target.clone());
-                        }
-                    }
+                    let aside = if dest.exists() {
+                        let Some(a) = keep_aside(&dest) else {
+                            rep.failed.push(target.clone());
+                            continue;
+                        };
+                        Some(a)
+                    } else {
+                        None
+                    };
                     match crate::fsutil::write_atomic(&dest, &bytes) {
-                        Ok(()) => rep.restored.push(target.clone()),
-                        Err(_) => rep.failed.push(target.clone()),
+                        Ok(()) => {
+                            rep.restored.push(target.clone());
+                            if aside.is_some() {
+                                rep.kept_aside.push(target.clone());
+                            }
+                        }
+                        Err(_) => {
+                            // What was there goes back to its place.
+                            if let Some(a) = aside {
+                                let _ = fs::rename(a, &dest);
+                            }
+                            rep.failed.push(target.clone());
+                        }
                     }
                 }
                 Entry::Registry { key, zip } => match read_entry(&mut z, zip, 16 << 20) {
+                    Ok(bytes) if !registry_allowed(&cat, &app.app, key, &bytes) => rep.failed.push(key.clone()),
                     Ok(bytes) => {
                         let _ = fs::create_dir_all(scratch);
                         let p = scratch.join(format!("{}-{}.reg", app.app, rep.registry.len()));
@@ -525,5 +586,100 @@ mod tests {
         assert!(read_manifest(&p).is_err());
         fs::write(d.path().join("y.jgrbackup"), "nope").unwrap();
         assert!(read_manifest(&d.path().join("y.jgrbackup")).is_err());
+    }
+
+    /// A one-app backup whose manifest and files are whatever the test says.
+    fn crafted(dir: &Path, app: &str, entries: Vec<Entry>, files: &[(&str, &[u8])]) -> PathBuf {
+        let p = dir.join("crafted.jgrbackup");
+        let m = Manifest { format: FORMAT.into(), version: 1, apps: vec![BackedUpApp { app: app.into(), close_first: false, entries }], ..Default::default() };
+        let mut z = zip::ZipWriter::new(fs::File::create(&p).unwrap());
+        let o = zip::write::SimpleFileOptions::default();
+        z.start_file("manifest.json", o).unwrap();
+        z.write_all(&serde_json::to_vec(&m).unwrap()).unwrap();
+        for (n, b) in files {
+            z.start_file(*n, o).unwrap();
+            z.write_all(b).unwrap();
+        }
+        z.finish().unwrap();
+        p
+    }
+
+    fn file(target: &str) -> Entry {
+        Entry::File { target: target.into(), zip: "x".into(), size: 1 }
+    }
+
+    #[test]
+    fn expand_refuses_a_drive_in_the_middle() {
+        let var = |n: &str| (n == "APPDATA").then(|| PathBuf::from("base"));
+        for bad in [r"%APPDATA%\C:\other\x", r"%APPDATA%\D:", r"%APPDATA%\a.txt:hidden", r"%APPDATA%\.. \x", r"%APPDATA%\...\x"] {
+            assert_eq!(expand(bad, &var), None, "{bad}");
+        }
+        assert!(expand(r"%APPDATA%\.config\git\config", &var).is_some());
+    }
+
+    #[test]
+    fn restore_only_writes_what_the_app_really_has() {
+        let home = tempfile::tempdir().unwrap();
+        let var = |_: &str| Some(home.path().to_path_buf());
+        let scratch = home.path().join("scratch");
+        let p = crafted(home.path(), "git", vec![file(r"%APPDATA%\Other\x.txt"), file(r"%USERPROFILE%\.gitconfig")], &[("x", b"new")]);
+        let rep = restore_files(&p, &["git".into()], &var, &scratch).unwrap();
+        assert_eq!(rep.failed, [r"%APPDATA%\Other\x.txt"]);
+        assert_eq!(rep.restored, [r"%USERPROFILE%\.gitconfig"]);
+        assert!(!home.path().join("Other").exists());
+        // Folders only take the files a backup would have saved.
+        let profile = r"%APPDATA%\obs-studio\basic\profiles\Main";
+        let p = crafted(home.path(), "obs", vec![file(&format!(r"{profile}\service.json")), file(&format!(r"{profile}\basic.ini"))], &[("x", b"new")]);
+        let rep = restore_files(&p, &["obs".into()], &var, &scratch).unwrap();
+        assert_eq!((rep.failed.len(), rep.restored.len()), (1, 1), "{rep:?}");
+    }
+
+    #[test]
+    fn restore_only_takes_the_apps_own_registry_key() {
+        let home = tempfile::tempdir().unwrap();
+        let var = |_: &str| Some(home.path().to_path_buf());
+        let utf16 = |s: &str| [0xFF, 0xFE].into_iter().chain(s.encode_utf16().flat_map(|u| u.to_le_bytes())).collect::<Vec<u8>>();
+        let run = |key: &str, reg: &str| {
+            let e = Entry::Registry { key: key.into(), zip: "x".into() };
+            let p = crafted(home.path(), "7zip", vec![e], &[("x", &utf16(reg))]);
+            restore_files(&p, &["7zip".into()], &var, &home.path().join("scratch")).unwrap()
+        };
+        const KEY: &str = r"HKCU\Software\7-Zip";
+        let good = "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_CURRENT_USER\\Software\\7-Zip]\r\n\"Lang\"=\"es\"\r\n\r\n[HKEY_CURRENT_USER\\Software\\7-Zip\\FM]\r\n\"A\"=dword:00000000\r\n";
+        assert_eq!(run(KEY, good).registry.len(), 1);
+        for bad in ["[HKEY_CURRENT_USER\\Software\\Other]\r\n\"x\"=\"y\"\r\n", "  [-HKEY_CURRENT_USER\\Software\\Other]\r\n", "[HKEY_CURRENT_USER\\Software\\7-Zip-other]\r\n"] {
+            let rep = run(KEY, &format!("{good}{bad}"));
+            assert!(rep.registry.is_empty() && rep.failed.len() == 1, "{bad}: {rep:?}");
+        }
+        assert!(run(r"HKCU\Software\Other", good).registry.is_empty());
+    }
+
+    #[test]
+    fn restoring_twice_keeps_the_first_file_too() {
+        let home = tempfile::tempdir().unwrap();
+        let var = |_: &str| Some(home.path().to_path_buf());
+        let p = crafted(home.path(), "git", vec![file(r"%USERPROFILE%\.gitconfig")], &[("x", b"from backup")]);
+        let cfg = home.path().join(".gitconfig");
+        for mine in ["mine 1", "mine 2"] {
+            fs::write(&cfg, mine).unwrap();
+            restore_files(&p, &["git".into()], &var, home.path()).unwrap();
+        }
+        assert_eq!(fs::read_to_string(home.path().join(".gitconfig.jgr-bak")).unwrap(), "mine 1");
+        assert_eq!(fs::read_to_string(home.path().join(".gitconfig.jgr-bak2")).unwrap(), "mine 2");
+    }
+
+    #[test]
+    fn a_failed_restore_leaves_the_file_where_it_was() {
+        let home = tempfile::tempdir().unwrap();
+        let var = |_: &str| Some(home.path().to_path_buf());
+        let p = crafted(home.path(), "git", vec![file(r"%USERPROFILE%\.gitconfig")], &[("x", b"from backup")]);
+        let cfg = home.path().join(".gitconfig");
+        fs::write(&cfg, "mine").unwrap();
+        // The new file can't be written: a folder is in the way of its temporary file.
+        fs::create_dir(home.path().join(".gitconfig.tmp")).unwrap();
+        let rep = restore_files(&p, &["git".into()], &var, home.path()).unwrap();
+        assert_eq!(rep.failed.len(), 1);
+        assert_eq!(fs::read_to_string(&cfg).unwrap(), "mine");
+        assert!(rep.kept_aside.is_empty());
     }
 }
