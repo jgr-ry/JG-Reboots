@@ -105,7 +105,7 @@ foreach ($f in $folders) {
     $target = Join-Path $env:UserProfile $f.leaf
     New-Item -ItemType Directory -Path $target -Force | Out-Null
     if ((Test-Path -LiteralPath $curEx) -and ($curEx -ne $target)) {
-      robocopy $curEx $target /E /XJ /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+      robocopy $curEx $target /E /XO /XJ /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
       $moved = $true
     }
     Set-ItemProperty -LiteralPath $usf -Name $f.n -Value "%USERPROFILE%\$($f.leaf)" -Type ExpandString
@@ -624,5 +624,34 @@ impl StepRunner for SystemRunner {
             }
             Step::Reboot => ok("reboot".into(), String::new()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The copy that brings Desktop, Documents… back from OneDrive, on temporary folders.
+    #[cfg(windows)]
+    #[test]
+    fn files_brought_back_from_onedrive_never_replace_newer_ones() {
+        let line = ONEDRIVE_USER.lines().find(|l| l.trim_start().starts_with("robocopy ")).unwrap();
+        let flags: Vec<&str> = line.split(" | ").next().unwrap().split_whitespace().skip(3).collect();
+        let d = tempfile::tempdir().unwrap();
+        let (from, to) = (d.path().join("OneDrive"), d.path().join("Documents"));
+        std::fs::create_dir_all(&from).unwrap();
+        std::fs::create_dir_all(&to).unwrap();
+        let write = |p: PathBuf, text: &str, hours_ago: u64| {
+            std::fs::write(&p, text).unwrap();
+            let t = std::time::SystemTime::now() - std::time::Duration::from_secs(hours_ago * 3600);
+            std::fs::File::options().write(true).open(&p).unwrap().set_modified(t).unwrap();
+        };
+        write(from.join("only there.txt"), "a", 5);
+        write(from.join("save.dat"), "old", 50);
+        write(to.join("save.dat"), "newer", 1);
+        let o = std::process::Command::new("robocopy.exe").arg(&from).arg(&to).args(&flags).output().unwrap();
+        assert!(o.status.code().unwrap() < 8, "{o:?}");
+        assert_eq!(std::fs::read_to_string(to.join("only there.txt")).unwrap(), "a");
+        assert_eq!(std::fs::read_to_string(to.join("save.dat")).unwrap(), "newer");
     }
 }
