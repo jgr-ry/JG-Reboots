@@ -71,7 +71,13 @@ class BatchStore {
   async resume() {
     this.cancelling = false;
     this.pending = null;
-    this.current = await api.resumePending();
+    try {
+      this.current = await api.resumePending();
+    } catch (e) {
+      // It couldn't start (another batch is running): the steps are still there for later.
+      this.pending = await api.pendingInfo().catch(() => null);
+      throw e;
+    }
   }
 
   async discard() {

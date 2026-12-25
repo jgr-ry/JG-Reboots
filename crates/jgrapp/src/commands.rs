@@ -536,12 +536,8 @@ pub fn pending_info() -> Option<Pending> {
 /// Carries on with the steps saved before the restart.
 #[tauri::command(rename_all = "camelCase")]
 pub fn resume_pending(app: AppHandle, state: State<'_, AppState>) -> CmdResult<Batch> {
-    let p = pending::load(&settings::data_dir()).ok_or_else(|| other("nothing to resume"))?;
-    pending::clear(&settings::data_dir(), &mut WinRegistry);
-    if p.steps.is_empty() {
-        return Err(other("nothing to resume"));
-    }
-    launch(&app, &state, p.steps, p.title, false, Some(p.from_batch), p.restarts)
+    pending::resume(&settings::data_dir(), &mut WinRegistry, |p| launch(&app, &state, p.steps, p.title, false, Some(p.from_batch), p.restarts))
+        .unwrap_or_else(|| Err(other("nothing to resume")))
 }
 
 #[tauri::command(rename_all = "camelCase")]

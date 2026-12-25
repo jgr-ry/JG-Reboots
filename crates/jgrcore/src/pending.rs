@@ -43,6 +43,18 @@ pub fn clear(data_dir: &Path, reg: &mut dyn Registry) {
     let _ = reg.delete_value(Hive::CurrentUser, RUN_ONCE_KEY, RUN_ONCE_NAME);
 }
 
+/// Takes the pending steps and hands them to `start`. If it can't start them (another batch is
+/// running), they are put back and wait in Home; Windows isn't asked again to open the app.
+pub fn resume<T, E>(data_dir: &Path, reg: &mut dyn Registry, start: impl FnOnce(Pending) -> Result<T, E>) -> Option<Result<T, E>> {
+    let p = load(data_dir)?;
+    clear(data_dir, reg);
+    let r = start(p.clone());
+    if r.is_err() {
+        let _ = save(data_dir, &p);
+    }
+    Some(r)
+}
+
 /// Registers `"<exe>" --resume` to run once at the next sign-in.
 pub fn register_run_once(reg: &mut dyn Registry, exe: &Path) -> Result<(), String> {
     reg.set(Hive::CurrentUser, RUN_ONCE_KEY, RUN_ONCE_NAME, &RegValue::String(format!("\"{}\" --resume", exe.display())))
@@ -65,5 +77,18 @@ mod tests {
         clear(d.path(), &mut reg);
         assert_eq!(load(d.path()), None);
         assert_eq!(reg.get(Hive::CurrentUser, RUN_ONCE_KEY, RUN_ONCE_NAME), None);
+    }
+
+    #[test]
+    fn steps_that_could_not_be_carried_on_are_not_lost() {
+        let d = tempfile::tempdir().unwrap();
+        let mut reg = MemRegistry::default();
+        let p = Pending { from_batch: 3, title: None, steps: vec![Step::App { id: "vlc".into() }], saved_ms: 1, restarts: 1 };
+        save(d.path(), &p).unwrap();
+        assert_eq!(resume(d.path(), &mut reg, |_| Err::<(), _>("busy")), Some(Err("busy")));
+        assert_eq!(load(d.path()), Some(p.clone()));
+        assert_eq!(resume(d.path(), &mut reg, |x| Ok::<_, ()>(x.steps.len())), Some(Ok(1)));
+        assert_eq!(load(d.path()), None);
+        assert!(resume(d.path(), &mut reg, |_| Ok::<_, ()>(())).is_none());
     }
 }
