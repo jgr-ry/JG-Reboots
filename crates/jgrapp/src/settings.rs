@@ -34,8 +34,10 @@ pub struct Settings {
     pub reports: bool,
     /// Create a restore point before machine-wide tweaks.
     pub restore_point: bool,
-    /// Look for JG Reboots updates at start.
+    /// Look for JG Reboots updates at start and every 6 hours.
     pub check_updates: bool,
+    /// Download them and install them by itself when nobody is using the PC.
+    pub auto_update: bool,
     /// The last version whose "what's new" was shown.
     pub seen_version: String,
 }
@@ -54,6 +56,7 @@ impl Default for Settings {
             reports: true,
             restore_point: true,
             check_updates: true,
+            auto_update: true,
             seen_version: String::new(),
         }
     }

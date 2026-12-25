@@ -10,7 +10,7 @@ Los comandos se llaman en camelCase desde la UI y se registran en snake_case en 
 |---|---|---|
 | `batch://update` | `Batch` | Tras cada cambio de estado y, como mucho cada 120 ms, con el progreso. |
 | `icons://update` | `{ id, url }` | Cada icono que termina de descargarse (`url` es un `data:`). |
-| `app://update-available` | `{ version, notes }` | La comprobación automática encontró una versión nueva (una vez por versión). |
+| `app://update-available` | `{ version, notes, date, auto }` | La comprobación automática encontró una versión nueva (una vez por versión). `auto`: se instalará sola. |
 | `app://update-progress` | `{ kind: 'downloading', done, total } \| { kind: 'installing' }` | Mientras se instala una actualización. |
 
 ## Catálogo y equipo
@@ -132,6 +132,6 @@ Una tarea de mantenimiento termina con `freed=<bytes>` o `result=<ok|fixed|parti
 
 ## Ajustes y actualizaciones
 
-`getSettings()` / `setSettings(settings)`: `{ theme, language, accent, showInstalled, keepLogs, setupDone, loadIcons, useCache, reports, restorePoint, checkUpdates, seenVersion }`. El motor corrige valores fuera de rango.
+`getSettings()` / `setSettings(settings)`: `{ theme, language, accent, showInstalled, keepLogs, setupDone, loadIcons, useCache, reports, restorePoint, checkUpdates, autoUpdate, seenVersion }`. El motor corrige valores fuera de rango.
 
-`updateInfo()` → `{ current, supported }`; `updateCheck()` → `{ version, notes, date } | null`; `updateInstall()` descarga, comprueba tamaño y SHA-256, instala y reinicia la app.
+`updateInfo()` → `{ current, supported, automatic }` (`automatic`: esta copia puede instalar sus actualizaciones sola; una portable no); `updateCheck()` → `{ version, notes, date } | null`; `updateInstall()` descarga, comprueba tamaño y SHA-256, instala y reinicia la app; `updateHold(hold)` dice al motor si reiniciar ahora haría perder algo (apps elegidas, un diálogo abierto, una orden en marcha…).

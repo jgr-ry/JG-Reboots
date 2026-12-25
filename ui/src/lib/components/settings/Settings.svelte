@@ -165,9 +165,15 @@
           {/if}
         </div>
         <div class="row">
-          <span class="label">{t('updates.auto')}</span>
+          <span class="label">{t('updates.auto')}<small>{t('updates.autoHint')}</small></span>
           <Toggle label={t('updates.auto')} checked={v.checkUpdates} onchange={(checkUpdates) => void settings.update({ checkUpdates })} />
         </div>
+        {#if updates.info?.automatic !== false}
+          <div class="row">
+            <span class="label">{t('updates.byItself')}<small>{t('updates.byItselfHint')}</small></span>
+            <Toggle label={t('updates.byItself')} checked={v.checkUpdates && v.autoUpdate} disabled={!v.checkUpdates} onchange={(autoUpdate) => void settings.update({ autoUpdate })} />
+          </div>
+        {/if}
         </div>
       </section>
 

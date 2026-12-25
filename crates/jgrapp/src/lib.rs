@@ -2,6 +2,7 @@
 //! The contract with the UI is in docs/API.md.
 
 mod commands;
+mod quiet;
 mod release;
 mod runner;
 mod settings;
@@ -233,6 +234,7 @@ pub fn run() {
             updates::update_info,
             updates::update_check,
             updates::update_install,
+            updates::update_hold,
         ])
         .run(tauri::generate_context!())
         .expect("error while running JG Reboots");

@@ -15,11 +15,17 @@ export function toEngineError(e: unknown): EngineError {
   return { kind: 'other', message: String(e) };
 }
 
+/** Commands still running (a repair, a measurement…): the app must not restart under them. */
+let running = 0;
+
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  running++;
   try {
     return await invoke<T>(commandName(cmd), args);
   } catch (e) {
     throw toEngineError(e);
+  } finally {
+    running--;
   }
 }
 
@@ -134,5 +140,7 @@ export function createTauriBackend(): Backend {
     updateInfo: () => call('updateInfo'),
     updateCheck: () => call('updateCheck'),
     updateInstall: () => call('updateInstall'),
+    updateHold: (hold) => call('updateHold', { hold }),
+    running: () => running,
   };
 }

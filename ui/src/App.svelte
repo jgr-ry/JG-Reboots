@@ -158,9 +158,9 @@
     {#if showUpdate}
       <div class="update" transition:fade={{ duration: 200 }}>
         <Icon name="sparkle" size={16} />
-        <span>{t('updates.banner', { version: updates.available!.version })}</span>
+        <span>{t(updates.available!.auto ? 'updates.bannerAuto' : 'updates.banner', { version: updates.available!.version })}</span>
         <button type="button" class="btn sm plain" onclick={() => (updates.dismissed = updates.available!.version)}>{t('updates.later')}</button>
-        <button type="button" class="btn sm primary" onclick={() => (ui.view = 'settings')}>{t('updates.install')}</button>
+        <button type="button" class="btn sm primary" onclick={() => { ui.view = 'settings'; void updates.install(); }}>{t('updates.installNow')}</button>
       </div>
     {/if}
     {#if showBar}

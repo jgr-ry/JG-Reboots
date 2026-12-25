@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reports: true,
   restorePoint: true,
   checkUpdates: true,
+  autoUpdate: true,
   seenVersion: '',
 };
 

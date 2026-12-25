@@ -104,7 +104,7 @@ Save the settings of 14 apps — VS Code and its extensions, Terminal, OBS, Git�
 > [!NOTE]
 > The installer is not code-signed yet, so Windows SmartScreen may warn the first time: choose **More info → Run anyway**.
 
-**Updates:** it checks this repository's releases at start and every 6 hours and offers the new version. It only accepts installers from here whose size and SHA-256 match what GitHub gives.
+**Updates:** they install themselves, like in Astra. It checks this repository's releases at start and every 6 hours, downloads the new version in the background and installs it when you're not using the PC, never during an installation. You can turn that off in *Settings › Updates* or press *Install now*. It only accepts installers from here whose size and SHA-256 match what GitHub gives.
 
 **No internet on the new PC?** Download the installers beforehand and take JG Reboots on a USB stick, with everything of yours.
 

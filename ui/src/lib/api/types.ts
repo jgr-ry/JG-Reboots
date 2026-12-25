@@ -318,11 +318,15 @@ export interface LogFile {
 export interface UpdatesInfo {
   current: string;
   supported: boolean;
+  /** This copy can install its updates by itself (not a portable one). */
+  automatic: boolean;
 }
 export interface UpdateAvailable {
   version: string;
   notes: string | null;
   date: string | null;
+  /** It is being downloaded and will install itself when nobody is using the PC. */
+  auto?: boolean;
 }
 
 // Cleanup: desktop programs and antivirus
@@ -583,6 +587,7 @@ export interface Settings {
   reports: boolean;
   restorePoint: boolean;
   checkUpdates: boolean;
+  autoUpdate: boolean;
   seenVersion: string;
 }
 
@@ -722,6 +727,10 @@ export interface Backend {
   updateInfo(): Promise<UpdatesInfo>;
   updateCheck(): Promise<UpdateAvailable | null>;
   updateInstall(): Promise<void>;
+  /** Whether restarting the app now would lose something. */
+  updateHold(hold: boolean): Promise<void>;
+  /** How many commands are still running. */
+  running(): number;
 }
 
 export type ThemePart = 'sounds' | 'cursors' | 'icons' | 'folderIcons';

@@ -796,6 +796,8 @@ const es = {
   whatsNew: {
     title: 'Novedades de JG Reboots {version}',
     ok: 'Entendido',
+    v1_4_0:
+      'Las actualizaciones se instalan solas, igual que en Astra: se descargan de fondo y se instalan cuando no estás usando el PC. Nunca con una instalación en marcha ni con apps elegidas.\nSi prefieres decidir tú, desactiva «Instalar solas» en Ajustes › Actualizaciones.\nUna versión ya descargada se guarda entre sesiones, así que «Instalar ahora» es inmediato.',
     v1_3_2:
       "Quitar OneDrive ya no reemplaza archivos más nuevos de tu PC al devolver Escritorio y Documentos.\nDeshacer un ajuste o el tema de macOS devuelve siempre lo que tenía este PC, también si dices que no al permiso de administrador.\nRestaurar una copia que falla deja el archivo que había, y una copia solo puede tocar lo que es de cada app.\nSi volver a descargar una app falla, se conserva el instalador que ya tenías.\n«Continuar» después de reiniciar ya no pierde los pasos pendientes.",
     v1_3_1:
@@ -820,8 +822,13 @@ const es = {
     install: 'Descargar e instalar',
     installing: 'Descargando {percent}…',
     error: 'No se pudo actualizar: {reason}.',
-    auto: 'Buscar al abrir',
+    auto: 'Buscar actualizaciones',
+    autoHint: 'Al abrir la app y cada 6 horas.',
+    byItself: 'Instalar solas',
+    byItselfHint: 'Se descargan de fondo y se instalan cuando no estás usando el PC. Nunca con una instalación en marcha ni con apps elegidas.',
     banner: 'JG Reboots {version} está disponible',
+    bannerAuto: 'JG Reboots {version} está disponible. Se instalará sola cuando no uses el PC.',
+    installNow: 'Instalar ahora',
     installingNow: 'Instalando… JG Reboots se reiniciará solo.',
     later: 'Más tarde',
     reason: { network: 'sin conexión', server: 'el servidor no respondió bien', noRelease: 'todavía no hay ninguna versión publicada', noBuild: 'la última versión no trae instalador', corrupt: 'la descarga llegó dañada', disk: 'no hay espacio o permiso para guardarla', jobsRunning: 'hay un trabajo en marcha: espera a que termine', other: 'error inesperado' },

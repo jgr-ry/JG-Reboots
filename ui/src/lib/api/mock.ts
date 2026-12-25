@@ -269,6 +269,7 @@ export function createMockBackend(): Backend {
     reports: true,
     restorePoint: true,
     checkUpdates: true,
+    autoUpdate: true,
     seenVersion: '1.0.0',
   } as Settings);
   let profiles: Profile[] = load('jgr.profiles', [
@@ -854,10 +855,12 @@ export function createMockBackend(): Backend {
       return { ...settings };
     },
 
-    updateInfo: async () => ({ current: '1.0.0', supported: true }),
+    updateInfo: async () => ({ current: '1.0.0', supported: true, automatic: true }),
     updateCheck: async () => {
       throw 'noRelease';
     },
     updateInstall: async () => {},
+    updateHold: async () => {},
+    running: () => 0,
   };
 }

@@ -795,6 +795,8 @@ const en: Messages = {
   whatsNew: {
     title: 'What’s new in JG Reboots {version}',
     ok: 'Got it',
+    v1_4_0:
+      'Updates install themselves, just like in Astra: they download in the background and install when you’re not using the PC. Never during an installation or with apps picked.\nIf you’d rather decide, turn off “Install by themselves” in Settings › Updates.\nA version already downloaded is kept between sessions, so “Install now” is immediate.',
     v1_3_2:
       "Removing OneDrive no longer replaces newer files on your PC when it brings Desktop and Documents back.\nUndoing a tweak or the macOS theme always restores what this PC had, even if you decline the administrator prompt.\nA restore that fails leaves the file that was there, and a backup can only touch what belongs to each app.\nIf downloading an app again fails, the installer you already had is kept.\n“Continue” after a restart no longer loses the pending steps.",
     v1_3_1:
@@ -819,8 +821,13 @@ const en: Messages = {
     install: 'Download and install',
     installing: 'Downloading {percent}…',
     error: 'Couldn’t update: {reason}.',
-    auto: 'Check at start',
+    auto: 'Check for updates',
+    autoHint: 'When the app opens and every 6 hours.',
+    byItself: 'Install by themselves',
+    byItselfHint: 'They download in the background and install when you’re not using the PC. Never during an installation or with apps picked.',
     banner: 'JG Reboots {version} is available',
+    bannerAuto: 'JG Reboots {version} is available. It will install itself when you’re not using the PC.',
+    installNow: 'Install now',
     installingNow: 'Installing… JG Reboots will restart by itself.',
     later: 'Later',
     reason: { network: 'no connection', server: 'the server didn’t answer properly', noRelease: 'no version has been published yet', noBuild: 'the latest version has no installer', corrupt: 'the download arrived damaged', disk: 'no room or permission to save it', jobsRunning: 'something is still running: wait for it to finish', other: 'unexpected error' },

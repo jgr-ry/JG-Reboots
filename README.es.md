@@ -104,7 +104,7 @@ Guarda la configuración de 14 apps —VS Code con sus extensiones, Terminal, OB
 > [!NOTE]
 > El instalador aún no está firmado, así que Windows SmartScreen puede avisar la primera vez: elige **Más información → Ejecutar de todas formas**.
 
-**Actualizaciones:** mira las versiones de este repositorio al arrancar y cada 6 horas, y te ofrece la nueva. Solo acepta instaladores de aquí cuyo tamaño y SHA-256 coincidan con los que da GitHub.
+**Actualizaciones:** se instalan solas, como en Astra. Mira las versiones de este repositorio al arrancar y cada 6 horas, descarga la nueva de fondo y la instala cuando no estás usando el PC, nunca durante una instalación. Puedes desactivarlo en *Ajustes › Actualizaciones* o pulsar *Instalar ahora*. Solo acepta instaladores de aquí cuyo tamaño y SHA-256 coincidan con los que da GitHub.
 
 **¿Sin internet en el PC nuevo?** Descarga antes los instaladores y lleva JG Reboots en un USB, con todo lo tuyo.
 

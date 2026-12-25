@@ -36,6 +36,9 @@ time = { version = "0.3", features = ["formatting", "local-offset", "macros"] }
 
 [target.'cfg(windows)'.dependencies]
 window-vibrancy = "0.6"
+# When nobody is using the PC (quiet.rs).
+windows-sys = { version = "0.61", features = ["Win32_System_SystemInformation", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell"] }
+winreg = "0.55"
 
 [dev-dependencies]
 tempfile = "3"
